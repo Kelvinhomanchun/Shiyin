@@ -40202,6 +40202,564 @@
           }
         }
       }
+    },
+    "Antigravity 的用量額度用完了，等恢復後再試，或到設定 → 整理工具先換成 Gemini API 或其他整理工具。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity 的用量额度用完了，等恢复后再试，或到设置 → 整理工具先换成 Gemini API 或其他整理工具。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity is out of usage until it resets. Try again then, or switch to Gemini API or another summarizer in Settings → Summarizer."
+          }
+        }
+      }
+    },
+    "Antigravity 的訊息：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity 的消息：%@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity says: %@"
+          }
+        }
+      }
+    },
+    "Antigravity 還沒登入或登入已過期，請重新登入後再試一次（終端機指令：agy）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity 还没登录或登录已过期，请重新登录后再试一次（终端命令：agy）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity isn’t signed in, or its sign-in has expired. Sign in again and try once more (Terminal command: agy)."
+          }
+        }
+      }
+    },
+    "Antigravity 還沒登入，登入之後才能整理（終端機指令：agy）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity 还没登录，登录之后才能整理（终端命令：agy）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity isn’t signed in. Sign in to summarize (Terminal command: agy)."
+          }
+        }
+      }
+    },
+    "Antigravity（agy CLI）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity（agy CLI）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity (agy CLI)"
+          }
+        }
+      }
+    },
+    "Antigravity（這台 Mac 已經裝了 agy CLI）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity（这台 Mac 已经装了 agy CLI）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity (agy CLI is installed on this Mac)"
+          }
+        }
+      }
+    },
+    "agy 沒有回傳 JSON": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agy 没有返回 JSON"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agy returned no JSON"
+          }
+        }
+      }
+    },
+    "agy 沒有回傳結果（結束代碼 %d）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agy 没有返回结果（退出代码 %d）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agy returned no result (exit code %d)"
+          }
+        }
+      }
+    },
+    "「%@」排在下一個轉錄": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”排在下一个转录"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” will be transcribed next"
+          }
+        }
+      }
+    },
+    "「整理工具」：選 Claude、Codex、Antigravity（需要先安裝並登入對應的 CLI），或填 Anthropic、OpenAI 的 API key。覺得整理太慢，可以在「模型」填比較快的模型，例如 sonnet。「範本」那一頁內建五種；也可以複製一份來改，或自己新增段落與指示。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“整理工具”：选 Claude、Codex、Antigravity（需要先安装并登录对应的 CLI），或填 Anthropic、OpenAI 的 API key。觉得整理太慢，可以在“模型”填比较快的模型，例如 sonnet。“模板”那一页内建五种；也可以复制一份来改，或自己添加段落与指示。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summarizer: choose Claude, Codex, or Antigravity (install and sign in to the CLI first), or enter an Anthropic or OpenAI API key. If summarizing feels slow, enter a faster model under Model, such as sonnet. The Templates page has five built in; copy one to customize it, or add your own sections and instructions."
+          }
+        }
+      }
+    },
+    "不需要另外安裝任何工具。要整理會議紀錄的話，安裝並登入 claude、codex 或 agy，或準備 Anthropic、OpenAI 的 API key": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不需要另外安装任何工具。要整理会议记录的话，安装并登录 claude、codex 或 agy，或准备 Anthropic、OpenAI 的 API key"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing else to install. To summarize meetings, install and sign in to claude, codex, or agy, or have an Anthropic or OpenAI API key"
+          }
+        }
+      }
+    },
+    "例如專案名稱或客戶名稱。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如项目名称或客户名称。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For example, a project or client name."
+          }
+        }
+      }
+    },
+    "先轉錄其中排隊的 %lld 場": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先转录其中排队的 %lld 场"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Transcribe the %lld Queued Meeting Next"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Transcribe the %lld Queued Meetings Next"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "先轉錄這 %lld 場": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先转录这 %lld 场"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Transcribe %lld Meeting Next"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Transcribe %lld Meetings Next"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "先轉錄這場": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先转录这场"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe Next"
+          }
+        }
+      }
+    },
+    "其他會議": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他会议"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Meetings"
+          }
+        }
+      }
+    },
+    "出自這場會議的參考文件": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From this meeting's reference documents"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出自这场会议的参考文档"
+          }
+        }
+      }
+    },
+    "已加到提醒事項": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加到提醒事项"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to Reminders"
+          }
+        }
+      }
+    },
+    "已在提醒事項裡完成": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在提醒事项里完成"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed in Reminders"
+          }
+        }
+      }
+    },
+    "拾音：正在打開 Antigravity CLI。照畫面在瀏覽器登入，完成後輸入 /quit 離開，再回到拾音按「重試」或「測試整理工具」。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拾音：正在打开 Antigravity CLI。照画面在浏览器登录，完成后输入 /quit 离开，再回到拾音按“重试”或“测试整理工具”。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shiyin: opening Antigravity CLI. Follow the prompts to sign in in your browser, then type /quit and go back to Shiyin and click Retry or Test Summarizer."
+          }
+        }
+      }
+    },
+    "排隊等待轉錄，下一個就輪到這場": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排队等待转录，下一个就轮到这场"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting to transcribe. This meeting is next."
+          }
+        }
+      }
+    },
+    "排隊等待轉錄，前面還有 %lld 場在排隊": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排队等待转录，前面还有 %lld 场在排队"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Waiting to transcribe. %lld meeting is ahead in the queue."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Waiting to transcribe. %lld meetings are ahead in the queue."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "搜尋所有會議": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search all meetings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索所有会议"
+          }
+        }
+      }
+    },
+    "整理、提問、猜說話者時會把逐字稿文字、你的筆記、詞彙表和會議基本資料送到 Google（Antigravity）。錄音檔不會送出。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理、提问、猜说话者时会把逐字稿文字、你的笔记、词汇表和会议基本资料送到 Google（Antigravity）。录音文件不会送出。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When summarizing, answering questions, or guessing speakers, the transcript text, your notes, glossary, and basic meeting details are sent to Google (Antigravity). Audio files are not sent."
+          }
+        }
+      }
+    },
+    "整理工具選 Antigravity 時需要：安裝 Antigravity CLI 並在終端機執行 agy 登入": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理工具选 Antigravity 时需要：安装 Antigravity CLI 并在终端运行 agy 登录"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needed for the Antigravity summarizer: install Antigravity CLI and run agy in Terminal to sign in"
+          }
+        }
+      }
+    },
+    "用你的 Google 帳號，不另外收費（每週有用量額度）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用你的 Google 账号，不另外收费（每周有用量额度）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses your Google account, no extra charge (weekly usage limit)"
+          }
+        }
+      }
+    },
+    "這 %lld 場排到最前面，接著轉錄": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这 %lld 场排到最前面，接着转录"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Moved %lld meeting to the front. It will be transcribed next."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Moved %lld meetings to the front. They will be transcribed next."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "這台 Mac 找不到 agy。沒有在用 Antigravity 的話，請到設定 → 整理工具改用 API（填 API key）或選「不整理」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac 找不到 agy。没有在用 Antigravity 的话，请到设置 → 整理工具改用 API（填 API key）或选“不整理”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agy wasn’t found on this Mac. If you don’t use Antigravity, switch to an API (enter an API key) or choose Don’t Summarize in Settings → Summarizer"
+          }
+        }
+      }
+    },
+    "這台 Mac 沒有安裝 agy：沒有在用 Antigravity 的話，請改選 API": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac 没有安装 agy：没有在用 Antigravity 的话，请改选 API"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agy isn't installed on this Mac. If you don't use Antigravity, choose an API instead"
+          }
+        }
+      }
+    },
+    "選一個人，看一起開過的會議和負責的待辦": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选一个人，看一起开过的会议和负责的待办"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a person to see the meetings you shared and their action items"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
