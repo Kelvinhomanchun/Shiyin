@@ -128,7 +128,10 @@ struct MainView: View {
     /// 右邊那一欄：人物頁、多選、會議頁或空白頁
     @ViewBuilder
     private var detailContent: some View {
-        if model.sidebarMode == .people && !model.showTrash {
+        if model.sidebarMode == .glossary && !model.showTrash && model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
+            // 詞彙表（upstream R129、design §103）
+            GlossaryPage()
+        } else if model.sidebarMode == .people && !model.showTrash {
             // 人物頁（design §60.2）
             if let person = model.peopleOverview.first(where: { $0.id == model.selectedPerson }) {
                 PersonPage(person: person).id(person.id)
@@ -344,6 +347,13 @@ struct SidebarView: View {
     @ViewBuilder
     private var scopeSections: some View {
         // 「所有會議」那一列拿掉了（fork，UX 檢查）：下面的列表本來就是會議，看資料夾時標題右邊的 ✕ 回到全部
+        // 詞彙表（upstream R129、design §103）：側欄最上面一列，點了右邊是詞彙頁，下面的列表照舊是會議
+        Section {
+            FolderRow(name: MeetingLanguage.ui(zh: "詞彙", en: "Glossary"), count: model.glossary.count, symbol: "character.book.closed",
+                      selected: model.sidebarMode == .glossary, countLabel: String(localized: "\(model.glossary.count) 個詞")) {
+                model.sidebarMode = .glossary
+            }
+        }
         // 段落可以收起；每個資料夾可以在原地展開最近的會議（R101、design §75）。一直顯示，標題右邊「+」建空的資料夾（R104、design §78）
         Section {
             if model.isSectionExpanded("folders") {
@@ -549,6 +559,8 @@ struct FolderRow: View {
     /// 收拖過來的會議、資料夾（排序）、檔案（R103）
     var drop: SidebarRowDrop? = nil
     var menu: (() -> [MenuEntry])? = nil
+    /// 輔助使用唸的數量（預設「N 場」；詞彙是「N 個詞」）
+    var countLabel: String? = nil
     let action: () -> Void
     @State private var hovering = false
     @State private var dropState: SidebarDropState?
@@ -556,7 +568,7 @@ struct FolderRow: View {
 
     /// 輔助使用的值：展開了沒、幾場（右邊不顯示場數）
     private var accessibilityState: String {
-        let meetings = String(localized: "\(count) 場")
+        let meetings = countLabel ?? String(localized: "\(count) 場")
         guard let folder else { return meetings }
         return String(localized: "\(folder.expanded ? String(localized: "已展開") : String(localized: "已收起"))、\(meetings)")
     }
