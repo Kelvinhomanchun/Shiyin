@@ -14,8 +14,8 @@ enum MeetingStatus: Equatable {
     case cancelled
     case review(Int)
     case done
-    /// 還沒錄音的工作坊（準備中）
-    case planned
+    /// 還沒錄音的工作坊（準備中、準備好了）
+    case planned(ready: Bool)
 
     var label: String {
         switch self {
@@ -32,7 +32,7 @@ enum MeetingStatus: Equatable {
         case .cancelled: return String(localized: "已取消")
         case .review(let n): return String(localized: "待確認 \(n) 題")
         case .done: return String(localized: "完成")
-        case .planned: return String(localized: "準備中")
+        case .planned(let ready): return ready ? String(localized: "已準備好") : String(localized: "準備中")
         }
     }
 
@@ -823,7 +823,7 @@ final class AppModel {
     }
 
     func status(_ row: MeetingRow) -> MeetingStatus {
-        if isPlannedWorkshop(row.meeting) { return .planned }
+        if isPlannedWorkshop(row.meeting) { return .planned(ready: row.planned?.ready ?? false) }
         return status(meetingId: row.id, latestJob: row.latestJob, reviewCount: row.reviewCount)
     }
 
@@ -845,7 +845,7 @@ final class AppModel {
 
     var detailStatus: MeetingStatus? {
         guard let detail else { return nil }
-        if isPlannedWorkshop(detail.meeting) { return .planned }
+        if isPlannedWorkshop(detail.meeting) { return .planned(ready: detail.workshop?.plan.ready ?? false) }
         return status(meetingId: detail.meeting.id!, latestJob: detail.latestJob, reviewCount: detail.reviewCount)
     }
 
@@ -997,10 +997,23 @@ final class AppModel {
         if recorder.isRecording { recorder.stop() } else { startRecording() }
     }
 
-    func startRecording() {
+    /// skipWorkshopOffer：使用者在「今天有工作坊」的選擇裡按了「錄一場新的」
+    func startRecording(skipWorkshopOffer: Bool = false) {
         guard !recorder.isRecording else { return }
         // 工作坊（fork）：正看著一場準備好、還沒錄音的工作坊，「錄音」就錄進這一場
         if let id = selection, let m = detail?.meeting, m.id == id, isPlannedWorkshop(m) { startWorkshopRecording(id); return }
+        // 今天有排好的工作坊，現在按錄音（⌘R、選單列、Teams 的提示）：問要不要錄進去，不然準備的東西就丟在一旁
+        if !skipWorkshopOffer {
+            let offers = workshopsPlannedForToday()
+            if !offers.isEmpty {
+                workshopRecordChoice = offers.map(\.id)
+                openMainWindow?()
+                NSApp.activate()
+                MeetingPromptPanel.shared.close()
+                RecordingIsland.shared.closePrompt()
+                return
+            }
+        }
         MeetingPromptPanel.shared.close()
         RecordingIsland.shared.closePrompt()
         #if DEBUG
@@ -1261,8 +1274,9 @@ final class AppModel {
         if let segment = detail?.segmentId(at: seconds) { flashSegment(segment) }
     }
 
-    func updateInfo(title: String, date: String, participants: String) {
-        guard let id = selection else { return }
+    /// 沒給的欄位維持原樣；id 沒給就是目前選的這場（準備頁的欄位要寫進自己那一場，不管之後點到哪一場）
+    func updateInfo(id: Int64? = nil, title: String? = nil, date: String? = nil, participants: String? = nil) {
+        guard let id = id ?? selection else { return }
         perform { try db.updateInfo(id, title: title, date: date, participants: participants) }
     }
 
@@ -1829,9 +1843,17 @@ final class AppModel {
 
     /// 這場還沒錄音的工作坊：按「開始錄音」就錄進這一場（準備好的草稿、問題不用重做）
     func startWorkshopRecording(_ meetingId: Int64) {
-        guard !recorder.isRecording, let meeting = try? db.meeting(meetingId), meeting.audioFile.isEmpty, meeting.deletedAt == nil else { return }
+        guard !recorder.isRecording, var meeting = try? db.meeting(meetingId), meeting.audioFile.isEmpty, meeting.deletedAt == nil else { return }
+        workshopRecordChoice = []
         MeetingPromptPanel.shared.close()
         RecordingIsland.shared.closePrompt()
+        // 準備是前幾天做的：開會當天會議日期改成今天（不然筆記上的日期是建立那一天）
+        let today = DateText.string(Date())
+        if meeting.meetingDate != today {
+            try? db.updateInfo(meetingId, title: nil, date: today, participants: nil)
+            noticeMessage = String(localized: "會議日期改成今天（\(today)）")
+            meeting.meetingDate = today
+        }
         #if DEBUG
         if let file = UserDefaults.standard.string(forKey: "debugRecordFile") {
             recorder.startSimulated(meetingId: meetingId, file: URL(fileURLWithPath: file), speed: UserDefaults.standard.double(forKey: "debugRecordSpeed").nonZero ?? 1, both: false, language: meeting.meetingLanguage)
@@ -1840,13 +1862,30 @@ final class AppModel {
         #endif
         var source = AppSettings.recordSource
         if source == "mic" && meetingDetector.meetingAppUsingMic { source = "both" }
-        var updated = meeting
+        var updated = (try? db.meeting(meetingId)) ?? meeting
         updated.channels = source
         try? db.updateMeeting(updated)
         recorder.start(meetingId: meetingId, source: source, language: meeting.meetingLanguage)
         reload()
         selection = meetingId
     }
+
+    /// 今天排好、還沒錄音的工作坊：準備好了的在前面，再來依開始時間
+    func workshopsPlannedForToday() -> [MeetingRow] {
+        let today = DateText.string(Date())
+        return meetings
+            .filter { $0.meeting.meetingDate == today && isPlannedWorkshop($0.meeting) && !dismissedWorkshopOffers.contains($0.id) }
+            .sorted { a, b in
+                let ra = a.planned?.ready ?? false, rb = b.planned?.ready ?? false
+                if ra != rb { return ra }
+                return (a.planned?.startTime ?? "99") < (b.planned?.startTime ?? "99")
+            }
+    }
+
+    /// 選擇畫面：要不要把這次錄音錄進今天排好的工作坊（有東西時彈出）
+    var workshopRecordChoice: [Int64] = []
+    /// 使用者說「錄一場新的」的工作坊：這次開著 app 的期間不再問
+    @ObservationIgnored var dismissedWorkshopOffers: Set<Int64> = []
 
     /// 這場是還沒錄音的工作坊（準備中）
     func isPlannedWorkshop(_ meeting: Meeting) -> Bool {
@@ -1869,9 +1908,49 @@ final class AppModel {
         return id
     }
 
-    func updateWorkshopPlan(_ change: (inout WorkshopPlan) -> Void) {
-        guard let id = selection else { return }
-        perform(.detail(.meeting)) { try db.updateWorkshop(id) { change(&$0.plan); $0.revised = reviseIfPossible($0) } }
+    /// id 沒給就是目前選的這場。準備頁的欄位要帶自己那一場的 id：打到一半點到別場，欄位失去焦點才存，不能寫到別場去
+    func updateWorkshopPlan(id explicit: Int64? = nil, _ change: (inout WorkshopPlan) -> Void) {
+        guard let id = explicit ?? selection else { return }
+        // 開始時間、準備好了會出現在側欄那一列：這兩個變了才重讀整個列表
+        var listChanged = false
+        perform(.detail(.meeting)) {
+            try db.updateWorkshop(id) {
+                let before = ($0.plan.startTime, $0.plan.ready)
+                change(&$0.plan)
+                listChanged = before != ($0.plan.startTime, $0.plan.ready)
+                $0.revised = reviseIfPossible($0)
+            }
+        }
+        if listChanged { reload() }
+    }
+
+    // MARK: 工作坊的準備：儲存、準備好了
+
+    /// 剛按了「儲存」的那一場：畫面短暫顯示「已儲存」
+    var workshopJustSaved: Int64?
+
+    /// 「儲存」（⌘S）：把打到一半的欄位寫進去、更新儲存時間。其實每個欄位離開或停下來就自動存了，
+    /// 這個按鈕是讓人確定「都存好了」，不用猜
+    func saveWorkshopPrep(_ id: Int64) {
+        NSApp.keyWindow?.makeFirstResponder(nil)   // 正在打字的欄位失去焦點，會先把字存進去
+        perform(.detail(.meeting)) { try db.updateWorkshop(id) { _ in } }
+        workshopJustSaved = id
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2.5))
+            if self?.workshopJustSaved == id { self?.workshopJustSaved = nil }
+        }
+    }
+
+    func workshopReadyDebug(_ id: Int64, _ ready: Bool) { setWorkshopReady(id, ready) }
+
+    func setWorkshopReady(_ id: Int64, _ ready: Bool) {
+        NSApp.keyWindow?.makeFirstResponder(nil)
+        updateWorkshopPlan(id: id) { $0.ready = ready }
+        workshopJustSaved = id
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2.5))
+            if self?.workshopJustSaved == id { self?.workshopJustSaved = nil }
+        }
     }
 
     private func reviseIfPossible(_ r: WorkshopRecord) -> MeetingDiagrams.Diagram? {
@@ -1879,8 +1958,8 @@ final class AppModel {
         return Workshop.revise(draft, with: steps)?.diagram
     }
 
-    func togglePurpose(_ purpose: WorkshopPurpose) {
-        updateWorkshopPlan { p in
+    func togglePurpose(_ purpose: WorkshopPurpose, id: Int64? = nil) {
+        updateWorkshopPlan(id: id) { p in
             if let k = p.purposes.firstIndex(of: purpose) { p.purposes.remove(at: k) } else { p.purposes.append(purpose) }
             p.purposes = WorkshopPurpose.allCases.filter { p.purposes.contains($0) }
         }
@@ -1904,10 +1983,10 @@ final class AppModel {
         }
     }
 
-    func removeQuestion(_ qid: String) { updateWorkshopPlan { $0.questions.removeAll { $0.id == qid } } }
+    func removeQuestion(_ qid: String, id: Int64? = nil) { updateWorkshopPlan(id: id) { $0.questions.removeAll { $0.id == qid } } }
 
-    func editQuestion(_ qid: String, text: String? = nil, stepRef: String? = nil, ask: String? = nil) {
-        updateWorkshopPlan { p in
+    func editQuestion(_ qid: String, text: String? = nil, stepRef: String? = nil, ask: String? = nil, id: Int64? = nil) {
+        updateWorkshopPlan(id: id) { p in
             guard let k = p.questions.firstIndex(where: { $0.id == qid }) else { return }
             if let text { p.questions[k].text = Diagrams.clean(text) }
             if let stepRef { p.questions[k].stepRef = stepRef }
@@ -1990,14 +2069,17 @@ final class AppModel {
     }
 
     /// 確認、駁回、改回待確認：只有使用者能確認（確認的日期是今天）
-    func setWorkshopStatus(_ itemId: String, _ status: WorkshopStatus, by name: String = "") {
+    func setWorkshopStatus(_ itemId: String, _ status: WorkshopStatus, by name: String? = nil) {
         guard let id = selection else { return }
+        // 確認的人：沒指定就是你自己（客戶的 Word 和 Excel 上「誰確認的」不能是空的）
+        let who = name ?? enrollmentDefaultName
         perform(.detail(.meeting)) {
             try db.updateWorkshop(id) { r in
                 r.analysis?.updateMeta(itemId) { m in
                     m.status = status
                     m.confirmedOn = status == .confirmed ? DateText.string(Date()) : ""
-                    m.confirmedBy = status == .confirmed ? name : ""
+                    m.confirmedBy = status == .confirmed ? who : ""
+                    m.bulk = false
                 }
                 r.revised = reviseIfPossible(r)
             }
@@ -2007,15 +2089,86 @@ final class AppModel {
     /// 這一類全部「待確認」的一次確認（使用者看過了）
     func confirmAllWorkshop(_ ids: [String]) {
         guard let id = selection, !ids.isEmpty else { return }
+        let who = enrollmentDefaultName
         perform(.detail(.meeting)) {
             try db.updateWorkshop(id) { r in
                 for item in ids {
                     r.analysis?.updateMeta(item) { m in
                         guard m.status == .unconfirmed else { return }
-                        m.status = .confirmed; m.confirmedOn = DateText.string(Date())
+                        m.status = .confirmed; m.confirmedOn = DateText.string(Date()); m.confirmedBy = who
+                        m.bulk = ids.count > 1   // 一次確認好幾項：記下不是一項一項看的
                     }
                 }
                 r.revised = reviseIfPossible(r)
+            }
+        }
+    }
+
+    /// 加一項（整理工具沒找到的、現場聽到的、客戶會後回覆的）：編號接這個專案的下一個，標「你加的」；
+    /// 沒有整理過也可以加（整理之前先記下來的東西，之後重新整理也不會不見）
+    func addWorkshopItems(_ kind: WorkshopAddKind, texts: [String]) {
+        let cleaned = texts.map { Diagrams.clean($0) }.filter { !$0.isEmpty }
+        guard !cleaned.isEmpty, let id = selection, let meeting = detail?.meeting else { return }
+        let notes = detail?.notes
+        var counters = (try? db.workshopCounters(scope: Workshop.scopeFolder(meeting), excluding: id)) ?? [:]
+        func see(_ itemId: String) {
+            let parts = itemId.split(separator: "-")
+            if parts.count == 2, let n = Int(parts[1]) { counters[String(parts[0]), default: 0] = max(counters[String(parts[0])] ?? 0, n) }
+        }
+        perform(.detail(.meeting)) {
+            try db.updateWorkshop(id) { r in
+                var a = r.analysis ?? { var fresh = WorkshopAnalysis(); fresh.basis = Workshop.basisKey(plan: r.plan, notes: notes); return fresh }()
+                a.allMeta.forEach { see($0.id) }
+                r.plan.questions.forEach { see($0.id) }
+                for text in cleaned {
+                    counters[kind.prefix, default: 0] += 1
+                    var meta = WorkshopMeta(id: Workshop.id(kind.prefix, counters[kind.prefix]!), status: .unconfirmed, evidence: [])
+                    meta.manual = true
+                    switch kind {
+                    case .question: var f = QuestionFinding(); f.meta = meta; f.text = text; f.state = .notCovered; f.raisedInRoom = true; a.questions.append(f)
+                    case .pain: var f = PainPoint(); f.meta = meta; f.text = text; a.pains.append(f)
+                    case .requirement: var f = RequirementFinding(); f.meta = meta; f.text = text; a.requirements.append(f)
+                    case .rule, .authority: var f = RuleFinding(); f.meta = meta; f.text = text; f.isAuthority = kind == .authority; a.rules.append(f)
+                    case .decision, .assumption, .issue, .risk:
+                        var f = RaidFinding(); f.meta = meta; f.text = text
+                        f.kind = kind == .decision ? .decision : kind == .assumption ? .assumption : kind == .risk ? .risk : .issue
+                        a.raid.append(f)
+                    case .parking: var f = NoteFinding(); f.meta = meta; f.text = text; a.parking.append(f)
+                    case .outOfScope: var f = NoteFinding(); f.meta = meta; f.text = text; a.outOfScope.append(f)
+                    case .glossary: var f = NoteFinding(); f.meta = meta; f.text = text; a.glossary.append(f)
+                    }
+                }
+                r.analysis = a
+            }
+        }
+        noticeMessage = cleaned.count == 1 ? String(localized: "已加進去，標成「你加的」") : String(localized: "已加 \(cleaned.count) 項，標成「你加的」")
+    }
+
+    /// 問題的狀態（已回答、回答一部分、沒問到）：整理工具判斷不對、或客戶會後回覆了
+    func setQuestionState(_ itemId: String, _ state: AnswerState) {
+        guard let id = selection else { return }
+        perform(.detail(.meeting)) {
+            try db.updateWorkshop(id) { r in
+                guard var a = r.analysis, let k = a.questions.firstIndex(where: { $0.id == itemId }) else { return }
+                a.questions[k].state = state
+                a.questions[k].meta.edited = true
+                r.analysis = a
+            }
+        }
+    }
+
+    /// 誰要做、哪天前（問題、RAID）
+    func setWorkshopOwner(_ itemId: String, owner: String, due: String) {
+        guard let id = selection else { return }
+        perform(.detail(.meeting)) {
+            try db.updateWorkshop(id) { r in
+                guard var a = r.analysis else { return }
+                if let k = a.questions.firstIndex(where: { $0.id == itemId }) {
+                    a.questions[k].owner = owner; a.questions[k].due = due; a.questions[k].meta.edited = true
+                } else if let k = a.raid.firstIndex(where: { $0.id == itemId }) {
+                    a.raid[k].owner = owner; a.raid[k].due = due; a.raid[k].meta.edited = true
+                }
+                r.analysis = a
             }
         }
     }
@@ -2779,6 +2932,17 @@ final class AppModel {
                 try ScreenExport.writeFolder(b.screens, next: url, language: b.meeting.meetingLanguage)
                 try ScreenExport.writeDiagrams(pictures.map(\.png), next: url, language: b.meeting.meetingLanguage)
             }
+        case .workshopPreRead:
+            guard let w = b.workshop, !w.plan.isEmpty else { throw ExportError.noWorkshop }
+            let pictures = WorkshopExport.draftDiagram(b, w)
+            if format == "pdf" {
+                let body = WorkshopExport.preReadHTML(b, w, pdf: true, diagramTitles: pictures.map(\.title))
+                let html = ScreenExport.inlineDiagrams(ExportScript.html(WorkshopExport.preReadPDFPage(b, body: body), b), pictures.map(\.png))
+                try await HTML.reportPDF(html, title: b.meeting.displayTitle, to: url)
+            } else {
+                let html = ExportScript.html(WorkshopExport.preReadHTML(b, w, pdf: false, diagramTitles: pictures.map(\.title)), b)
+                try await Self.docxWithScreens(html, [], diagrams: pictures.map(\.png)).write(to: url)
+            }
         case .workshopSummary:
             guard let w = b.workshop else { throw ExportError.noWorkshop }
             let pictures = WorkshopExport.diagrams(b, w)
@@ -2842,6 +3006,7 @@ final class AppModel {
         switch item {
         case .transcript: return String(localized: "\(base)（逐字稿）.\(format)")
         case .mindMap: return String(localized: "\(base)（心智圖）.\(format)")
+        case .workshopPreRead: return String(localized: "\(base)（會前資料）.\(format)")
         case .workshopSummary: return String(localized: "\(base)（工作坊摘要）.\(format)")
         case .workshopWorkbook: return String(localized: "\(base)（工作坊工作簿）.\(format)")
         case .audio: return "\(base).\(format)"

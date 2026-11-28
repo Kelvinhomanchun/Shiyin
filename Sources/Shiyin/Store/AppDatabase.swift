@@ -6,7 +6,14 @@ struct MeetingRow: Identifiable, Hashable {
     var meeting: Meeting
     var latestJob: Job?
     var reviewCount: Int
+    /// 還沒錄音的工作坊（fork）：側欄那一列要顯示開始的時間、準備好了沒
+    var planned: PlannedWorkshopInfo? = nil
     var id: Int64 { meeting.id ?? 0 }
+}
+
+struct PlannedWorkshopInfo: Hashable {
+    var startTime = ""
+    var ready = false
 }
 
 struct ReplaceResult {
@@ -523,9 +530,19 @@ final class AppDatabase: @unchecked Sendable {
             let speakerQuestions = Dictionary(uniqueKeysWithValues: try Row.fetchAll(db, sql: """
                 SELECT meeting_id, COUNT(*) AS n FROM speakers WHERE name_source = 'default' AND suggested_name IS NOT NULL GROUP BY meeting_id
                 """).map { (Int64($0["meeting_id"] as Int64), Int($0["n"] as Int64)) })
+            // 工作坊（fork）：還沒錄音的，帶上開始時間、準備好了沒
+            var planned: [Int64: PlannedWorkshopInfo] = [:]
+            for row in try Row.fetchAll(db, sql: """
+                SELECT w.meeting_id, w.plan FROM workshop_plans w JOIN meetings m ON m.id = w.meeting_id
+                WHERE m.template_id = 'workshop' AND m.audio_file = '' AND m.source = 'recording'
+                """) {
+                let plan = WorkshopPlan.decode(row["plan"]) ?? WorkshopPlan()
+                planned[row["meeting_id"] as Int64] = PlannedWorkshopInfo(startTime: plan.startTime, ready: plan.ready)
+            }
             return meetings.map { m in
                 MeetingRow(meeting: m, latestJob: byMeeting[m.id ?? 0],
-                           reviewCount: (m.decodedNotes?.reviewItems.count ?? 0) + (speakerQuestions[m.id ?? 0] ?? 0))
+                           reviewCount: (m.decodedNotes?.reviewItems.count ?? 0) + (speakerQuestions[m.id ?? 0] ?? 0),
+                           planned: planned[m.id ?? 0])
             }
         }
     }
@@ -796,13 +813,14 @@ final class AppDatabase: @unchecked Sendable {
         }
     }
 
-    func updateInfo(_ id: Int64, title: String, date: String, participants: String) throws {
+    /// nil 的欄位維持原樣（工作坊的準備頁一次只改一個欄位）
+    func updateInfo(_ id: Int64, title: String?, date: String?, participants: String?) throws {
         try pool.write { db in
             guard var m = try Meeting.fetchOne(db, key: id) else { return }
-            if m.title != title { m.titleLocked = true }
-            m.title = title
-            m.meetingDate = date
-            m.participants = participants
+            if let title, m.title != title { m.titleLocked = true }
+            m.title = title ?? m.title
+            m.meetingDate = date ?? m.meetingDate
+            m.participants = participants ?? m.participants
             m.updatedAt = Clock.now()
             try m.update(db)
             try Self.index(db, meetingId: id, kind: .title, ref: 0, text: m.displayTitle)

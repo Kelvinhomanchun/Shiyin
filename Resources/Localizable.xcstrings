@@ -839,6 +839,23 @@
         }
       }
     },
+    "%@（會前資料）.%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（会前资料）.%@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (pre-read).%@"
+          }
+        }
+      }
+    },
     "%@（期限 %@）": {
       "extractionState": "manual",
       "localizations": {
@@ -1259,6 +1276,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld questions"
+          }
+        }
+      }
+    },
+    "%lld 分鐘": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分钟"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
           }
         }
       }
@@ -1741,6 +1775,23 @@
         }
       }
     },
+    "1 小時": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 小时"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 hour"
+          }
+        }
+      }
+    },
     "1 小時 30 分鐘後": {
       "extractionState": "manual",
       "localizations": {
@@ -1775,6 +1826,23 @@
         }
       }
     },
+    "1.5 小時": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1.5 小时"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1.5 hours"
+          }
+        }
+      }
+    },
     "100%（標準）": {
       "extractionState": "manual",
       "localizations": {
@@ -1792,6 +1860,23 @@
         }
       }
     },
+    "2 小時": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 小时"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 hours"
+          }
+        }
+      }
+    },
     "2 小時後": {
       "extractionState": "manual",
       "localizations": {
@@ -1805,6 +1890,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "In 2 Hours"
+          }
+        }
+      }
+    },
+    "3 小時": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 小时"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 hours"
           }
         }
       }
@@ -1873,6 +1975,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "30 天内都可以从回收站还原。"
+          }
+        }
+      }
+    },
+    "4 小時": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 小时"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 hours"
           }
         }
       }
@@ -3514,6 +3633,23 @@
         }
       }
     },
+    "一次確認": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次确认"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed in bulk"
+          }
+        }
+      }
+    },
     "一般": {
       "extractionState": "manual",
       "localizations": {
@@ -3544,6 +3680,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "一般会议"
+          }
+        }
+      }
+    },
+    "一行一項。加進來的標成「你加的」，沒有逐字稿的證據也可以；重新整理時會保留。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一行一项。加进来的标成“你加的”，没有逐字稿的证据也可以；重新整理时会保留。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One per line. Items you add are marked \"Added by you\" and don't need transcript evidence; they are kept when you re-run the analysis."
           }
         }
       }
@@ -3679,6 +3832,23 @@
         }
       }
     },
+    "上次儲存 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次保存 %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last saved %@"
+          }
+        }
+      }
+    },
     "上次整理失敗：%@。改好設定，或按「測試整理工具」成功之後，才會再自動整理。": {
       "extractionState": "manual",
       "localizations": {
@@ -3726,6 +3896,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "The last attempt to create the clean version failed: %@"
+          }
+        }
+      }
+    },
+    "上次留下的": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次留下的"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept from last time"
           }
         }
       }
@@ -4949,6 +5136,23 @@
         }
       }
     },
+    "什麼時候、跟誰": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "什么时候、跟谁"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When and with whom"
+          }
+        }
+      }
+    },
     "今天 %@ 自動停止錄音並轉錄（%@後）。": {
       "extractionState": "manual",
       "localizations": {
@@ -5414,6 +5618,23 @@
         }
       }
     },
+    "你今天排了工作坊，準備好的草稿和問題會留在那一場。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你今天排了工作坊，准备好的草稿和问题会留在那一场。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have a workshop planned today. Your prepared draft and questions stay with that workshop."
+          }
+        }
+      }
+    },
     "你們之間的互動": {
       "extractionState": "manual",
       "localizations": {
@@ -5444,6 +5665,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "The process you drew beforehand, to check each step with the client. Paste a description or read in a document and it becomes a diagram; the workshop results are compared against it."
+          }
+        }
+      }
+    },
+    "你加的": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你加的"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added by you"
           }
         }
       }
@@ -5624,6 +5862,23 @@
         }
       }
     },
+    "你確認、駁回或改過的項目，這次整理沒有再提到，所以留在這裡。不需要的話按「不對，駁回」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你确认、驳回或改过的项目，这次整理没有再提到，所以留在这里。不需要的话按“不对，驳回”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You confirmed, rejected or edited this item, and this run didn't mention it, so it stays here. If you don't need it, choose \"Not right, reject\"."
+          }
+        }
+      }
+    },
     "你給人的感覺": {
       "extractionState": "manual",
       "localizations": {
@@ -5637,6 +5892,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "How you come across"
+          }
+        }
+      }
+    },
+    "你自己加的，沒有逐字稿的證據": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你自己加的，没有逐字稿的证据"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added by you, no transcript evidence"
           }
         }
       }
@@ -6039,6 +6311,23 @@
         }
       }
     },
+    "例如：客戶會後回覆的問題": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如：客户会后回复的问题"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. a question the client answered after the meeting"
+          }
+        }
+      }
+    },
     "例如：小明": {
       "extractionState": "manual",
       "localizations": {
@@ -6103,6 +6392,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "For example: on the 5th of each month AMS sends the claim files; Shing downloads them, renames them, puts them on SharePoint, then refreshes the Power BI report…"
+          }
+        }
+      }
+    },
+    "例如：現場聽到、沒有錄到的一句話": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如：现场听到、没有录到的一句话"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. something said in the room that wasn't recorded"
+          }
+        }
+      }
+    },
+    "例如：理賠受理流程工作坊 #1": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如：理赔受理流程工作坊 #1"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. Claims intake workshop #1"
           }
         }
       }
@@ -6852,6 +7175,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存整理好的会议记录"
+          }
+        }
+      }
+    },
+    "儲存準備的內容（⌘S）。你打的每個欄位其實都會自動存，這裡是讓你確定都存好了": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存准备的内容（⌘S）。你打的每个字段其实都会自动存，这里是让你确定都存好了"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your preparation (⌘S). Every field you type is saved automatically; this is so you know it's all saved."
           }
         }
       }
@@ -8982,6 +9322,23 @@
         }
       }
     },
+    "加": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
     "加 %lld 個問題": {
       "extractionState": "manual",
       "localizations": {
@@ -8995,6 +9352,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add %lld questions"
+          }
+        }
+      }
+    },
+    "加 %lld 項": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加 %lld 项"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add 1 item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "加一項": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加一项"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an item"
+          }
+        }
+      }
+    },
+    "加一項：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加一项：%@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an item: %@"
+          }
+        }
+      }
+    },
+    "加上時間": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加上时间"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a time"
           }
         }
       }
@@ -10747,6 +11184,40 @@
         }
       }
     },
+    "問題": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "问题"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Question"
+          }
+        }
+      }
+    },
+    "問題或草稿流程": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "问题或草稿流程"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "questions or a draft process"
+          }
+        }
+      }
+    },
     "問題記錄": {
       "extractionState": "manual",
       "localizations": {
@@ -11310,6 +11781,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Split Here"
+          }
+        }
+      }
+    },
+    "地點或會議連結": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地点或会议链接"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place or meeting link"
           }
         }
       }
@@ -12109,6 +12597,23 @@
         }
       }
     },
+    "客戶那邊、我們這邊的人，用逗號分隔": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "客户那边、我们这边的人，用逗号分隔"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "People from the client and from us, separated by commas"
+          }
+        }
+      }
+    },
     "客戶那邊的人": {
       "extractionState": "manual",
       "localizations": {
@@ -12466,6 +12971,23 @@
         }
       }
     },
+    "工作坊名稱": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作坊名称"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workshop name"
+          }
+        }
+      }
+    },
     "工作坊工作簿（需求、規則、問題、RAID）": {
       "extractionState": "manual",
       "localizations": {
@@ -12496,6 +13018,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Workshop summary"
+          }
+        }
+      }
+    },
+    "工作坊會前資料（給客戶先看）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作坊会前资料（给客户先看）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workshop pre-read (for the client to see first)"
           }
         }
       }
@@ -12598,6 +13137,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已依你的指示修正。不满意可以按“恢复上一版”换回来"
+          }
+        }
+      }
+    },
+    "已儲存 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存 %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved %@"
           }
         }
       }
@@ -12831,6 +13387,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recording stopped at the time you set"
+          }
+        }
+      }
+    },
+    "已加 %lld 項，標成「你加的」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加 %lld 项，标成“你加的”"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Added 1 item, marked \"Added by you\""
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Added %lld items, marked \"Added by you\""
+                }
+              }
+            }
           }
         }
       }
@@ -13071,6 +13656,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已加到提醒事项（在提醒事项打勾，这里也会显示完成）"
+          }
+        }
+      }
+    },
+    "已加進去，標成「你加的」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加进去，标成“你加的”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added, marked \"Added by you\""
           }
         }
       }
@@ -13799,6 +14401,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已标记 %@ 为重点"
+          }
+        }
+      }
+    },
+    "已準備好": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已准备好"
           }
         }
       }
@@ -18693,6 +19312,23 @@
         }
       }
     },
+    "改動會自動儲存": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改动会自动保存"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes are saved automatically"
+          }
+        }
+      }
+    },
     "改回%@": {
       "extractionState": "manual",
       "localizations": {
@@ -18706,6 +19342,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "改回%@"
+          }
+        }
+      }
+    },
+    "改回準備中": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改回准备中"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to preparing"
           }
         }
       }
@@ -19477,6 +20130,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "The assistant returned the process in the wrong format; please try again"
+          }
+        }
+      }
+    },
+    "整理工具沒找到的、現場聽到的、客戶會後回覆的，自己加進來": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理工具没找到的、现场听到的、客户会后回复的，自己加进来"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add what the analysis missed, what you heard in the room, or what the client replied after the meeting"
+          }
+        }
+      }
+    },
+    "整理工具的判斷不對、或客戶會後回覆了，點這裡改": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理工具的判断不对、或客户会后回复了，点这里改"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The analysis got it wrong, or the client replied after the meeting: change it here"
           }
         }
       }
@@ -20367,6 +21054,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "新文件夹…"
+          }
+        }
+      }
+    },
+    "日期": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
           }
         }
       }
@@ -21438,6 +22142,23 @@
         }
       }
     },
+    "會議室、Teams 連結": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议室、Teams 链接"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting room, Teams link"
+          }
+        }
+      }
+    },
     "會議從 %@ 變成 %@：%@。": {
       "extractionState": "manual",
       "localizations": {
@@ -21468,6 +22189,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "会议日期"
+          }
+        }
+      }
+    },
+    "會議日期改成今天（%@）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议日期改成今天（%@）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting date changed to today (%@)"
           }
         }
       }
@@ -21939,6 +22677,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "有 %lld 则建议的段落已经改过，没有套用"
+          }
+        }
+      }
+    },
+    "有 %lld 項是上次你確認、駁回或改過的，這次整理沒有再提到，留在原處、標了「上次留下的」。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 项是上次你确认、驳回或改过的，这次整理没有再提到，留在原处、标了“上次留下的”。"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 item was confirmed, rejected or edited by you last time and this run didn't mention it. It stays in place, marked \"Kept from last time\"."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items were confirmed, rejected or edited by you last time and this run didn't mention them. They stay in place, marked \"Kept from last time\"."
+                }
+              }
+            }
           }
         }
       }
@@ -22459,6 +23226,23 @@
         }
       }
     },
+    "業務規則": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "业务规则"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Business rule"
+          }
+        }
+      }
+    },
     "業務規則與權限": {
       "extractionState": "manual",
       "localizations": {
@@ -22557,6 +23341,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "标为有用：之后重新整理会保留这一点"
+          }
+        }
+      }
+    },
+    "標為準備好了": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标为准备好了"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as ready"
           }
         }
       }
@@ -24866,6 +25667,23 @@
         }
       }
     },
+    "沒有設定": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有设置"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set"
+          }
+        }
+      }
+    },
     "沒有讀回": {
       "extractionState": "manual",
       "localizations": {
@@ -25189,6 +26007,23 @@
         }
       }
     },
+    "流程太長，最後 %lld 步沒有畫進去。可以分成兩份草稿，或用「提意見重新畫」請它把細節合併。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "流程太长，最后 %lld 步没有画进去。可以分成两份草稿，或用“提意见重新画”请它把细节合并。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The process is too long: the last %lld steps were not drawn. Split it into two drafts, or use \"Redraw with comments\" to ask it to merge detail."
+          }
+        }
+      }
+    },
     "流程範圍": {
       "extractionState": "manual",
       "localizations": {
@@ -25219,6 +26054,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Process owner"
+          }
+        }
+      }
+    },
+    "清掉開始時間": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清掉开始时间"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the start time"
           }
         }
       }
@@ -25423,6 +26275,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "准备好了"
+          }
+        }
+      }
+    },
+    "準備完了：側欄會顯示「已準備好」，開會時按錄音就是錄進這一場": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done preparing: the sidebar shows \"Ready\", and pressing Record at the meeting records into this workshop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备完了：侧边栏会显示“已准备好”，开会时按录音就是录进这一场"
           }
         }
       }
@@ -26687,6 +27556,23 @@
         }
       }
     },
+    "痛點": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "痛点"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pain point"
+          }
+        }
+      }
+    },
     "痛點與變通做法": {
       "extractionState": "manual",
       "localizations": {
@@ -27056,19 +27942,19 @@
         }
       }
     },
-    "看過、都對的時候一次確認；不對的先改或駁回": {
+    "看過、都對的時候一次確認；不對的先改或駁回。匯出時會註明是一次確認的": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "看过、都对的时候一次确认；不对的先改或驳回"
+            "value": "看过、都对的时候一次确认；不对的先改或驳回。导出时会注明是一次确认的"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When you've checked them and they're right, confirm in one go; edit or reject the ones that aren't"
+            "value": "When you've read them and they're all right, confirm in one go; fix or reject the wrong ones first. Exports say it was confirmed in bulk."
           }
         }
       }
@@ -30028,6 +30914,23 @@
         }
       }
     },
+    "要錄進今天的工作坊嗎？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要录进今天的工作坊吗？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record into today's workshop?"
+          }
+        }
+      }
+    },
     "要開始錄音嗎？": {
       "extractionState": "manual",
       "localizations": {
@@ -32309,6 +33212,23 @@
         }
       }
     },
+    "逐字稿太長，%@ 這一段沒有給整理工具看。這段裡說的事，請自己對照逐字稿加進來。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐字稿太长，%@ 这一段没有给整理工具看。这段里说的事，请自己对照逐字稿加进来。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The transcript is too long: %@ was not given to the analysis. Check the transcript for anything said there and add it yourself."
+          }
+        }
+      }
+    },
     "逐字稿改了 %lld 段": {
       "extractionState": "manual",
       "localizations": {
@@ -32334,6 +33254,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "逐字稿改了 %lld 段"
+          }
+        }
+      }
+    },
+    "逐字稿裡找不到這句原話，確認前請對照錄音。找不到的話，匯出給客戶時不會列為證據。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐字稿里找不到这句原话，确认前请对照录音。找不到的话，导出给客户时不会列为证据。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This quote isn't in the transcript. Check the recording before confirming. If it can't be found, it won't be listed as evidence when exported for the client."
           }
         }
       }
@@ -33620,6 +34557,23 @@
         }
       }
     },
+    "這是另一場會議，不是工作坊。今天不會再問": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是另一场会议，不是工作坊。今天不会再问"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a different meeting, not the workshop. We won't ask again today."
+          }
+        }
+      }
+    },
     "這是整理工具從他說的話推測的，只供參考；你填的背景會優先。": {
       "extractionState": "manual",
       "localizations": {
@@ -34452,6 +35406,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没回答的题目都标成略过，送出后直接移除"
+          }
+        }
+      }
+    },
+    "還沒寫：%@。不寫也可以，準備好了再按「標為準備好了」。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没写：%@。不写也可以，准备好了再按“标为准备好了”。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not filled in yet: %@. That's fine; press \"Mark as ready\" when you're ready."
+          }
+        }
+      }
+    },
+    "還沒放進資料夾": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没放进文件夹"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in a folder yet"
           }
         }
       }
@@ -35794,6 +36782,23 @@
         }
       }
     },
+    "錄一場新的": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录一场新的"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record a new one"
+          }
+        }
+      }
+    },
     "錄一段你自己的聲音，第一場會議就認得你。": {
       "extractionState": "manual",
       "localizations": {
@@ -35926,6 +36931,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "录制系统音频"
+          }
+        }
+      }
+    },
+    "錄進這一場": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录进这一场"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record into this one"
           }
         }
       }
@@ -36810,6 +37832,23 @@
         }
       }
     },
+    "開始時間": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始时间"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start time"
+          }
+        }
+      }
+    },
     "開始說話後，逐字稿會即時出現在這裡。": {
       "extractionState": "manual",
       "localizations": {
@@ -36891,6 +37930,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "开始录音（⌘R），用%@识别；点右边的箭头可以改录音来源和语言"
+          }
+        }
+      }
+    },
+    "開會前寄給客戶：時間地點、討論範圍、你先畫的草稿流程、想請教的問題、請客戶準備什麼。只用準備頁的內容，不需要錄音。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开会前寄给客户：时间地点、讨论范围、你先画的草稿流程、想请教的问题、请客户准备什么。只用准备页的内容，不需要录音。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send to the client before the meeting: time and place, scope, your draft process, the questions you'll ask, and what the client should prepare. Built from the preparation page only, no recording needed."
           }
         }
       }
@@ -37333,6 +38389,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "项目"
+          }
+        }
+      }
+    },
+    "預計多久": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预计多久"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How long"
           }
         }
       }

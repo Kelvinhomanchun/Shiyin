@@ -54,7 +54,7 @@ struct WorkshopSection: View {
         let collapsible = analysis != nil
         if collapsible {
             DisclosureGroup(isExpanded: Binding(get: { model.workshopPrepOpen }, set: { model.workshopPrepOpen = $0 })) {
-                WorkshopPrep(detail: detail, planned: planned, locked: locked).padding(.top, 10)
+                WorkshopPrep(detail: detail, planned: planned, locked: locked).id(detail.meeting.id).padding(.top, 10)
             } label: {
                 HStack(spacing: 8) {
                     Text("事前準備").contentFont(.body, weight: .semibold)
@@ -62,7 +62,8 @@ struct WorkshopSection: View {
                 }
             }
         } else {
-            WorkshopPrep(detail: detail, planned: planned, locked: locked)
+            // id：換到別場時整個重建，打到一半的欄位離開時存進原本那一場，不會跑到別場
+            WorkshopPrep(detail: detail, planned: planned, locked: locked).id(detail.meeting.id)
         }
     }
 
@@ -97,10 +98,20 @@ struct WorkshopSection: View {
                 Label("\(a.openCount) 項待確認", systemImage: "circle.dashed").foregroundStyle(a.openCount > 0 ? Color.signal : .secondary)
                 Label("\(a.confirmedCount) 項已確認", systemImage: "checkmark.circle.fill").foregroundStyle(Color.positive)
                 Spacer()
+                Menu {
+                    ForEach(WorkshopAddKind.allCases) { kind in
+                        Button(kind.title) { model.workshopSheet = .addItem(kind) }
+                    }
+                } label: {
+                    Label("加一項", systemImage: "plus")
+                }
+                .menuStyle(.borderlessButton).fixedSize().foregroundStyle(locked ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Color.celadon))
+                .disabled(locked)
+                .help("整理工具沒找到的、現場聽到的、客戶會後回覆的，自己加進來")
                 Button("全部確認", systemImage: "checkmark.circle") { model.confirmAllWorkshop(a.allMeta.filter { $0.status == .unconfirmed }.map(\.id)) }
-                    .buttonStyle(.borderless).foregroundStyle(Color.celadon)
+                    .buttonStyle(.borderless).foregroundStyle(a.openCount == 0 || locked ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Color.celadon))   // 明確的顏色會蓋掉停用的淡色，看起來還能按
                     .disabled(a.openCount == 0 || locked)
-                    .help("看過、都對的時候一次確認；不對的先改或駁回")
+                    .help("看過、都對的時候一次確認；不對的先改或駁回。匯出時會註明是一次確認的")
             }
             .contentFont(.callout, weight: .medium)
             Text("整理工具列出的都是「待確認」：沒有你確認，不算客戶說定的。每一項附上誰在什麼時候說的、原話。")
@@ -108,6 +119,15 @@ struct WorkshopSection: View {
             if stale {
                 Label("事前準備或會議紀錄改過，這份整理是依之前的內容做的", systemImage: "clock.arrow.circlepath")
                     .contentFont(.callout).foregroundStyle(.secondary)
+            }
+            if !a.omitted.isEmpty {
+                Label(String(localized: "逐字稿太長，\(a.omitted) 這一段沒有給整理工具看。這段裡說的事，請自己對照逐字稿加進來。"), systemImage: "scissors")
+                    .contentFont(.callout).foregroundStyle(Color.signal).fixedSize(horizontal: false, vertical: true)
+            }
+            let carried = a.allMeta.filter(\.carried).count
+            if carried > 0 {
+                Label(String(localized: "有 \(carried) 項是上次你確認、駁回或改過的，這次整理沒有再提到，留在原處、標了「上次留下的」。"), systemImage: "arrow.uturn.forward")
+                    .contentFont(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(14)
@@ -146,10 +166,19 @@ struct WorkshopSection: View {
             ForEach(a.questions) { q in
                 WorkshopItem(meta: q.meta, editText: q.answer, locked: locked) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Label(q.state.title, systemImage: q.state.icon)
-                            .labelStyle(.titleAndIcon)
-                            .contentFont(.caption, weight: .semibold)
-                            .foregroundStyle(q.state == .answered ? Color.positive : q.state == .partial ? Color.signal : .secondary)
+                        Menu {
+                            ForEach([AnswerState.answered, .partial, .notCovered], id: \.self) { s in
+                                Button { model.setQuestionState(q.id, s) } label: { Label(s.title, systemImage: s.icon) }
+                            }
+                        } label: {
+                            Label(q.state.title, systemImage: q.state.icon)
+                                .labelStyle(.titleAndIcon)
+                                .contentFont(.caption, weight: .semibold)
+                        }
+                        .menuStyle(.borderlessButton).fixedSize()
+                        .foregroundStyle(q.state == .answered ? Color.positive : q.state == .partial ? Color.signal : .secondary)
+                        .disabled(locked)
+                        .help("整理工具的判斷不對、或客戶會後回覆了，點這裡改")
                         if q.raisedInRoom { Chip(String(localized: "現場提出")) }
                         if !q.stepRef.isEmpty { RefBadge(q.stepRef) }
                     }
@@ -325,16 +354,19 @@ struct WorkshopPrep: View {
     let locked: Bool
 
     private var plan: WorkshopPlan { detail.workshop?.plan ?? WorkshopPlan() }
+    private var meetingId: Int64 { detail.meeting.id ?? 0 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 22) {
+            WorkshopSaveBar(detail: detail, planned: planned, locked: locked)
+            WorkshopDetailsCard(detail: detail, locked: locked)
             purposes
             scope
             draft
             questions
             if planned {
                 HStack(spacing: 12) {
-                    Button { model.startWorkshopRecording(detail.meeting.id!) } label: {
+                    Button { model.startWorkshopRecording(meetingId) } label: {
                         Label("開始錄音", systemImage: "record.circle")
                     }
                     .buttonStyle(SheetPillButtonStyle(.primary))
@@ -352,7 +384,7 @@ struct WorkshopPrep: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), spacing: 8, alignment: .top)], alignment: .leading, spacing: 8) {
                 ForEach(WorkshopPurpose.allCases) { p in
                     let on = plan.purposes.contains(p)
-                    Button { model.togglePurpose(p) } label: {
+                    Button { model.togglePurpose(p, id: meetingId) } label: {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: p.icon).foregroundStyle(on ? Color.celadon : .secondary).frame(width: 22).padding(.top, 1)
                             VStack(alignment: .leading, spacing: 2) {
@@ -380,9 +412,9 @@ struct WorkshopPrep: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("流程範圍").contentFont(.callout, weight: .semibold).foregroundStyle(.secondary)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 10, alignment: .top)], alignment: .leading, spacing: 10) {
-                PlanField(label: String(localized: "從什麼事件開始"), placeholder: String(localized: "例如：月底結帳日"), value: plan.trigger, locked: locked) { v in model.updateWorkshopPlan { $0.trigger = v } }
-                PlanField(label: String(localized: "到什麼結果結束"), placeholder: String(localized: "例如：報表發給管理層"), value: plan.endPoint, locked: locked) { v in model.updateWorkshopPlan { $0.endPoint = v } }
-                PlanField(label: String(localized: "流程負責人"), placeholder: String(localized: "客戶那邊的人"), value: plan.owner, locked: locked) { v in model.updateWorkshopPlan { $0.owner = v } }
+                PlanField(label: String(localized: "從什麼事件開始"), placeholder: String(localized: "例如：月底結帳日"), value: plan.trigger, locked: locked) { v in model.updateWorkshopPlan(id: meetingId) { $0.trigger = v } }
+                PlanField(label: String(localized: "到什麼結果結束"), placeholder: String(localized: "例如：報表發給管理層"), value: plan.endPoint, locked: locked) { v in model.updateWorkshopPlan(id: meetingId) { $0.endPoint = v } }
+                PlanField(label: String(localized: "流程負責人"), placeholder: String(localized: "客戶那邊的人"), value: plan.owner, locked: locked) { v in model.updateWorkshopPlan(id: meetingId) { $0.owner = v } }
             }
         }
     }
@@ -397,6 +429,10 @@ struct WorkshopPrep: View {
             if let d = plan.draft, plan.hasDraft {
                 Text(d.title).contentTitleFont(16)
                 if !plan.draftSource.isEmpty { Text(plan.draftSource).contentFont(.callout).foregroundStyle(.secondary) }
+                if plan.draftDropped > 0 {
+                    Label(String(localized: "流程太長，最後 \(plan.draftDropped) 步沒有畫進去。可以分成兩份草稿，或用「提意見重新畫」請它把細節合併。"), systemImage: "scissors")
+                        .contentFont(.callout).foregroundStyle(Color.signal).fixedSize(horizontal: false, vertical: true)
+                }
                 WorkshopDiagramFrame(diagram: d)
                     .opacity(detail.draftingWorkshop ? 0.4 : 1)
                 HStack(spacing: 14) {
@@ -442,7 +478,7 @@ struct WorkshopPrep: View {
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(plan.questions) { q in
-                QuestionRow(question: q, steps: plan.draft?.nodes.map(\.ref).filter { !$0.isEmpty } ?? [], locked: locked)
+                QuestionRow(meetingId: meetingId, question: q, steps: plan.draft?.nodes.map(\.ref).filter { !$0.isEmpty } ?? [], locked: locked)
             }
         }
     }
@@ -450,6 +486,7 @@ struct WorkshopPrep: View {
 
 private struct QuestionRow: View {
     @Environment(AppModel.self) private var model
+    let meetingId: Int64
     let question: WorkshopQuestion
     let steps: [String]
     let locked: Bool
@@ -473,16 +510,16 @@ private struct QuestionRow: View {
             Spacer(minLength: 6)
             if !steps.isEmpty {
                 Menu {
-                    Button("不連到流程") { model.editQuestion(question.id, stepRef: "") }
+                    Button("不連到流程") { model.editQuestion(question.id, stepRef: "", id: meetingId) }
                     Divider()
-                    ForEach(steps, id: \.self) { s in Button(String(localized: "第 \(s) 步")) { model.editQuestion(question.id, stepRef: s) } }
+                    ForEach(steps, id: \.self) { s in Button(String(localized: "第 \(s) 步")) { model.editQuestion(question.id, stepRef: s, id: meetingId) } }
                 } label: {
                     Text(question.stepRef.isEmpty ? String(localized: "連到步驟") : String(localized: "第 \(question.stepRef) 步"))
                         .contentFont(.caption)
                 }
                 .menuStyle(.borderlessButton).fixedSize().disabled(locked)
             }
-            Button { model.removeQuestion(question.id) } label: { Image(systemName: "xmark.circle") }
+            Button { model.removeQuestion(question.id, id: meetingId) } label: { Image(systemName: "xmark.circle") }
                 .buttonStyle(.borderless).foregroundStyle(.secondary).disabled(locked)
                 .help("拿掉這一題")
                 .accessibilityLabel(Text("拿掉這一題"))
@@ -494,15 +531,17 @@ private struct QuestionRow: View {
         guard editing else { return }
         editing = false
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !t.isEmpty, t != question.text { model.editQuestion(question.id, text: t) }
+        if !t.isEmpty, t != question.text { model.editQuestion(question.id, text: t, id: meetingId) }
     }
 }
 
-private struct PlanField: View {
+struct PlanField: View {
     let label: String
     let placeholder: String
     let value: String
     let locked: Bool
+    /// 不可以是空的（名稱）：清空了離開時回到原來的字
+    var required = false
     let save: (String) -> Void
     @State private var text = ""
     @FocusState private var focused: Bool
@@ -513,12 +552,26 @@ private struct PlanField: View {
             TextField(placeholder, text: $text)
                 .textFieldStyle(.sheetCompact)
                 .focused($focused)
-                .onSubmit { save(text.trimmingCharacters(in: .whitespaces)) }
-                .onChange(of: focused) { _, now in if !now, text != value { save(text.trimmingCharacters(in: .whitespaces)) } }
+                .onSubmit(flush)
+                .onChange(of: focused) { _, now in if !now { flush() } }
                 .disabled(locked)
         }
         .onAppear { text = value }
         .onChange(of: value) { _, new in if !focused { text = new } }
+        // 打字停下來 0.8 秒就自動存；不用等離開欄位、也不用記得按 Enter
+        .task(id: text) {
+            guard focused, text.trimmingCharacters(in: .whitespaces) != value else { return }
+            try? await Task.sleep(for: .milliseconds(800))
+            if !Task.isCancelled { flush() }
+        }
+        // 打到一半切到別場、關掉視窗：離開時一定存
+        .onDisappear { flush() }
+    }
+
+    private func flush() {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        if required && t.isEmpty { text = value; return }
+        if t != value { save(t) }
     }
 }
 
@@ -611,9 +664,15 @@ struct WorkshopItem<Content: View>: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text(meta.id).contentFont(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    if meta.manual { Chip(String(localized: "你加的"), icon: "person.fill", tint: .celadon) }
+                    if meta.carried {
+                        Chip(String(localized: "上次留下的"), icon: "arrow.uturn.forward", tint: .signal)
+                            .help("你確認、駁回或改過的項目，這次整理沒有再提到，所以留在這裡。不需要的話按「不對，駁回」")
+                    }
                     if meta.edited { Text("你改過").contentFont(.caption).foregroundStyle(.secondary) }
                     if meta.status == .confirmed, !meta.confirmedOn.isEmpty {
-                        Text(String(localized: "\(meta.confirmedOn) 確認")).contentFont(.caption).foregroundStyle(Color.positive)
+                        Text(String(localized: "\(meta.confirmedOn) 確認") + (meta.confirmedBy.isEmpty ? "" : " · \(meta.confirmedBy)") + (meta.bulk ? " · " + String(localized: "一次確認") : ""))
+                            .contentFont(.caption).foregroundStyle(Color.positive)
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) { content }
@@ -630,6 +689,13 @@ struct WorkshopItem<Content: View>: View {
                     }
                 }
                 ForEach(Array(meta.evidence.enumerated()), id: \.offset) { _, e in EvidenceLine(evidence: e) }
+                if meta.hasUnverifiedEvidence && meta.status != .confirmed {
+                    Label("逐字稿裡找不到這句原話，確認前請對照錄音。找不到的話，匯出給客戶時不會列為證據。", systemImage: "exclamationmark.magnifyingglass")
+                        .contentFont(.caption).foregroundStyle(Color.signal).fixedSize(horizontal: false, vertical: true)
+                }
+                if meta.manual && meta.evidence.isEmpty {
+                    Text("你自己加的，沒有逐字稿的證據").contentFont(.caption).foregroundStyle(.secondary)
+                }
                 if !locked && !editing {
                     HStack(spacing: 14) {
                         if meta.status == .unconfirmed {
@@ -663,13 +729,14 @@ struct EvidenceLine: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("「\(evidence.quote)」").italic().contentFont(.callout).fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(evidence.verified ? Color.primary : .secondary)
             HStack(spacing: 6) {
                 if !evidence.speaker.isEmpty { Text(evidence.speaker).contentFont(.caption).foregroundStyle(.secondary) }
                 if !evidence.time.isEmpty { TimeButton(time: evidence.time, quiet: true) }
             }
         }
         .padding(.leading, 10)
-        .overlay(alignment: .leading) { Capsule().fill(Color.celadon.opacity(0.45)).frame(width: 2) }
+        .overlay(alignment: .leading) { Capsule().fill((evidence.verified ? Color.celadon : Color.signal).opacity(0.45)).frame(width: 2) }
     }
 }
 

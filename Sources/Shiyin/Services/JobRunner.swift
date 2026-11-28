@@ -1132,7 +1132,9 @@ final class JobRunner {
                 guard isStillRunning(job) else { return }
             }
             guard let answer else { throw LLMError.badAnswer(String(localized: "整理工具回的流程格式不對，請再試一次") + provider.badOutputHint) }
-            guard var drawn = Diagrams.cleanDiagram(answer.diagram) else { throw LLMError.badAnswer(String(localized: "整理工具給的流程少於兩個步驟，畫不出來")) }
+            let givenNodes = answer.diagram.nodes.count
+            guard var drawn = Diagrams.cleanDiagram(answer.diagram, limits: .workshop) else { throw LLMError.badAnswer(String(localized: "整理工具給的流程少於兩個步驟，畫不出來")) }
+            let dropped = max(0, givenNodes - drawn.nodes.count)
             if simplified { drawn = MeetingDiagrams(diagrams: [drawn]).mappingText(ChineseScript.toSimplified).diagrams[0] }
             drawn.id = "draft"
             drawn.nodes = drawn.nodes.map { var n = $0; n.time = ""; n.focal = false; return n }
@@ -1140,6 +1142,7 @@ final class JobRunner {
                 r.plan.draft = drawn
                 r.plan.draftSource = request.source ?? (r.plan.draftSource.isEmpty ? String(localized: "從文字整理") : r.plan.draftSource)
                 r.plan.draftText = text
+                r.plan.draftDropped = dropped
                 r.plan.draftComments = comments
                 r.revised = nil
                 r.provider = provider.rawValue; r.model = model
@@ -1149,7 +1152,8 @@ final class JobRunner {
             let segments = try db.segments(job.meetingId)
             guard !segments.isEmpty || notes != nil else { return }
             let speakers = Dictionary(uniqueKeysWithValues: try db.speakers(job.meetingId).map { ($0.idx, $0.name) })
-            let prompt = Workshop.analysisPrompt(meeting: meeting, plan: record.plan, notes: notes, segments: segments, speakers: speakers)
+            let input = Workshop.analysisInput(meeting: meeting, plan: record.plan, notes: notes, segments: segments, speakers: speakers)
+            let prompt = input.prompt
             let data = try await callLLM(lane) { onStart in
                 try await LLMClient.generateJSON(provider: provider, model: model, system: Workshop.analysisSystem(language, purposes: record.plan.purposes),
                                                  prompt: prompt, format: Workshop.analysisFormat, onStart: onStart)
@@ -1170,6 +1174,9 @@ final class JobRunner {
             }
             var analysis = Workshop.build(raw, plan: record.plan, previous: record.analysis, counters: &counters)
             analysis.basis = Workshop.basisKey(plan: record.plan, notes: notes)
+            analysis.omitted = input.omitted
+            // 原話在逐字稿裡找得到嗎：整理工具偶爾會把話記錯、合併幾句；找不到的標出來，不當成證據
+            Workshop.verifyEvidence(&analysis, segments: segments, speakers: speakers, language: meeting.meetingLanguage)
             if simplified { analysis = WorkshopAnalysis.decode(ChineseScript.toSimplified(analysis.jsonString())) ?? analysis }
             try db.updateWorkshop(job.meetingId) { r in
                 r.analysis = analysis

@@ -78,6 +78,38 @@ struct WorkshopPlan: Codable, Equatable {
     var questions: [WorkshopQuestion] = []
     /// 這個專案（資料夾）從哪個編號開始接（QST-、REQ-… 各自）
     var counters: [String: Int] = [:]
+    /// 幾點開始（HH:mm）、預計多久（分鐘）、在哪裡（會議室或 Teams 連結）；日期、與會者是會議本身的欄位
+    var startTime: String = ""
+    var minutes: Int = 0
+    var location: String = ""
+    /// 準備好了（使用者自己標的）：側欄顯示「準備好了」，錄音時優先
+    var ready = false
+    /// 草稿太長、超過上限而被截掉的步驟數（0 是沒有截）
+    var draftDropped = 0
+
+    enum CodingKeys: String, CodingKey {
+        case purposes, trigger, endPoint, owner, draft, draftSource, draftText, draftComments, questions, counters, startTime, minutes, location, ready, draftDropped
+    }
+    init() {}
+    /// 舊的資料沒有新欄位：每個欄位都容許不存在（不然一個新欄位會讓整份準備讀不出來、被當成空的）
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        purposes = (try? c.decode([WorkshopPurpose].self, forKey: .purposes)) ?? []
+        trigger = (try? c.decode(String.self, forKey: .trigger)) ?? ""
+        endPoint = (try? c.decode(String.self, forKey: .endPoint)) ?? ""
+        owner = (try? c.decode(String.self, forKey: .owner)) ?? ""
+        draft = try? c.decode(MeetingDiagrams.Diagram.self, forKey: .draft)
+        draftSource = (try? c.decode(String.self, forKey: .draftSource)) ?? ""
+        draftText = (try? c.decode(String.self, forKey: .draftText)) ?? ""
+        draftComments = (try? c.decode([String].self, forKey: .draftComments)) ?? []
+        questions = (try? c.decode([WorkshopQuestion].self, forKey: .questions)) ?? []
+        counters = (try? c.decode([String: Int].self, forKey: .counters)) ?? [:]
+        startTime = (try? c.decode(String.self, forKey: .startTime)) ?? ""
+        minutes = (try? c.decode(Int.self, forKey: .minutes)) ?? 0
+        location = (try? c.decode(String.self, forKey: .location)) ?? ""
+        ready = (try? c.decode(Bool.self, forKey: .ready)) ?? false
+        draftDropped = (try? c.decode(Int.self, forKey: .draftDropped)) ?? 0
+    }
 
     var isEmpty: Bool {
         purposes.isEmpty && trigger.isEmpty && endPoint.isEmpty && owner.isEmpty && draft == nil && questions.isEmpty
@@ -102,14 +134,19 @@ struct WorkshopEvidence: Codable, Hashable {
     var speaker: String = ""
     var time: String = ""
     var quote: String = ""
+    /// 原話在逐字稿裡找得到（找到的話，說話的人、時間改成逐字稿的）；找不到是 false，畫面上提醒、匯出時不當證據
+    var verified = true
 
-    init(speaker: String = "", time: String = "", quote: String = "") { (self.speaker, self.time, self.quote) = (speaker, time, quote) }
-    enum CodingKeys: String, CodingKey { case speaker, time, quote }
+    init(speaker: String = "", time: String = "", quote: String = "", verified: Bool = true) {
+        (self.speaker, self.time, self.quote, self.verified) = (speaker, time, quote, verified)
+    }
+    enum CodingKeys: String, CodingKey { case speaker, time, quote, verified }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         speaker = (try? c.decode(String.self, forKey: .speaker)) ?? ""
         time = TimeFormat.clean((try? c.decode(String.self, forKey: .time)) ?? "")
         quote = (try? c.decode(String.self, forKey: .quote)) ?? ""
+        verified = (try? c.decode(Bool.self, forKey: .verified)) ?? true
     }
 }
 
@@ -157,9 +194,79 @@ struct WorkshopMeta: Codable, Hashable {
     /// 使用者確認的日期、確認的人（使用者自己填，沒填就是空）
     var confirmedOn: String = ""
     var confirmedBy: String = ""
+    /// 使用者自己加的項目（不是整理工具找出來的）：沒有證據也可以留著
+    var manual = false
+    /// 重新整理時，整理工具這次沒有再提到、但你確認、駁回或改過的項目：留下來，標出來
+    var carried = false
+    /// 「全部確認」一次確認的（不是一項一項看的）
+    var bulk = false
+
+    init(id: String = "", status: WorkshopStatus = .unconfirmed, evidence: [WorkshopEvidence] = []) {
+        (self.id, self.status, self.evidence) = (id, status, evidence)
+    }
+    enum CodingKeys: String, CodingKey { case id, status, evidence, edited, confirmedOn, confirmedBy, manual, carried, bulk }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decode(String.self, forKey: .id)) ?? ""
+        status = (try? c.decode(WorkshopStatus.self, forKey: .status)) ?? .unconfirmed
+        evidence = (try? c.decode([WorkshopEvidence].self, forKey: .evidence)) ?? []
+        edited = (try? c.decode(Bool.self, forKey: .edited)) ?? false
+        confirmedOn = (try? c.decode(String.self, forKey: .confirmedOn)) ?? ""
+        confirmedBy = (try? c.decode(String.self, forKey: .confirmedBy)) ?? ""
+        manual = (try? c.decode(Bool.self, forKey: .manual)) ?? false
+        carried = (try? c.decode(Bool.self, forKey: .carried)) ?? false
+        bulk = (try? c.decode(Bool.self, forKey: .bulk)) ?? false
+    }
 }
 
-struct StepFinding: Codable, Hashable, Identifiable {
+extension WorkshopMeta {
+    /// 匯出給客戶的證據：原話在逐字稿裡找得到的；找不到的，你確認了才算（確認時畫面上有提醒）
+    var exportEvidence: [WorkshopEvidence] { evidence.filter { $0.verified || status == .confirmed } }
+    var hasUnverifiedEvidence: Bool { evidence.contains { !$0.verified } }
+}
+
+/// 使用者自己加的項目有哪些種類（整理工具沒有找到、現場聽到的、客戶會後回覆的）
+enum WorkshopAddKind: String, CaseIterable, Hashable, Identifiable {
+    case question, pain, requirement, rule, authority, decision, assumption, issue, risk, parking, outOfScope, glossary
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .question: String(localized: "問題")
+        case .pain: String(localized: "痛點")
+        case .requirement: String(localized: "需求")
+        case .rule: String(localized: "業務規則")
+        case .authority: String(localized: "權限")
+        case .decision: String(localized: "決定")
+        case .assumption: String(localized: "假設")
+        case .issue: String(localized: "議題")
+        case .risk: String(localized: "風險")
+        case .parking: String(localized: "停車場")
+        case .outOfScope: String(localized: "範圍外")
+        case .glossary: String(localized: "詞彙")
+        }
+    }
+    var prefix: String {
+        switch self {
+        case .question: "QST"
+        case .pain: "PNP"
+        case .requirement: "REQ"
+        case .rule: "RUL"
+        case .authority: "AUTH"
+        case .decision: "DEC"
+        case .assumption: "ASM"
+        case .issue: "ISS"
+        case .risk: "RSK"
+        case .parking: "PRK"
+        case .outOfScope: "OOS"
+        case .glossary: "GLO"
+        }
+    }
+}
+
+/// 每一種項目都有 meta：重新整理時用同一套方法保留使用者確認、駁回、改過的
+protocol WorkshopItemType { var meta: WorkshopMeta { get set } }
+
+struct StepFinding: Codable, Hashable, Identifiable, WorkshopItemType {
     var meta = WorkshopMeta()
     var id: String { meta.id }
     /// 草稿的哪一步（node id）；新增的是空字串
@@ -208,7 +315,7 @@ enum AnswerState: String, Codable {
     }
 }
 
-struct QuestionFinding: Codable, Hashable, Identifiable {
+struct QuestionFinding: Codable, Hashable, Identifiable, WorkshopItemType {
     var meta = WorkshopMeta()
     var id: String { meta.id }
     var text: String = ""
@@ -237,7 +344,7 @@ struct QuestionFinding: Codable, Hashable, Identifiable {
 }
 
 /// 客戶走一遍的流程裡的一步（PRC-）。主線先、例外接在它分出去的那一步
-struct WalkStep: Codable, Hashable, Identifiable {
+struct WalkStep: Codable, Hashable, Identifiable, WorkshopItemType {
     var meta = WorkshopMeta()
     var id: String { meta.id }
     /// 步驟編號（1、2、2a…）
@@ -271,7 +378,7 @@ struct WalkStep: Codable, Hashable, Identifiable {
     }
 }
 
-struct PainPoint: Codable, Hashable, Identifiable {
+struct PainPoint: Codable, Hashable, Identifiable, WorkshopItemType {
     var meta = WorkshopMeta()
     var id: String { meta.id }
     var text: String = ""
@@ -317,7 +424,7 @@ enum RequirementKind: String, Codable, CaseIterable {
     }
 }
 
-struct RequirementFinding: Codable, Hashable, Identifiable {
+struct RequirementFinding: Codable, Hashable, Identifiable, WorkshopItemType {
     var meta = WorkshopMeta()
     var id: String { meta.id }
     var text: String = ""
@@ -342,7 +449,7 @@ struct RequirementFinding: Codable, Hashable, Identifiable {
 }
 
 /// 業務規則（RUL-）、權限（AUTH-）候選：都帶來源，狀態是 candidate（沒確認前不算規則）
-struct RuleFinding: Codable, Hashable, Identifiable {
+struct RuleFinding: Codable, Hashable, Identifiable, WorkshopItemType {
     var meta = WorkshopMeta()
     var id: String { meta.id }
     var text: String = ""
@@ -392,7 +499,7 @@ enum RaidKind: String, Codable, CaseIterable {
     }
 }
 
-struct RaidFinding: Codable, Hashable, Identifiable {
+struct RaidFinding: Codable, Hashable, Identifiable, WorkshopItemType {
     var meta = WorkshopMeta()
     var id: String { meta.id }
     var kind: RaidKind = .issue
@@ -416,7 +523,7 @@ struct RaidFinding: Codable, Hashable, Identifiable {
 }
 
 /// 停車場、範圍外、詞彙：只有文字和證據
-struct NoteFinding: Codable, Hashable, Identifiable {
+struct NoteFinding: Codable, Hashable, Identifiable, WorkshopItemType {
     var meta = WorkshopMeta()
     var id: String { meta.id }
     var text: String = ""
@@ -466,9 +573,11 @@ struct WorkshopAnalysis: Codable, Equatable {
     var readBack = ReadBack()
     /// 分析時根據的會議紀錄、準備內容（過期提示用）
     var basis: String = ""
+    /// 逐字稿太長、中間有一段沒有給整理工具看（「12:30–48:10」）；都有看是空字串
+    var omitted: String = ""
 
     enum CodingKeys: String, CodingKey {
-        case steps, questions, walkthrough, pains, requirements, rules, raid, parking, outOfScope, glossary, readBack, basis
+        case steps, questions, walkthrough, pains, requirements, rules, raid, parking, outOfScope, glossary, readBack, basis, omitted
     }
     init() {}
     init(from decoder: Decoder) throws {
@@ -485,6 +594,7 @@ struct WorkshopAnalysis: Codable, Equatable {
         glossary = (try? c.decode([NoteFinding].self, forKey: .glossary)) ?? []
         readBack = (try? c.decode(ReadBack.self, forKey: .readBack)) ?? ReadBack()
         basis = (try? c.decode(String.self, forKey: .basis)) ?? ""
+        omitted = (try? c.decode(String.self, forKey: .omitted)) ?? ""
     }
 
     /// 所有項目的 meta，依序（確認數、統計用）
@@ -684,7 +794,13 @@ enum Workshop {
     }
 
     static func analysisPrompt(meeting: Meeting, plan: WorkshopPlan, notes: MeetingNotes?, segments: [Segment], speakers: [Int: String],
-                               limit: Int = 60_000) -> String {
+                               limit: Int = 80_000) -> String {
+        analysisInput(meeting: meeting, plan: plan, notes: notes, segments: segments, speakers: speakers, limit: limit).prompt
+    }
+
+    /// 給整理工具的內容。逐字稿太長時留開頭和結尾（結尾有讀回確認、收尾的決定），中間跳過的那一段回報給使用者，不默默漏掉
+    static func analysisInput(meeting: Meeting, plan: WorkshopPlan, notes: MeetingNotes?, segments: [Segment], speakers: [Int: String],
+                              limit: Int = 80_000) -> (prompt: String, omitted: String) {
         var lines = ["Workshop: \(meeting.displayTitle)", "Date: \(meeting.meetingDate)", ""]
         if !plan.trigger.isEmpty || !plan.endPoint.isEmpty || !plan.owner.isEmpty {
             lines.append("Process scope: starts when \(plan.trigger.isEmpty ? "(not stated)" : plan.trigger); ends with \(plan.endPoint.isEmpty ? "(not stated)" : plan.endPoint)."
@@ -699,17 +815,105 @@ enum Workshop {
         }
         if let notes, !notes.isEmpty { lines += ["Meeting notes (JSON):", notes.jsonString(), ""] }
         lines.append("Transcript ([time] speaker: text):")
-        var size = lines.reduce(0) { $0 + $1.count }
+        let used = lines.reduce(0) { $0 + $1.count }
         let language = meeting.meetingLanguage
-        for s in segments {
+        let rendered = segments.map { s -> String in
             let speaker = s.speaker.map { (speakers[$0] ?? language.defaultSpeaker($0)) + ": " } ?? ""
-            let line = "[\(TimeFormat.string(s.start))] \(speaker)\(s.text)"
-            size += line.count
-            if size > limit { lines.append("[…]"); break }
-            lines.append(line)
+            return "[\(TimeFormat.string(s.start))] \(speaker)\(s.text)"
+        }
+        let budget = max(limit - used, 4_000)
+        var omitted = ""
+        if rendered.reduce(0, { $0 + $1.count }) <= budget {
+            lines += rendered
+        } else {
+            // 開頭 70%、結尾 30%
+            var head = 0, headSize = 0
+            while head < rendered.count, headSize + rendered[head].count <= budget * 7 / 10 { headSize += rendered[head].count; head += 1 }
+            var tail = rendered.count, tailSize = 0
+            while tail > head, tailSize + rendered[tail - 1].count <= budget * 3 / 10 { tailSize += rendered[tail - 1].count; tail -= 1 }
+            lines += rendered[..<head]
+            if head < tail {
+                omitted = TimeFormat.string(segments[head].start) + "–" + TimeFormat.string(segments[tail - 1].end)
+                lines.append("[… \(omitted) not included …]")
+            }
+            lines += rendered[tail...]
         }
         lines += ["", "Return the workshop analysis."]
-        return lines.joined(separator: "\n")
+        return (lines.joined(separator: "\n"), omitted)
+    }
+
+    // MARK: 證據對照逐字稿
+
+    /// 每一條證據的原話在逐字稿裡找得到嗎：找得到的話，說話的人、時間改成逐字稿的（整理工具常常把時間寫得差一點）；
+    /// 找不到的標成「沒找到」（verified = false），畫面上提醒，匯出時不當成證據。逐字稿是空的（只有會議紀錄）時不檢查
+    static func verifyEvidence(_ analysis: inout WorkshopAnalysis, segments: [Segment], speakers: [Int: String], language: MeetingLanguage) {
+        guard !segments.isEmpty else { return }
+        let ordered = segments.sorted { $0.start < $1.start }
+        let texts = ordered.map { norm($0.text) }
+        func check(_ e: WorkshopEvidence) -> WorkshopEvidence {
+            let quote = norm(e.quote)
+            guard quote.count >= 4 else { return e }
+            let stated = TimeFormat.seconds(e.time)
+            var best: (index: Int, score: Double, distance: Double)? = nil
+            for i in ordered.indices {
+                // 一句話可能被切成好幾段：連續三段一起比
+                let window = texts[i..<min(i + 3, texts.count)].joined()
+                let score = coverage(of: quote, in: window)
+                guard score >= 0.8 else { continue }
+                let distance = stated.map { abs(ordered[i].start - $0) } ?? 0
+                if best == nil || score > best!.score + 0.05 || (abs(score - best!.score) <= 0.05 && distance < best!.distance) {
+                    best = (i, score, distance)
+                }
+            }
+            var out = e
+            if let best {
+                let s = ordered[best.index]
+                // 原話開頭落在第一段以後時，時間用實際開頭那一段
+                let hit = (best.index..<min(best.index + 3, ordered.count)).first { coverage(of: String(quote.prefix(8)), in: texts[$0]) >= 1 } ?? best.index
+                let seg = ordered[hit]
+                out.time = TimeFormat.string(seg.start)
+                if let sp = seg.speaker ?? s.speaker { out.speaker = speakers[sp] ?? language.defaultSpeaker(sp) }
+                out.verified = true
+            } else {
+                out.verified = false
+            }
+            return out
+        }
+        func fix(_ meta: inout WorkshopMeta) { meta.evidence = meta.evidence.map(check) }
+        func each<T: WorkshopItemType>(_ list: inout [T]) { for k in list.indices { fix(&list[k].meta) } }
+        each(&analysis.steps); each(&analysis.questions); each(&analysis.walkthrough); each(&analysis.pains); each(&analysis.requirements)
+        each(&analysis.rules); each(&analysis.raid); each(&analysis.parking); each(&analysis.outOfScope); each(&analysis.glossary)
+    }
+
+    /// 比較用：只留字母和數字、小寫（中文逐字、英文去空白標點）
+    static func norm(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
+
+    /// 短的那一句有多少比例的相連兩字出現在長的文字裡（0～1）；整句直接出現是 1
+    static func coverage(of quote: String, in text: String) -> Double {
+        if quote.isEmpty { return 0 }
+        if text.contains(quote) { return 1 }
+        let q = Array(quote), t = Array(text)
+        guard q.count >= 2, t.count >= 2 else { return 0 }
+        var grams = Set<String>()
+        for i in 0..<(t.count - 1) { grams.insert(String([t[i], t[i + 1]])) }
+        var hit = 0
+        for i in 0..<(q.count - 1) where grams.contains(String([q[i], q[i + 1]])) { hit += 1 }
+        return Double(hit) / Double(q.count - 1)
+    }
+
+    /// 兩段文字像不像（相連兩字的 Dice 係數，0～1）：整理工具換個說法時，還是對得到使用者確認過的那一項
+    static func similarity(_ a: String, _ b: String) -> Double {
+        if a == b { return 1 }
+        let x = Array(a), y = Array(b)
+        guard x.count >= 4, y.count >= 4 else { return 0 }
+        var counts: [String: Int] = [:]
+        for i in 0..<(x.count - 1) { counts[String([x[i], x[i + 1]]), default: 0] += 1 }
+        var hit = 0
+        for i in 0..<(y.count - 1) {
+            let g = String([y[i], y[i + 1]])
+            if let c = counts[g], c > 0 { counts[g] = c - 1; hit += 1 }
+        }
+        return 2 * Double(hit) / Double(x.count + y.count - 2)
     }
 
     static func draftSystem(_ language: MeetingLanguage) -> String {
@@ -720,7 +924,7 @@ enum Workshop {
 
         Rules: use a swimlane when two or more roles are named, else a flowchart. Step labels are VERB + OBJECT, 2 to 6 words. \
         Decisions are questions with labelled exits. Every step and decision has a ref in reading order (1, 2, 3…; parallel work 2a, \
-        2b). At most 9 nodes and 12 edges: merge steps that always happen together. Use only what the text says; do not invent steps. \
+        2b). At most 24 nodes and 34 edges: merge steps that always happen together, and keep a real process whole rather than shortening it. Use only what the text says; do not invent steps. \
         time is always "". focal is false. direction "across" when the process has parallel branches or more than 6 steps, else "down".
         \(languageRule(language))
         """
@@ -811,7 +1015,7 @@ enum Workshop {
         }
         d.caption = String(localized: "版本 2：依工作坊的驗證結果修改；藍色的是改過或新增的步驟")
         d.id = draft.id
-        d.nodes = Array(d.nodes.prefix(Diagrams.maxNodes + 3))
+        d.nodes = Array(d.nodes.prefix(Diagrams.Limits.workshop.nodes + 6))
         return Revision(diagram: d, changes: changes)
     }
 
@@ -872,7 +1076,20 @@ extension Workshop {
             guard !list.isEmpty else { return nil }
             return WorkshopMeta(id: next(prefix), status: .unconfirmed, evidence: list)
         }
-        func norm(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
+        // 之前的項目對得到哪一項：文字一樣的先對，再對說法不同但很像的；每個之前的項目只對一次（不會兩項搶同一個編號）
+        var used = Set<String>()
+        func find<T: WorkshopItemType>(_ list: [T]?, _ text: String, _ key: (T) -> String) -> T? {
+            guard let list else { return nil }
+            let n = norm(text)
+            if let hit = list.first(where: { !used.contains($0.meta.id) && norm(key($0)) == n }) { used.insert(hit.meta.id); return hit }
+            var best: (item: T, score: Double)? = nil
+            for item in list where !used.contains(item.meta.id) {
+                let s = similarity(norm(key(item)), n)
+                if s >= 0.62, s > (best?.score ?? 0) { best = (item, s) }
+            }
+            if let best { used.insert(best.item.meta.id); return best.item }
+            return nil
+        }
 
         // 草稿的每一步一定有一條
         if let draft = plan.draft, plan.hasDraft {
@@ -880,6 +1097,7 @@ extension Workshop {
             for n in draft.nodes where n.shape == .step || n.shape == .decision {
                 let r = byNode[n.id]
                 let old = previous?.steps.first { $0.nodeId == n.id }
+                if let old { used.insert(old.meta.id) }
                 var f = StepFinding()
                 f.nodeId = n.id; f.ref = n.ref; f.label = n.label
                 if let old, old.meta.edited || old.meta.status != .unconfirmed { f = old; out.steps.append(f); continue }
@@ -900,7 +1118,7 @@ extension Workshop {
                 var f = StepFinding()
                 f.verdict = .added; f.label = clean(r.newLabel); f.newLabel = clean(r.newLabel); f.newLane = clean(r.newLane)
                 f.afterRef = clean(r.afterRef); f.note = clean(r.note)
-                let old = previous?.steps.first { $0.verdict == .added && norm($0.newLabel) == norm(f.newLabel) }
+                let old = find(previous?.steps.filter { $0.verdict == .added }, f.newLabel) { $0.newLabel }
                 if let old, old.meta.edited || old.meta.status != .unconfirmed { out.steps.append(old); continue }
                 f.meta = WorkshopMeta(id: old?.meta.id ?? next("STP"), status: .unconfirmed, evidence: ev)
                 out.steps.append(f)
@@ -911,6 +1129,7 @@ extension Workshop {
         for q in plan.questions {
             let r = rawQ.first { clean($0.qid) == q.id }
             let old = previous?.questions.first { $0.meta.id == q.id }
+            if let old { used.insert(old.meta.id) }
             if let old, old.meta.edited || old.meta.status != .unconfirmed { out.questions.append(old); continue }
             var f = QuestionFinding()
             f.text = q.text; f.stepRef = q.stepRef
@@ -926,7 +1145,7 @@ extension Workshop {
         for r in rawQ where clean(r.qid).isEmpty || !plan.questions.contains(where: { $0.id == clean(r.qid) }) {
             let text = clean(r.text)
             guard !text.isEmpty else { continue }
-            let reuse = previous?.questions.first { $0.raisedInRoom && norm($0.text) == norm(text) }
+            let reuse = find(previous?.questions.filter { $0.raisedInRoom || $0.meta.manual }, text) { $0.text }
             var f = QuestionFinding()
             f.text = text; f.stepRef = clean(r.stepRef); f.raisedInRoom = true
             f.state = AnswerState(rawValue: r.state ?? "") ?? .notCovered
@@ -945,7 +1164,7 @@ extension Workshop {
             f.handoffNeeds = clean(r.handoffNeeds); f.draftNodeId = clean(r.draftNodeId)
             guard !f.label.isEmpty else { continue }
             if !f.ref.isEmpty, !seenRefs.insert(f.ref).inserted { f.ref = "" }
-            let reuse = previous?.walkthrough.first { norm($0.label) == norm(f.label) }
+            let reuse = find(previous?.walkthrough, f.label) { $0.label }
             if let reuse, reuse.meta.edited || reuse.meta.status != .unconfirmed { out.walkthrough.append(reuse); continue }
             guard let m = meta("PRC", r.evidence, reuse: reuse?.meta) else { continue }
             f.meta = m
@@ -958,7 +1177,7 @@ extension Workshop {
             var f = PainPoint()
             f.text = clean(r.text); f.stepRef = clean(r.stepRef); f.workaround = clean(r.workaround); f.impact = clean(r.impact)
             guard !f.text.isEmpty else { continue }
-            let reuse = previous?.pains.first { norm($0.text) == norm(f.text) }
+            let reuse = find(previous?.pains, f.text) { $0.text }
             if let reuse, reuse.meta.edited || reuse.meta.status != .unconfirmed { out.pains.append(reuse); painIds[k] = reuse.meta.id; continue }
             guard let m = meta("PNP", r.evidence, reuse: reuse?.meta) else { continue }
             f.meta = m
@@ -971,7 +1190,7 @@ extension Workshop {
             f.priority = clean(r.priority); f.stepRef = clean(r.stepRef)
             f.fromWorkaround = r.fromPainIndex.flatMap { painIds[$0] } ?? ""
             guard !f.text.isEmpty else { continue }
-            let reuse = previous?.requirements.first { norm($0.text) == norm(f.text) }
+            let reuse = find(previous?.requirements, f.text) { $0.text }
             if let reuse, reuse.meta.edited || reuse.meta.status != .unconfirmed { out.requirements.append(reuse); continue }
             guard let m = meta("REQ", r.evidence, reuse: reuse?.meta) else { continue }
             f.meta = m
@@ -981,7 +1200,7 @@ extension Workshop {
             var f = RuleFinding()
             f.text = clean(r.text); f.isAuthority = r.isAuthority ?? false; f.stepRef = clean(r.stepRef)
             guard !f.text.isEmpty else { continue }
-            let reuse = previous?.rules.first { norm($0.text) == norm(f.text) }
+            let reuse = find(previous?.rules, f.text) { $0.text }
             if let reuse, reuse.meta.edited || reuse.meta.status != .unconfirmed { out.rules.append(reuse); continue }
             guard let m = meta(f.isAuthority ? "AUTH" : "RUL", r.evidence, reuse: reuse?.meta) else { continue }
             f.meta = m
@@ -994,7 +1213,7 @@ extension Workshop {
             guard !f.text.isEmpty else { continue }
             // 決定要有具名的人明確說了：沒有人名就降成議題
             if f.kind == .decision && f.decidedBy.isEmpty { f.kind = .issue }
-            let reuse = previous?.raid.first { norm($0.text) == norm(f.text) }
+            let reuse = find(previous?.raid, f.text) { $0.text }
             if let reuse, reuse.meta.edited || reuse.meta.status != .unconfirmed { out.raid.append(reuse); continue }
             guard let m = meta(f.kind.prefix, r.evidence, reuse: reuse?.meta) else { continue }
             f.meta = m
@@ -1005,7 +1224,7 @@ extension Workshop {
                 var f = NoteFinding()
                 f.text = clean(r.text); f.detail = clean(r.detail)
                 guard !f.text.isEmpty else { return nil }
-                let reuse = old?.first { norm($0.text) == norm(f.text) }
+                let reuse = find(old, f.text) { $0.text }
                 if let reuse, reuse.meta.edited || reuse.meta.status != .unconfirmed { return reuse }
                 guard let m = meta(prefix, r.evidence, reuse: reuse?.meta) else { return nil }
                 f.meta = m
@@ -1015,6 +1234,32 @@ extension Workshop {
         out.parking = notes(raw.parking, prefix: "PRK", old: previous?.parking)
         out.outOfScope = notes(raw.outOfScope, prefix: "OOS", old: previous?.outOfScope)
         out.glossary = notes(raw.glossary, prefix: "GLO", old: previous?.glossary)
+
+        // 你確認、駁回、改過、自己加的項目，這次整理工具沒有再提到：留下來，標「上次留下的」。
+        // 不然重新整理一次，確認過的東西就悄悄不見（客戶已經簽過字的也一樣）
+        var carriedIds = Set<String>()
+        func carry<T: WorkshopItemType>(_ old: [T]?, into list: inout [T], where extra: (T) -> Bool = { _ in true }) {
+            for var item in old ?? [] where !used.contains(item.meta.id) && !list.contains(where: { $0.meta.id == item.meta.id }) && extra(item) {
+                let m = item.meta
+                guard m.manual || m.edited || m.status != .unconfirmed else { continue }
+                item.meta.carried = !m.manual
+                if item.meta.carried { carriedIds.insert(m.id) }
+                list.append(item)
+            }
+        }
+        carry(previous?.steps, into: &out.steps) { $0.verdict == .added }
+        carry(previous?.questions, into: &out.questions) { $0.raisedInRoom || $0.meta.manual }
+        carry(previous?.walkthrough, into: &out.walkthrough)
+        out.walkthrough = ordered(out.walkthrough)
+        carry(previous?.pains, into: &out.pains)
+        carry(previous?.requirements, into: &out.requirements)
+        carry(previous?.rules, into: &out.rules)
+        carry(previous?.raid, into: &out.raid)
+        carry(previous?.parking, into: &out.parking)
+        carry(previous?.outOfScope, into: &out.outOfScope)
+        carry(previous?.glossary, into: &out.glossary)
+        // 這次又被整理工具提到的，不再是「上次留下的」
+        for m in out.allMeta where m.carried && !carriedIds.contains(m.id) { out.updateMeta(m.id) { $0.carried = false } }
         if let b = raw.readBack {
             out.readBack = ReadBack()
             out.readBack.done = b.done ?? false

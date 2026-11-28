@@ -54,7 +54,7 @@ enum WorkshopExport {
     private static func statusName(_ m: WorkshopMeta, _ x: ExportText) -> String {
         m.status == .confirmed ? t(x, "已確認", "Confirmed") : t(x, "待確認", "To confirm")
     }
-    private static func raisedBy(_ m: WorkshopMeta) -> String { m.evidence.first?.speaker ?? "" }
+    private static func raisedBy(_ m: WorkshopMeta) -> String { m.exportEvidence.first?.speaker ?? (m.manual ? "" : m.evidence.first?.speaker ?? "") }
 
     // MARK: 圖
 
@@ -88,6 +88,12 @@ enum WorkshopExport {
         let confirmed = a.confirmedCount, toConfirm = a.openCount
         let openQuestions = a.questions.filter { $0.meta.status != .rejected && $0.state != .answered }.count
         var meta = ["\(x.date)\(pdf ? "" : x.colon)<b>\(e(NotesExporter.reportDate(m.meetingDate, x)))</b>"]
+        // 時間、地點
+        let when = [w.plan.startTime, w.plan.minutes > 0 ? t(x, "\(w.plan.minutes) 分鐘", "\(w.plan.minutes) min") : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        if !when.isEmpty { meta.append("\(t(x, "時間", "Time"))\(pdf ? "" : x.colon)<b>\(e(when))</b>") }
+        if !w.plan.location.isEmpty && !w.plan.location.lowercased().hasPrefix("http") { meta.append("\(t(x, "地點", "Location"))\(pdf ? "" : x.colon)<b>\(e(w.plan.location))</b>") }
+        // 版本：這是給客戶審閱的草稿；日期是匯出的這一天
+        meta.append("\(t(x, "版本", "Version"))\(pdf ? "" : x.colon)<b>\(e(t(x, "草稿，供客戶審閱", "Draft for client review")))</b> · \(e(NotesExporter.reportDate(DateText.string(Date()), x)))")
         if !m.participantList.isEmpty { meta.append("\(x.participants)\(pdf ? "" : x.colon)<b>\(e(m.participantList.joined(separator: x.listSeparator)))</b>") }
         if !w.plan.owner.isEmpty { meta.append("\(t(x, "流程負責人", "Process owner"))\(pdf ? "" : x.colon)<b>\(e(w.plan.owner))</b>") }
         let purposes = w.plan.purposes.map { purposeName($0, x) }.joined(separator: x.listSeparator)
@@ -226,6 +232,10 @@ enum WorkshopExport {
         }
         let side = notes(t(x, "暫放（之後再談）", "Parking lot"), a.parking) + notes(t(x, "範圍外", "Out of scope"), a.outOfScope) + notes(t(x, "名詞", "Glossary"), a.glossary)
         if !side.isEmpty { add(t(x, "暫放、範圍外和名詞", "Parking lot, out of scope and glossary"), "", side) }
+        // 沒有看到的那一段逐字稿：寫在簽核前面，客戶才知道這份摘要不完整
+        if !a.omitted.isEmpty {
+            body += "<p class=\"intro\">\(e(t(x, "注意：錄音中 \(a.omitted) 這一段沒有整理，這份摘要不包含那一段說的內容。", "Note: the part of the recording from \(a.omitted) was not analysed; this summary does not cover it.")))</p>\n"
+        }
         // 10 簽核
         var sign = ""
         if a.readBack.done {
@@ -246,6 +256,86 @@ enum WorkshopExport {
 
         if pdf { return body }
         return HTML.document(title: m.displayTitle, body: body + "<hr>\n<p class=\"foot\">\(e(footer(x)))</p>\n", language: x.language)
+    }
+
+    // MARK: 會前資料（給客戶先看）
+
+    /// 開會之前寄給客戶的一頁：什麼時候、跟誰、為什麼、範圍、草稿流程、想問的問題、請客戶準備什麼。
+    /// 只用準備頁的內容；沒有錄音、沒有任何分析結果，所以沒有「待確認」
+    static func preReadHTML(_ b: ExportBundle, _ w: WorkshopRecord, pdf: Bool, diagramTitles: [String]) -> String {
+        let m = b.meeting
+        let x = b.notesText
+        let plan = w.plan
+        func e(_ s: String) -> String { HTML.escape(s) }
+        func cell(_ s: String) -> String { s.isEmpty ? "—" : e(s) }
+        let folder = m.folder.isEmpty ? "" : " · " + FolderPath.display(m.folder)
+        let kicker = t(x, "工作坊會前資料", "Workshop pre-read") + folder
+        let when = [plan.startTime, plan.minutes > 0 ? t(x, "\(plan.minutes) 分鐘", "\(plan.minutes) min") : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        var meta = ["\(x.date)\(pdf ? "" : x.colon)<b>\(e(NotesExporter.reportDate(m.meetingDate, x)))</b>"]
+        if !when.isEmpty { meta.append("\(t(x, "時間", "Time"))\(pdf ? "" : x.colon)<b>\(e(when))</b>") }
+        if !plan.location.isEmpty { meta.append("\(t(x, "地點", "Location"))\(pdf ? "" : x.colon)<b>\(e(plan.location))</b>") }
+        if !m.participantList.isEmpty { meta.append("\(x.participants)\(pdf ? "" : x.colon)<b>\(e(m.participantList.joined(separator: x.listSeparator)))</b>") }
+        if !plan.owner.isEmpty { meta.append("\(t(x, "流程負責人", "Process owner"))\(pdf ? "" : x.colon)<b>\(e(plan.owner))</b>") }
+        var body = ""
+        if pdf {
+            body += "<header class=\"cover\"><div class=\"kicker\">\(e(kicker))</div><h1>\(e(m.displayTitle))</h1><div class=\"meta\">"
+            body += meta.map { "<div>\($0)</div>" }.joined() + "</div></header>\n"
+        } else {
+            body += "<p class=\"kicker\">\(e(kicker))</p>\n<h1>\(e(m.displayTitle))</h1>\n<p class=\"meta\">" + meta.joined(separator: "&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;") + "</p>\n<hr>\n"
+        }
+        var section = 0
+        func add(_ title: String, _ intro: String, _ content: String) {
+            section += 1
+            let heading = "<h2><span class=\"no\">\(String(format: "%02d", section))</span>\(pdf ? "" : "&nbsp;&nbsp;")\(e(title))</h2>"
+            let lead = intro.isEmpty ? "" : "<p class=\"intro\">\(e(intro))</p>"
+            body += pdf ? "<section><div class=\"lead\">\(heading)\(lead)</div>\(content)</section>\n" : "\(heading)\n\(lead)\n\(content)\n"
+        }
+        func list(_ items: [String]) -> String { "<ul>" + items.map { "<li>\(e($0))</li>" }.joined() + "</ul>" }
+
+        if !plan.purposes.isEmpty {
+            add(t(x, "這場工作坊要做什麼", "What this workshop is for"), "", list(plan.purposes.map { purposeName($0, x) }))
+        }
+        if !plan.trigger.isEmpty || !plan.endPoint.isEmpty {
+            add(t(x, "討論的範圍", "Scope"), t(x, "我們只談這一段流程。", "We will cover this part of the process only."),
+                "<p><b>\(t(x, "從", "Starts when"))</b>\(x.colon)\(cell(plan.trigger))<br><b>\(t(x, "到", "Ends with"))</b>\(x.colon)\(cell(plan.endPoint))</p>")
+        }
+        if !diagramTitles.isEmpty {
+            let cards = diagramTitles.enumerated().map { k, title in
+                let card = "<h3>\(e(title))</h3>\n<p class=\"diagram\">\(ScreenExport.diagramMarker(k))</p>"
+                return pdf ? "<div class=\"topic\">\(card)</div>" : card
+            }.joined()
+            add(t(x, "我們先畫的草稿流程", "Our draft of the process"),
+                t(x, "這是我們目前的理解，不一定對。會中請告訴我們哪裡不一樣。", "This is our current understanding and may be wrong. In the session, please tell us where it differs."), cards)
+        }
+        if !plan.questions.isEmpty {
+            let rows = plan.questions.map { q in "<tr><td class=\"o\">\(e(q.id))</td><td>\(e(q.text))</td><td>\(q.stepRef.isEmpty ? "—" : e(q.stepRef))</td></tr>" }.joined()
+            add(t(x, "想請教的問題", "Questions we would like to cover"), t(x, "不用事先寫答案；如果有人比較清楚，請安排他一起參加。", "No need to write answers in advance; if someone else knows more, please invite them."),
+                "<table><thead><tr><th style=\"width:12%\">\(e(t(x, "編號", "ID")))</th><th style=\"width:76%\">\(e(t(x, "問題", "Question")))</th><th style=\"width:12%\">\(e(t(x, "步驟", "Step")))</th></tr></thead><tbody>\(rows)</tbody></table>")
+        }
+        add(t(x, "請事先準備", "To prepare"), "", list([
+            t(x, "平常處理這件事用到的檔案或報表（可以先遮掉機密的部分）", "The files or reports you normally use for this (sensitive parts may be hidden)"),
+            t(x, "遇到例外、出錯的時候，你們現在怎麼處理", "How you handle exceptions and errors today"),
+            t(x, "誰有權批准、誰負責這件事", "Who approves and who owns each step")]))
+        if pdf { return body }
+        return HTML.document(title: m.displayTitle, body: body + "<hr>\n<p class=\"foot\">\(e(preReadFooter(x)))</p>\n", language: x.language)
+    }
+
+    static func preReadFooter(_ x: ExportText) -> String {
+        t(x, "會前資料 · 草稿內容，會中依你們的說明修改", "Pre-read · draft content, to be corrected in the session")
+    }
+
+    /// 會前資料的圖：只有草稿（版本 1）
+    @MainActor
+    static func draftDiagram(_ b: ExportBundle, _ w: WorkshopRecord) -> [(title: String, png: Data)] {
+        guard w.plan.hasDraft, let d = w.plan.draft, let png = DiagramExport.png(DiagramExport.forExport(d, meeting: b.meeting)) else { return [] }
+        return [(t(b.notesText, "草稿流程", "Draft process"), png)]
+    }
+
+    static func preReadPDFPage(_ b: ExportBundle, body: String) -> String {
+        let page = HTML.report(title: b.meeting.displayTitle, body: body, footer: preReadFooter(b.notesText), language: b.notesText.language)
+        let extra = ".sub{margin:12pt 0 0;color:#525252;font-size:9pt}.intro{margin:-2pt 0 8pt;color:#525252;font-size:9pt}ul{margin:4pt 0 8pt 16pt;padding:0}li{margin:2pt 0}"
+            + "section h3{font-weight:500;font-size:10.5pt;margin:10pt 0 3pt}th,td{overflow-wrap:break-word}td.o{white-space:nowrap}"
+        return page.replacingOccurrences(of: "</style>", with: extra + "</style>")
     }
 
     static func footer(_ x: ExportText) -> String {
@@ -269,15 +359,22 @@ enum WorkshopExport {
         let a = w.analysis ?? WorkshopAnalysis()
         let source = "\(m.displayTitle) (\(m.meetingDate))"
         let pending = "Unconfirmed (AI)"
-        func conf(_ meta: WorkshopMeta) -> String { meta.status == .confirmed ? "Confirmed" : pending }
+        func conf(_ meta: WorkshopMeta) -> String {
+            meta.status == .confirmed ? "Confirmed" + (meta.bulk ? " (bulk)" : "") : pending
+        }
         func live<T>(_ list: [T], _ meta: KeyPath<T, WorkshopMeta>) -> [T] { list.filter { $0[keyPath: meta].status != .rejected } }
         /// 這一項的證據編號（用在每個工作表的「Evidence ref」）
-        func refs(_ meta: WorkshopMeta) -> String { meta.evidence.indices.map { "EV-\(meta.id)-\($0 + 1)" }.joined(separator: ", ") }
+        func refs(_ meta: WorkshopMeta) -> String { meta.exportEvidence.indices.map { "EV-\(meta.id)-\($0 + 1)" }.joined(separator: ", ") }
         let x = b.notesText
         var evidence: [[String]] = []
         func collect(_ meta: WorkshopMeta, _ statement: String) {
-            for (k, ev) in meta.evidence.enumerated() {
+            for (k, ev) in meta.exportEvidence.enumerated() {
                 evidence.append(["EV-\(meta.id)-\(k + 1)", "Interview", ev.quote, [source, ev.speaker, ev.time].filter { !$0.isEmpty }.joined(separator: " · "),
+                                 meta.id, meta.confirmedBy, m.meetingDate, meta.status == .confirmed ? "Confirmed" : "Unconfirmed"])
+            }
+            // 你自己加的（沒有逐字稿的證據）：記成顧問的筆記
+            if meta.manual && meta.evidence.isEmpty {
+                evidence.append(["EV-\(meta.id)-1", "Observation", statement, "Added by the analyst · \(m.displayTitle) (\(m.meetingDate))",
                                  meta.id, meta.confirmedBy, m.meetingDate, meta.status == .confirmed ? "Confirmed" : "Unconfirmed"])
             }
         }
@@ -286,7 +383,10 @@ enum WorkshopExport {
                                  ["Participants", m.participantList.joined(separator: ", ")], ["Process owner", w.plan.owner],
                                  ["Purpose", w.plan.purposes.map { purposeName($0, x) }.joined(separator: ", ")],
                                  ["Process trigger", w.plan.trigger], ["Process end point", w.plan.endPoint],
+                                 ["Start time", [w.plan.startTime, w.plan.minutes > 0 ? "\(w.plan.minutes) min" : ""].filter { !$0.isEmpty }.joined(separator: " · ")],
+                                 ["Location / link", w.plan.location],
                                  ["Items confirmed", "\(a.confirmedCount)"], ["Items unconfirmed (AI)", "\(a.openCount)"],
+                                 ["Transcript coverage", a.omitted.isEmpty ? "" : "Not analysed: \(a.omitted)"],
                                  ["Note", "IDs continue across the project folder. Priority is filled only where the client stated it. Every item stays Unconfirmed (AI) until a person confirms it in KelNote."],
                                  ["Note", "RAID & Decisions and Evidence use the column layout of the CBAF Engagement Control Workbook; rows can be pasted in."]]
         about = about.filter { !$0[1].isEmpty }

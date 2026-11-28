@@ -542,6 +542,16 @@ enum DebugControl {
                    "raid": a?.raid.map { "\($0.id)|\($0.kind.rawValue)|\($0.decidedBy)" } ?? [],
                    "parking": a?.parking.map(\.id) ?? [], "oos": a?.outOfScope.map(\.id) ?? [], "glossary": a?.glossary.map(\.id) ?? [],
                    "readBack": a.map { "\($0.readBack.done)|\($0.readBack.result.rawValue)" } ?? "",
+                   // 準備頁：時間、地點、準備好了、儲存時間；側欄那一列；錄音時的選擇
+                   "startTime": r?.plan.startTime ?? "", "minutes": r?.plan.minutes ?? 0, "location": r?.plan.location ?? "", "ready": r?.plan.ready ?? false,
+                   "savedAt": r?.updatedAt ?? "", "draftDropped": r?.plan.draftDropped ?? 0,
+                   "meetingDate": (try? model.db.meeting(id ?? 0))??.meetingDate ?? "", "participants": (try? model.db.meeting(id ?? 0))??.participants ?? "",
+                   "rowPlanned": model.meetings.first { $0.id == id }?.planned.map { "\($0.startTime)|\($0.ready)" } ?? "",
+                   "rowStatus": model.meetings.first { $0.id == id }.map { model.status($0).label } ?? "",
+                   "recordChoice": model.workshopRecordChoice.map { Int($0) }, "recording": model.recorder.isRecording,
+                   // 每一項：編號|狀態|上次留下的|自己加的|第一條證據找得到|時間|說話的人|確認的人|一次確認
+                   "metaInfo": a?.allMeta.map { "\($0.id)|\($0.status.rawValue)|\($0.carried)|\($0.manual)|\($0.evidence.first?.verified ?? true)|\($0.evidence.first?.time ?? "")|\($0.evidence.first?.speaker ?? "")|\($0.confirmedBy)|\($0.bulk)" } ?? [],
+                   "omitted": a?.omitted ?? "",
                    "notice": model.noticeMessage ?? "", "error": model.errorMessage ?? ""], to: args[2])
         case "workshoppurpose":
             model.selection = id
@@ -563,10 +573,31 @@ enum DebugControl {
             else { model.setWorkshopStatus(args[2], .confirmed) }
         case "workshopreject": model.selection = id; model.setWorkshopStatus(args[2], .rejected)
         case "workshopedit": model.selection = id; model.editWorkshopItem(args[2], text: args.dropFirst(3).joined(separator: " "))
+        case "workshopadd":   // workshopadd <id> <種類> <文字>：「加一項」
+            model.selection = id
+            if let kind = WorkshopAddKind(rawValue: args[2]) { model.addWorkshopItems(kind, texts: [args.dropFirst(3).joined(separator: " ")]) }
+        case "workshopready": model.workshopReadyDebug(id ?? 0, args.count > 2 && args[2] == "off" ? false : true)   // workshopready <id> [off]
+        case "workshopdetails":   // workshopdetails <id> <HH:mm> <分鐘> <地點>
+            model.selection = id
+            model.updateWorkshopPlan(id: id) { $0.startTime = args[2]; $0.minutes = Int(args[3]) ?? 0; $0.location = args.dropFirst(4).joined(separator: " ") }
+        case "workshopsave": model.saveWorkshopPrep(id ?? 0)
+        case "workshopdate": model.updateInfo(id: id, date: args[2])   // workshopdate <id> <yyyy-MM-dd>
+        case "workshopchoice":   // workshopchoice cancel | new：錄音時「今天有工作坊」的選擇
+            if args[2] == "new" { model.dismissedWorkshopOffers.formUnion(model.workshopRecordChoice); model.workshopRecordChoice = []; model.startRecording(skipWorkshopOffer: true) }
+            else { model.workshopRecordChoice = [] }
+        case "workshopinput":   // workshopinput <id> <上限字數> <輸出.json>：給整理工具的逐字稿裡，跳過了哪一段
+            if let m = (try? model.db.meeting(id ?? 0)) ?? nil, let limit = Int(args[2]) {
+                let segs = (try? model.db.segments(m.id!)) ?? []
+                let speakers = Dictionary(uniqueKeysWithValues: ((try? model.db.speakers(m.id!)) ?? []).map { ($0.idx, $0.name) })
+                let input = Workshop.analysisInput(meeting: m, plan: WorkshopPlan(), notes: nil, segments: segs, speakers: speakers, limit: limit)
+                write(["omitted": input.omitted, "chars": input.prompt.count,
+                       "hasFirst": segs.first.map { input.prompt.contains($0.text) } ?? false, "hasLast": segs.last.map { input.prompt.contains($0.text) } ?? false,
+                       "segments": segs.count], to: args[3])
+            }
         case "workshopverdict": model.selection = id; if let v = StepVerdict(rawValue: args[3]) { model.setStepVerdict(args[2], v) }
         case "workshopreadback": model.selection = id; if let r = ReadBack.Result(rawValue: args[2]) { model.setReadBack(r) }
         case "workshopexport":   // workshopexport <id> <summary|workbook> <docx|pdf|xlsx> <輸出檔>
-            let item: ExportItem = args[2] == "workbook" ? .workshopWorkbook : .workshopSummary
+            let item: ExportItem = args[2] == "workbook" ? .workshopWorkbook : args[2] == "preread" ? .workshopPreRead : .workshopSummary
             let url = URL(fileURLWithPath: args[4])
             Task {
                 do { try await model.export(item, format: args[3], times: false, speakers: false, meetingId: id ?? 0, to: url) }

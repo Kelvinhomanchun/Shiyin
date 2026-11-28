@@ -605,14 +605,26 @@ def r_26():
     raid_text = " ".join(re.findall(r"<t[^>]*>([^<]*)</t>", raid_sheet))
     evidence_sheet = xlsx.get("xl/worksheets/sheet%d.xml" % (sheets.index("Evidence") + 1), "") if "Evidence" in sheets else ""
     columns = all(h in raid_text for h in ["Raised by", "Source artifact", "Decider&apos;s words", "Evidence ref"]) or all(h in raid_text for h in ["Raised by", "Source artifact", "Evidence ref"])
-    summary_ok = "Workshop summary" in text and "Sign-off" in text and "Version reviewed" in text and "To confirm" in text and images == 2 and "SHIYINDIAGRAM" not in xml
+    summary_ok = ("Workshop summary" in text and "Sign-off" in text and "Version reviewed" in text and "To confirm" in text and images == 2 and "SHIYINDIAGRAM" not in xml
+                  and "Draft for client review" in text)
     no_times = not re.search(r"\b\d\d:\d\d\b", text)
-    workbook_ok = {"Requirements", "Rules", "Questions", "RAID &amp; Decisions", "Evidence"} <= set(sheets) and "DEC-001" in raid_text and "EV-DEC-001-1" in evidence_sheet.replace("&amp;", "&")
+    # the fake AI quotes lines that are not in the recording: unconfirmed, they are not listed as evidence; confirmed by the person, they are
+    workbook_ok = {"Requirements", "Rules", "Questions", "RAID &amp; Decisions", "Evidence"} <= set(sheets) and "DEC-001" in raid_text
+    unverified_out = "EV-DEC-001-1" not in evidence_sheet.replace("&amp;", "&")
+    e.ctl("workshopconfirm", mid, "DEC-001", wait=1)
+    os.remove(f"{d}/w.xlsx")
+    e.ctl("workshopexport", mid, "workbook", "xlsx", f"{d}/w.xlsx", wait=1); wait_file(f"{d}/w.xlsx", 60)
+    with zipfile.ZipFile(f"{d}/w.xlsx") as z: xlsx2 = {n: z.read(n).decode("utf-8", "ignore") for n in z.namelist()}
+    sheets2 = re.findall(r'<sheet name="([^"]+)"', xlsx2.get("xl/workbook.xml", ""))
+    ev2 = xlsx2.get("xl/worksheets/sheet%d.xml" % (sheets2.index("Evidence") + 1), "") if "Evidence" in sheets2 else ""
+    confirmed_in = "EV-DEC-001-1" in ev2.replace("&amp;", "&") and "Confirmed" in " ".join(re.findall(r"<t[^>]*>([^<]*)</t>", ev2))
     rejected_out = "REQ-002" not in " ".join(xlsx.values())                                    # the rejected requirement is not exported
     unconfirmed = "Unconfirmed (AI)" in raid_text
     e.check("R-26", "Workshop exports: Word and PDF summary for the client (before/after diagram, status, sign-off table, no recording times) and an Excel workbook with CBAF columns",
-            pdf.startswith(b"%PDF") and len(pdf) > 50_000 and summary_ok and no_times and workbook_ok and columns and rejected_out and unconfirmed,
-            f"pdf {len(pdf)} summary {summary_ok} images {images} times-free {no_times} sheets {sheets} columns {columns} rejected-out {rejected_out} unconfirmed {unconfirmed}")
+            pdf.startswith(b"%PDF") and len(pdf) > 50_000 and summary_ok and no_times and workbook_ok and columns and rejected_out and unconfirmed
+            and unverified_out and confirmed_in,
+            f"pdf {len(pdf)} summary {summary_ok} images {images} times-free {no_times} sheets {sheets} columns {columns} rejected-out {rejected_out} unconfirmed {unconfirmed} "
+            f"unverified-out {unverified_out} confirmed-in {confirmed_in}")
 
 
 def r_27():
@@ -627,6 +639,8 @@ def r_27():
         os.makedirs(os.path.dirname(src), exist_ok=True); shutil.copy(live, src)
     clip = HOME + "/clip.m4a"
     subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", src, clip], capture_output=True)
+    e.ctl("workshopdetails", wid, "09:30", 90, "Room 5", wait=0.6)
+    e.ctl("workshopdate", wid, "2026-01-05", wait=0.6)                   # prepared days ago
     before = ws(wid)
     e.ctl("debugrecordfile", clip, "8", wait=0.5)
     e.ctl("workshoprecord", wid, wait=3)
@@ -641,11 +655,158 @@ def r_27():
     segs = e.q("SELECT count(*) FROM segments WHERE meeting_id = ?", wid)[0][0]
     e.check("R-27", "Workshop: recording into a planned workshop keeps the same meeting, its plan and its questions; it then transcribes",
             rec["recording"] and not after["planned"] and row[0] != "" and row[1] is None and segs > 0
-            and after["questions"] == before["questions"] and after["draftNodes"] == before["draftNodes"] and after["purposes"] == before["purposes"],
-            f"recording {rec['recording']} planned after {after['planned']} audio {row[0]!r} segments {segs} questions {len(after['questions'])}/{len(before['questions'])} jobs {jobs}")
+            and after["questions"] == before["questions"] and after["draftNodes"] == before["draftNodes"] and after["purposes"] == before["purposes"]
+            and after["meetingDate"] == time.strftime("%Y-%m-%d") and before["meetingDate"] == "2026-01-05"
+            and (after["startTime"], after["minutes"], after["location"]) == ("09:30", 90, "Room 5"),
+            f"date {before['meetingDate']} -> {after['meetingDate']} details {after['startTime']} {after['minutes']} {after['location']} recording {rec['recording']} planned after {after['planned']} audio {row[0]!r} segments {segs} questions {len(after['questions'])}/{len(before['questions'])} jobs {jobs}")
 
 
-CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27]
+def mrow(row):
+    """workshopstate metaInfo 'id|status|carried|manual|verified|time|speaker|confirmedBy|bulk' with the true/false fields as booleans"""
+    f = row.split("|")
+    for i in (2, 3, 4, 8):
+        if i < len(f): f[i] = f[i] == "true"
+    return f
+
+
+
+def r_28():
+    """Workshop prep: details (date, time, length, place, people), Save, Ready; the sidebar row shows it; Record offers today's workshop."""
+    if os.path.exists("/tmp/kn-workshop-id.txt"): os.remove("/tmp/kn-workshop-id.txt")
+    e.ctl("workshopplan", "Claims workshop 2", wait=2)
+    wid = int(open("/tmp/kn-workshop-id.txt").read()); WS["prep"] = wid
+    today = time.strftime("%Y-%m-%d")
+    e.ctl("info", wid, "Claims workshop 2", today, "Shing (client), Ming (client), Kelvin (us)", wait=1)
+    e.ctl("workshopdetails", wid, "14:30", 90, "Teams https://teams.example/abc", wait=1)
+    e.ctl("workshopdate", wid, "2026-12-15", wait=1)                      # only the date changes: title and people stay
+    row = e.q("SELECT title, meeting_date, participants FROM meetings WHERE id = ?", wid)[0]
+    s0 = ws(wid)
+    details_ok = row == ("Claims workshop 2", "2026-12-15", "Shing (client), Ming (client), Kelvin (us)") and (s0["startTime"], s0["minutes"], s0["location"]) == ("14:30", 90, "Teams https://teams.example/abc")
+    time.sleep(1.3)
+    e.ctl("workshopsave", wid, wait=1)
+    s1 = ws(wid)
+    saved_ok = s1["savedAt"] != "" and s1["savedAt"] > s0["savedAt"]     # the Save button writes and stamps the time
+    row_before = s1["rowPlanned"]
+    e.ctl("workshopready", wid, wait=1)
+    s2 = ws(wid)
+    ready_ok = s2["ready"] and s2["planned"] is not None and s2["rowPlanned"] == "14:30|true" and row_before == "14:30|false"
+    e.ctl("workshopready", wid, "off", wait=1)
+    back_ok = ws(wid)["rowPlanned"] == "14:30|false"
+    e.ctl("workshopdate", wid, today, wait=1)
+    e.ctl("workshopready", wid, wait=1)
+    # Record while looking at another meeting, with a workshop planned for today: ask, do not record anything yet
+    e.ctl("select", PBI, wait=1)
+    e.ctl("record", "start", wait=1.5)
+    c = ws(PBI)
+    offered = wid in c["recordChoice"] and not c["recording"]          # every workshop planned for today is offered (R-24 left one)
+    e.ctl("workshopchoice", 0, "cancel", wait=1)
+    cancelled = ws(PBI)["recordChoice"] == [] and not ws(PBI)["recording"]
+    # "Record a new one": a different meeting, the workshop stays planned
+    e.ctl("record", "start", wait=1.5)
+    e.ctl("workshopchoice", 0, "new", wait=3)
+    rec = ws(PBI)["recording"]
+    time.sleep(3); e.ctl("record", "stop", wait=3)
+    e.until(lambda s: s["queued"] == 0, timeout=420, every=5)
+    still = True
+    kept = e.q("SELECT audio_file FROM meetings WHERE id = ?", wid)[0][0] == ""
+    e.check("R-28", "Workshop prep: details (date, time, length, place, people), Save, Ready; the sidebar row shows it; Record offers today's workshop",
+            details_ok and saved_ok and ready_ok and back_ok and offered and cancelled and rec and kept and still,
+            f"details {details_ok} {row} saved {saved_ok} ready {ready_ok} back {back_ok} offered {offered} {c['recordChoice']} cancelled {cancelled} new-recording {rec} workshop-kept {kept}")
+
+
+def r_29():
+    """Workshop re-run keeps your work: confirmed, rejected, edited and added items survive a re-run (even reworded or no longer found); quotes are checked against the recording; bulk confirm is recorded."""
+    mid = PBI
+    e.mode(workshop=""); e.ctl("workshopanalyse", mid, wait=1); idle(); time.sleep(2)
+    s = ws(mid)
+    pain = s["pains"][0].split("|")[0]; walk0 = s["walk"][0].split("|")[0]
+    meta = {mrow(m)[0]: mrow(m) for m in s["metaInfo"]}
+    # the real line is found in the recording; the time and speaker come from the recording, not from the AI
+    verified_ok = meta[pain][4] is True and meta[pain][5] == "00:18" and meta[pain][6] == "Kelvin"
+    invented_ok = any(m[4] is False for m in meta.values())       # the fake AI's other quotes are not in the recording
+    e.ctl("workshopconfirm", mid, pain, wait=1); e.ctl("workshopconfirm", mid, walk0, wait=1)
+    e.ctl("workshopadd", mid, "pain", "Late files are chased by phone", wait=1)
+    s = ws(mid)
+    added = [mrow(m) for m in s["metaInfo"] if mrow(m)[3] is True]
+    add_id = added[0][0] if added else ""
+    add_ok = len(added) == 1 and add_id.startswith("PNP-") and add_id not in [p.split("|")[0] for p in s["pains"] if False]
+    one_by_one = [mrow(m) for m in s["metaInfo"] if mrow(m)[0] == pain][0]
+    who_ok = one_by_one[1] == "confirmed" and one_by_one[7] != "" and one_by_one[8] is False
+    pains_n = len(s["pains"])
+    # re-run with the AI rewording the same items: same IDs, still confirmed, nothing duplicated
+    e.mode(workshop="reworded"); e.ctl("workshopanalyse", mid, wait=1); idle(); time.sleep(2)
+    t = ws(mid)
+    tm = {mrow(m)[0]: mrow(m) for m in t["metaInfo"]}
+    reworded_ok = (tm[pain][1] == "confirmed" and tm[walk0][1] == "confirmed" and add_id in tm and len(t["pains"]) == pains_n
+                   and tm[pain][2] is False and [x for x in t["walk"] if x.split("|")[0] == walk0] == [x for x in s["walk"] if x.split("|")[0] == walk0]   # your confirmed wording stays, not the AI's new one
+                   and len(t["walk"]) == len(s["walk"]))
+    # re-run where the AI finds none of them: yours stay, marked 'kept from earlier'; unconfirmed AI items go
+    e.mode(workshop="dropwalk"); e.ctl("workshopanalyse", mid, wait=1); idle(); time.sleep(2)
+    u = ws(mid)
+    um = {mrow(m)[0]: mrow(m) for m in u["metaInfo"]}
+    carried_ok = (um.get(pain, [0, 0, ""])[2] is True and um.get(walk0, [0, 0, ""])[2] is True and add_id in um and um[add_id][3] is True and um[add_id][2] is False
+                  and all(x.split("|")[0] in (pain, walk0, add_id) for x in u["pains"] + u["walk"] if True))
+    # a re-run that finds them again clears the 'kept' mark
+    e.mode(workshop=""); e.ctl("workshopanalyse", mid, wait=1); idle(); time.sleep(2)
+    v = ws(mid)
+    vm = {mrow(m)[0]: mrow(m) for m in v["metaInfo"]}
+    cleared_ok = vm[pain][2] is False and vm[pain][1] == "confirmed" and add_id in vm
+    # confirm all at once: it is recorded as bulk, and the confirmer's name is filled in
+    e.ctl("workshopconfirm", mid, "all", wait=1.5)
+    w = ws(mid)
+    bulk = [mrow(m) for m in w["metaInfo"] if mrow(m)[8] is True]
+    bulk_ok = len(bulk) > 3 and all(m[7] != "" for m in bulk) and w["open"] == 0
+    e.mode(workshop="")
+    e.check("R-29", "Workshop re-run keeps your work: confirmed, rejected, edited and added items survive a re-run (even reworded or no longer found); quotes are checked against the recording; bulk confirm is recorded",
+            verified_ok and invented_ok and add_ok and who_ok and reworded_ok and carried_ok and cleared_ok and bulk_ok,
+            f"verified {verified_ok} {meta[pain][4:7]} invented {invented_ok} added {add_ok} {add_id} who {who_ok} reworded {reworded_ok} carried {carried_ok} cleared {cleared_ok} bulk {bulk_ok} {len(bulk)}")
+
+
+def r_30():
+    """Workshop: a long process keeps all its steps (and says when it had to cut); a long recording says which part the AI did not read; the pre-read goes to the client before the meeting."""
+    if os.path.exists("/tmp/kn-workshop-id.txt"): os.remove("/tmp/kn-workshop-id.txt")
+    e.ctl("workshopplan", "Long process workshop", wait=2)
+    wid = int(open("/tmp/kn-workshop-id.txt").read())
+    e.mode(workshop="bigdraft:20")
+    e.ctl("workshopdraft", wid, "A long process described in a paragraph.", wait=1); idle(); time.sleep(1.5)
+    a = ws(wid)
+    long_ok = a["draftNodes"] == 20 and a["draftDropped"] == 0
+    e.mode(workshop="bigdraft:40")
+    e.ctl("workshopdraft", wid, "An even longer process described in a paragraph.", wait=1); idle(); time.sleep(1.5)
+    b = ws(wid)
+    cut_ok = b["draftNodes"] == 24 and b["draftDropped"] == 16
+    e.mode(workshop="")
+    e.ctl("workshopdraft", wid, DRAFT_TEXT, wait=1); idle(); time.sleep(1.5)
+    e.ctl("workshopquestions", wid, "1. Who owns late files?\\n2. When do files arrive?", wait=1)
+    e.ctl("workshopscope", wid, "Month-end", "Report issued", "Ming Lee", wait=0.8)
+    e.ctl("workshopdetails", wid, "10:00", 120, "Meeting room 5", wait=0.8)
+    # which part of a long recording the AI did not read
+    d1 = HOME + "/in1.json"; d2 = HOME + "/in2.json"
+    for p in (d1, d2):
+        if os.path.exists(p): os.remove(p)
+    e.ctl("workshopinput", PBI, 3000, d1, wait=1); e.ctl("workshopinput", PBI, 80000, d2, wait=1)
+    time.sleep(1)
+    i1 = json.load(open(d1)); i2 = json.load(open(d2))
+    coverage_ok = i1["omitted"] != "" and "–" in i1["omitted"] and i1["hasFirst"] and i1["hasLast"] and i2["omitted"] == ""
+    # the pre-read for the client: no recording, no analysis
+    d = f"{OUT}/preread"
+    shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    for fmt in ("docx", "pdf"):
+        e.ctl("workshopexport", wid, "preread", fmt, f"{d}/p.{fmt}", wait=1); wait_file(f"{d}/p.{fmt}", 60)
+    pdf = open(f"{d}/p.pdf", "rb").read() if os.path.exists(f"{d}/p.pdf") else b""
+    docx = {}
+    if os.path.exists(f"{d}/p.docx"):
+        with zipfile.ZipFile(f"{d}/p.docx") as z: docx = {n: z.read(n) for n in z.namelist()}
+    xml = docx.get("word/document.xml", b"").decode("utf-8", "ignore")
+    text = " ".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", xml))
+    pre_ok = (("Workshop pre-read" in text or "工作坊會前資料" in text) and "Who owns late files?" in text and "Meeting room 5" in text and "Month-end" in text
+              and xml.count("<w:drawing>") == 1 and "To confirm" not in text and "待確認" not in text and "SHIYINDIAGRAM" not in xml)
+    e.check("R-30", "Workshop: a long process keeps all its steps (and says when it had to cut); a long recording says which part the AI did not read; the pre-read goes to the client before the meeting",
+            long_ok and cut_ok and coverage_ok and pdf.startswith(b"%PDF") and len(pdf) > 20_000 and pre_ok,
+            f"long {long_ok} {a['draftNodes']}/{a['draftDropped']} cut {cut_ok} {b['draftNodes']}/{b['draftDropped']} coverage {coverage_ok} {i1['omitted']!r} pdf {len(pdf)} pre-read {pre_ok} {text[:200]!r}")
+
+
+CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30]
 
 
 def main():

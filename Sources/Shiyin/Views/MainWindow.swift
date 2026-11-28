@@ -31,6 +31,9 @@ struct RootView: View {
             .sheet(item: $model.refineRequest) { RefineSheet(request: $0) }
             .sheet(item: $model.diagramComment) { DiagramCommentSheet(request: $0) }
             .sheet(item: $model.workshopSheet) { WorkshopSheet(request: $0) }
+            .sheet(isPresented: Binding(get: { !model.workshopRecordChoice.isEmpty }, set: { if !$0 { model.workshopRecordChoice = [] } })) {
+                WorkshopRecordChoiceSheet(ids: model.workshopRecordChoice)
+            }
             .sheet(isPresented: $model.showStopTimerSheet) { StopTimerSheet() }
             .alert("出了一點問題", isPresented: Binding(get: { model.errorMessage != nil },
                                                    set: { if !$0 { model.errorMessage = nil } })) {
@@ -773,6 +776,10 @@ struct MeetingRowView: View {
             Text(row.meeting.displayTitle).lineLimit(1).contentGlyphs(row.meeting.meetingLanguage)
             HStack(spacing: 8) {
                 Text(shortDate).monospacedDigit().foregroundStyle(.secondary)
+                // 準備中的工作坊：日期後面接開始時間（「11/30 14:00」）；今天、明天用字（今天 14:00）
+                if let start = row.planned?.startTime, !start.isEmpty {
+                    Text(start).monospacedDigit().foregroundStyle(.secondary)
+                }
                 Text(status.label).foregroundStyle(color)
             }
             .font(.caption)
@@ -794,6 +801,7 @@ struct MeetingRowView: View {
         switch status {
         case .recording, .failed: return .red
         case .queued, .transcribing, .summarizing, .review: return .signal
+        case .planned(let ready): return ready ? .celadon : .secondary
         default: return .secondary
         }
     }

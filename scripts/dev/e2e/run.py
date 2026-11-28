@@ -160,7 +160,7 @@ def tc_1_1():
 
 
 def tc_1_2():
-    m = q("SELECT id FROM meetings WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 1")[0][0]
+    m = q("SELECT id FROM meetings WHERE deleted_at IS NULL AND id IN (SELECT meeting_id FROM speakers) ORDER BY id DESC LIMIT 1")[0][0]
     idx = free_speaker(m)
     ctl("select", m, wait=1.5)
     ctl("speaker", m, idx, "Quinn Newperson", wait=1.5)
@@ -182,7 +182,7 @@ def tc_1_3():
 def tc_2_1():
     # (a) What voiceprint matching does during transcription: the database links a speaker to a person in the background.
     #     Done here straight on the COPY's database, then a background job finishes; People must show it with no click.
-    m = q("SELECT id FROM meetings WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 1 OFFSET 1")[0][0]
+    m = q("SELECT id FROM meetings WHERE deleted_at IS NULL AND id IN (SELECT meeting_id FROM speakers) ORDER BY id DESC LIMIT 1 OFFSET 1")[0][0]
     idx = free_speaker(m)
     ctl("peoplemode"); ctl("openperson", me_id(), wait=1)
     with sqlite3.connect(HOME + "/shiyin.sqlite") as c:

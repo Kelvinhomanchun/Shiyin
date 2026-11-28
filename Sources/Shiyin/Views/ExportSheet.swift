@@ -75,14 +75,24 @@ struct ExportSheet: View {
         // 還沒有會議紀錄（整理中或整理失敗）時，預設改匯出逐字稿（使用者回報：匯出的會議紀錄只有標題）
         .onAppear {
             bundle = model.exportMeetingId.flatMap { try? model.exportBundle(meetingId: $0) }
-            if hasWorkshop { item = .workshopSummary; format = item.formats[0] } else if !hasNotes { item = .transcript }
+            if hasWorkshop { item = .workshopSummary; format = item.formats[0] }
+            else if hasWorkshopPlan && !hasNotes { item = .workshopPreRead; format = item.formats[0] }
+            else if !hasNotes { item = .transcript }
         }
     }
 
     /// 工作坊的項目只在有分析結果的工作坊才給（其他會議不出現）
     private var hasWorkshop: Bool { bundle?.workshop?.analysis.map { !$0.isEmpty } ?? false }
+    /// 會前資料：準備好了就可以寄給客戶，不用等開完會
+    private var hasWorkshopPlan: Bool { bundle?.workshop.map { !$0.plan.isEmpty } ?? false }
     private var availableItems: [ExportItem] {
-        ExportItem.allCases.filter { ($0 != .workshopSummary && $0 != .workshopWorkbook) || hasWorkshop }
+        ExportItem.allCases.filter {
+            switch $0 {
+            case .workshopSummary, .workshopWorkbook: hasWorkshop
+            case .workshopPreRead: hasWorkshopPlan
+            default: true
+            }
+        }
     }
 
     private var hasNotes: Bool { bundle?.notes != nil }
@@ -96,6 +106,7 @@ struct ExportSheet: View {
                 return String(localized: "這場會議還沒有會議紀錄（還在整理或整理失敗），匯出的會議紀錄只會有標題和基本資料。要留下內容，請改匯出逐字稿。")
             }
             return String(localized: "PDF 和 docx 的段落標題使用宋體；Markdown 適合貼到 Notion、GitHub。")
+        case .workshopPreRead: return String(localized: "開會前寄給客戶：時間地點、討論範圍、你先畫的草稿流程、想請教的問題、請客戶準備什麼。只用準備頁的內容，不需要錄音。")
         case .workshopSummary: return String(localized: "給客戶的工作坊摘要：流程前後對照圖、已確認和待確認的項目、負責人和期限、簽核表。不放錄音的時間點。")
         case .workshopWorkbook: return String(localized: "Excel 工作簿：需求、規則、問題、RAID 和證據，編號和 CBAF 工作簿一致，可以直接貼進專案的工作簿。")
         case .mindMap: return String(localized: "依會議紀錄畫成心智圖。PNG 適合貼到聊天軟體、簡報；SVG 可以再用其他軟體編輯。")

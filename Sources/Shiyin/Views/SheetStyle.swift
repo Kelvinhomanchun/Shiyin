@@ -174,14 +174,16 @@ struct SheetMenuField<Value: Hashable>: View {
 struct SheetDateField: View {
     let label: String
     @Binding var date: Date
+    /// 放在頁面裡跟小一號的輸入框並排時用（同高）
+    var compact = false
     @State private var showsCalendar = false
 
     var body: some View {
         HStack {
             // 日期欄位自己有一點內距、比一行字高：拉回來跟其他輸入框的字對齊、同高
-            PlainDatePicker(label: label, date: $date)
+            PlainDatePicker(label: label, date: $date, size: compact ? 13 : 15)
                 .padding(.leading, -3)
-                .padding(.vertical, -2)
+                .padding(.vertical, compact ? -3 : -2)
             Spacer(minLength: 8)
             Button { showsCalendar.toggle() } label: {
                 Image(systemName: "calendar").font(.system(size: 14)).foregroundStyle(.secondary)
@@ -196,13 +198,14 @@ struct SheetDateField: View {
                     .padding(12)
             }
         }
-        .sheetFieldBox()
+        .sheetFieldBox(compact: compact)
     }
 }
 
 private struct PlainDatePicker: NSViewRepresentable {
     let label: String
     @Binding var date: Date
+    var size: CGFloat = 15
 
     func makeNSView(context: Context) -> NSDatePicker {
         let picker = NSDatePicker()
@@ -211,7 +214,7 @@ private struct PlainDatePicker: NSViewRepresentable {
         picker.isBezeled = false
         picker.isBordered = false
         picker.drawsBackground = false
-        picker.font = .systemFont(ofSize: 15)
+        picker.font = .systemFont(ofSize: size)
         picker.setAccessibilityLabel(label)
         picker.target = context.coordinator
         picker.action = #selector(Coordinator.changed(_:))

@@ -110,7 +110,21 @@ def diagram_draw(prompt):
         pick["title"] = pick["title"] + " (current)"
     return {"diagram": pick}
 
+def workshop_big_draft(n):
+    nodes = [node("s1", "Start of month", "", "start")]
+    for k in range(2, n):
+        nodes.append(node("s%d" % k, "Do step number %d" % (k - 1), "", "step", "AMS team" if k % 2 else "Claims analyst"))
+    nodes.append(node("s%d" % n, "Report issued", "", "end", "Claims analyst"))
+    edges = [edge("s%d" % k, "s%d" % (k + 1)) for k in range(1, n)]
+    d = {"kind": "swimlane", "title": "A long process", "caption": "A process with many steps.", "direction": "down", "nodes": nodes, "edges": edges}
+    k = 0
+    for x in d["nodes"]:
+        if x["shape"] == "step": k += 1; x["ref"] = str(k)
+        else: x["ref"] = ""
+    return {"diagram": d}
+
 def workshop_draft():
+    if str(MODE.get("workshop", "")).startswith("bigdraft:"): return workshop_big_draft(int(MODE["workshop"].split(":")[1]))
     d = {"kind": "swimlane", "title": "Monthly claims report", "caption": "How the monthly claims report is produced.", "direction": "down",
          "nodes": [node("s1", "Start of month", "", "start"), node("s2", "Extract claim data", "", "step", "AMS team"),
                    node("s3", "Upload files to SharePoint", "", "step", "AMS team"), node("s4", "Rename downloaded files", "", "step", "Claims analyst"),
@@ -153,7 +167,10 @@ def workshop_analysis(prompt):
         {"ref": "2a", "label": "Chase late files", "actor": "Claims analyst", "systems": "", "timing": "", "branchFrom": "1", "frequency": "about 1 in 10", "handoffNeeds": "", "draftNodeId": "", "evidence": e("Shing", "04:00", "About one month in ten they are late")},
         {"ref": "3", "label": "Refresh Power BI", "actor": "Claims analyst", "systems": "Power BI", "timing": "1 hour", "branchFrom": "", "frequency": "", "handoffNeeds": "", "draftNodeId": "", "evidence": e("Shing", "06:00", "Then I refresh the report")}]
     if MODE.get("workshop") == "noevidence": walk[0]["evidence"] = []
-    pains = [{"text": "Renaming files by hand causes mistakes", "stepRef": "2", "workaround": "A side spreadsheet that lists the sheet names Power BI expects", "impact": "2 hours a month", "evidence": e("Shing", "03:30", "I keep a spreadsheet of the names")},
+    if MODE.get("workshop") == "reworded":
+        walk[0]["label"] = "Receive the claim files from AMS"; walk[1]["label"] = "Rename the downloaded files manually"
+    # the first pain quotes a real line of the PBI meeting (wrong time and speaker on purpose: the app corrects them from the transcript)
+    pains = [{"text": "Renaming files by hand causes " + ("many " if MODE.get("workshop") == "reworded" else "") + "mistakes", "stepRef": "2", "workaround": "A side spreadsheet that lists the sheet names Power BI expects", "impact": "2 hours a month", "evidence": e("Shing", "05:00", "smart claim嘅data去誒砌個Power BI嘅report")},
              {"text": "Nobody knows who owns late files", "stepRef": "1", "workaround": "", "impact": "", "evidence": []}]
     reqs = [{"text": "Check file names automatically on upload", "kind": "functional", "priority": "", "stepRef": "2", "fromPainIndex": 0, "evidence": e("Shing", "03:30", "I keep a spreadsheet of the names")},
             {"text": "Report refresh must finish within an hour", "kind": "nonFunctional", "priority": "must have", "stepRef": "3", "fromPainIndex": -1, "evidence": e("Ming", "08:00", "It must be done within the hour, that is a must")}]
@@ -164,6 +181,7 @@ def workshop_analysis(prompt):
             {"kind": "conflict", "text": "Shing says files arrive on the 10th; Ming says the 5th", "decidedBy": "", "owner": "", "due": "", "evidence": e("Ming", "02:10", "No, the fifth")},
             {"kind": "risk", "text": "Late files delay the board pack", "decidedBy": "", "owner": "Ming", "due": "", "evidence": e("Ming", "11:00", "The board pack slips if files are late")}]
     note = lambda t, d="": {"text": t, "detail": d, "evidence": e("Ming", "12:00", t)}
+    if MODE.get("workshop") == "dropwalk": walk = []; pains = []; reqs = []
     return {"steps": steps if MODE.get("workshop") != "nodraft" else [], "questions": questions, "walkthrough": walk, "pains": pains, "requirements": reqs,
             "rules": rules, "raid": raid, "parking": [note("Archive old reports")], "outOfScope": [note("Claims system replacement")],
             "glossary": [note("AMS", "The claims administration system")],

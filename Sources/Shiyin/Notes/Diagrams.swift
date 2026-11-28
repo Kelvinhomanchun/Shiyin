@@ -170,7 +170,7 @@ struct MeetingDiagrams: Codable, Hashable {
 
     /// 整理工具給的結果整理一下：去掉空的節點、找不到兩端的連線、重複的連線；節點、連線、重點、道的數量限在規則以內。
     /// 剩不到 2 個節點的圖不要（一個框不算圖）
-    func validated() -> MeetingDiagrams {
+    func validated(limits: Diagrams.Limits = .standard) -> MeetingDiagrams {
         var out: [Diagram] = []
         for var d in diagrams.prefix(Diagrams.maxDiagrams) {
             d.title = Diagrams.clean(d.title)
@@ -189,7 +189,7 @@ struct MeetingDiagrams: Codable, Hashable {
                 guard !n.id.isEmpty, !n.label.isEmpty, seen.insert(n.id).inserted else { return nil }
                 return n
             }
-            d.nodes = Array(d.nodes.prefix(Diagrams.maxNodes))
+            d.nodes = Array(d.nodes.prefix(limits.nodes))
             // 重點最多 2 個
             var focal = 0
             for i in d.nodes.indices where d.nodes[i].focal {
@@ -202,7 +202,7 @@ struct MeetingDiagrams: Codable, Hashable {
                 for n in d.nodes where !n.lane.isEmpty && !lanes.contains(n.lane) { lanes.append(n.lane) }
                 if lanes.isEmpty { d.kind = .flowchart }
                 else {
-                    let keep = Array(lanes.prefix(Diagrams.maxLanes))
+                    let keep = Array(lanes.prefix(limits.lanes))
                     for i in d.nodes.indices {
                         if d.nodes[i].lane.isEmpty { d.nodes[i].lane = keep[0] }
                         else if !keep.contains(d.nodes[i].lane) { d.nodes[i].lane = keep[keep.count - 1] }
@@ -219,7 +219,7 @@ struct MeetingDiagrams: Codable, Hashable {
                 guard ids.contains(e.from), ids.contains(e.to), e.from != e.to, pairs.insert(e.from + "\u{1}" + e.to).inserted else { return nil }
                 return e
             }
-            d.edges = Array(d.edges.prefix(Diagrams.maxEdges))
+            d.edges = Array(d.edges.prefix(limits.edges))
             // 步驟、時間軸只照順序畫，連線不用
             if d.kind == .steps || d.kind == .timeline { d.edges = [] }
             guard d.nodes.count >= 2, !d.title.isEmpty else { continue }
@@ -287,6 +287,13 @@ struct DiagramJob: Codable, Equatable {
 
 enum Diagrams {
     static let maxDiagrams = 2, maxNodes = 9, maxEdges = 12, maxFocal = 2, maxLanes = 5
+
+    /// 一張圖最多幾個框、幾條線、幾條道。會議紀錄的圖要一眼看完（9 個）；工作坊的草稿是給客戶一步一步驗證的流程，真實的流程常有 15～25 步
+    struct Limits {
+        var nodes: Int, edges: Int, lanes: Int
+        static let standard = Limits(nodes: maxNodes, edges: maxEdges, lanes: maxLanes)
+        static let workshop = Limits(nodes: 24, edges: 34, lanes: 6)
+    }
 
     static func clean(_ s: String) -> String {
         s.replacingOccurrences(of: "\r\n", with: " ").replacingOccurrences(of: "\n", with: " ")
@@ -472,8 +479,8 @@ enum Diagrams {
     static func newId() -> String { String(UUID().uuidString.prefix(8)).lowercased() }
 
     /// 一張圖整理一下（同 validated，只看這一張）；不成圖（少於 2 個節點、沒標題）時 nil
-    static func cleanDiagram(_ d: MeetingDiagrams.Diagram) -> MeetingDiagrams.Diagram? {
-        MeetingDiagrams(diagrams: [d]).validated().diagrams.first
+    static func cleanDiagram(_ d: MeetingDiagrams.Diagram, limits: Limits = .standard) -> MeetingDiagrams.Diagram? {
+        MeetingDiagrams(diagrams: [d]).validated(limits: limits).diagrams.first
     }
 
     static func cleanSuggestions(_ list: [MeetingDiagrams.Suggestion]) -> [MeetingDiagrams.Suggestion] {
