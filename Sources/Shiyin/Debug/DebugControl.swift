@@ -1711,6 +1711,18 @@ enum DebugControl {
                 let detail: [[Double]] = (model.detail?.micPauses ?? []).map { [$0.start, $0.end ?? -1] }
                 return ["live": live, "detail": detail, "hotkey": GlobalHotKey.shared.isMicRegistered]
             }(),
+            // 即時逐字稿翻譯（design §106.4）
+            "liveTranslation": { () -> [String: Any] in
+                let t = model.liveTranslator
+                let status: String = switch t.status {
+                case .unavailable: "unavailable"
+                case .needsDownload: "needsDownload"
+                case .ready: "ready"
+                case .failed(let reason): "failed: \(reason)"
+                }
+                return ["enabled": AppSettings.liveTranslation, "status": status, "translated": t.translations.count, "pending": t.pendingCount,
+                        "available": LiveTranslator.pair(for: model.recorder.language) != nil]
+            }(),
             // 提醒事項（design §52.2）：假的列表裡的每一項、目前這場會議的狀態
             "reminders": FakeReminders.shared.entries.map { entry -> [String: Any] in
                 ["title": entry.item.title, "notes": entry.item.notes, "url": entry.item.url.absoluteString, "completed": entry.completed,
