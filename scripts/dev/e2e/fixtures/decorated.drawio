@@ -1,0 +1,36 @@
+<mxfile><diagram id="P1" name="1.0 Order Handling"><mxGraphModel><root>
+<mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="title" value="1.0 Order Handling" style="text;html=1;" vertex="1" parent="1"><mxGeometry x="10" y="0" width="300" height="20" as="geometry"/></mxCell>
+<mxCell id="pool" value="1.0 Order Handling" style="swimlane;html=1;childLayout=stackLayout;" vertex="1" parent="1"><mxGeometry x="0" y="40" width="1200" height="400" as="geometry"/></mxCell>
+<mxCell id="lane1" value="Customer" style="swimlane;html=1;horizontal=0;startSize=100;" vertex="1" parent="pool"><mxGeometry x="20" y="0" width="1180" height="200" as="geometry"/></mxCell>
+<mxCell id="lane1_hdr" value="&lt;b&gt;Customer&lt;/b&gt;&lt;br&gt;Person placing the order" style="text;html=1;" vertex="1" parent="lane1"><mxGeometry x="0" y="0" width="100" height="200" as="geometry"/></mxCell>
+<mxCell id="lane2" value="Order System" style="swimlane;html=1;horizontal=0;startSize=100;" vertex="1" parent="pool"><mxGeometry x="20" y="200" width="1180" height="200" as="geometry"/></mxCell>
+<mxCell id="lane2_hdr" value="&lt;b&gt;Order System&lt;/b&gt;" style="text;html=1;" vertex="1" parent="lane2"><mxGeometry x="0" y="0" width="100" height="200" as="geometry"/></mxCell>
+<mxCell id="opt" value="Any time (optional, no fixed order)" style="rounded=1;dashed=1;dashPattern=3 2;fillColor=none;" vertex="1" parent="lane1"><mxGeometry x="900" y="10" width="250" height="180" as="geometry"/></mxCell>
+<mxCell id="s" value="Start" style="shape=mxgraph.flowchart.terminator;html=1;" vertex="1" parent="lane1"><mxGeometry x="120" y="80" width="60" height="30" as="geometry"/></mxCell>
+<object id="a1" label="Submit order" step_id="1.1" system="Web shop"><mxCell style="rounded=1;arcSize=8;html=1;" vertex="1" parent="lane1"><mxGeometry x="220" y="60" width="140" height="70" as="geometry"/></mxCell></object>
+<mxCell id="a1_no" value="1.1" style="text;html=1;fontSize=8;" vertex="1" parent="a1"><mxGeometry x="4" y="2" width="30" height="12" as="geometry"/></mxCell>
+<mxCell id="a1_b0" value="WEB" style="rounded=1;arcSize=50;html=1;" vertex="1" parent="a1"><mxGeometry x="100" y="2" width="36" height="12" as="geometry"/></mxCell>
+<mxCell id="a1_sys" value="Web shop" style="rounded=0;html=1;" vertex="1" parent="a1"><mxGeometry x="0" y="55" width="140" height="15" as="geometry"/></mxCell>
+<mxCell id="d1" value="" style="rhombus;html=1;" vertex="1" parent="lane2"><mxGeometry x="420" y="60" width="100" height="80" as="geometry"/></mxCell>
+<mxCell id="d1_no" value="1.2" style="text;html=1;fontSize=8;" vertex="1" parent="d1"><mxGeometry x="4" y="2" width="30" height="12" as="geometry"/></mxCell>
+<mxCell id="d1_lbl" value="Stock available?" style="text;html=1;" vertex="1" parent="d1"><mxGeometry x="10" y="30" width="80" height="20" as="geometry"/></mxCell>
+<mxCell id="a2" value="Reserve stock" style="rounded=1;arcSize=8;html=1;" vertex="1" parent="lane2"><mxGeometry x="600" y="60" width="140" height="70" as="geometry"/></mxCell>
+<mxCell id="a2_no" value="1.3" style="text;html=1;fontSize=8;" vertex="1" parent="a2"><mxGeometry x="4" y="2" width="30" height="12" as="geometry"/></mxCell>
+<mxCell id="a2_b0" value="DB" style="rounded=1;arcSize=50;html=1;" vertex="1" parent="a2"><mxGeometry x="100" y="2" width="36" height="12" as="geometry"/></mxCell>
+<mxCell id="a2_sys" value="Stock DB &lt;b&gt;status = Reserved&lt;/b&gt;" style="rounded=0;html=1;" vertex="1" parent="a2"><mxGeometry x="0" y="55" width="140" height="15" as="geometry"/></mxCell>
+<object id="lk" label="" link="data:page/id,P2"><mxCell style="ellipse;html=1;" vertex="1" parent="lane2"><mxGeometry x="820" y="80" width="30" height="30" as="geometry"/></mxCell></object>
+<mxCell id="lk_t" value="Ship order" style="text;html=1;verticalAlign=top;" vertex="1" parent="lane2"><mxGeometry x="795" y="112" width="80" height="20" as="geometry"/></mxCell>
+<mxCell id="e2" value="2.0" style="shape=mxgraph.flowchart.terminator;html=1;" vertex="1" parent="lane1"><mxGeometry x="600" y="150" width="60" height="30" as="geometry"/></mxCell>
+<mxCell id="x1" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="s" target="a1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="x2" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="a1" target="d1"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="x3" value="Yes" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="d1" target="a2"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="x4" value="No" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="d1" target="e2"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="x5" value="async" style="dashed=1;" edge="1" parent="1" source="a2" target="lk"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="leg" value="" style="group;" vertex="1" parent="1"><mxGeometry x="0" y="460" width="400" height="100" as="geometry"/></mxCell>
+<mxCell id="leg_t" value="LEGEND" style="text;html=1;" vertex="1" parent="leg"><mxGeometry x="0" y="0" width="60" height="12" as="geometry"/></mxCell>
+<mxCell id="leg_i0" value="" style="rounded=1;arcSize=8;" vertex="1" parent="leg"><mxGeometry x="0" y="20" width="20" height="12" as="geometry"/></mxCell>
+<mxCell id="leg_c0" value="API" style="rounded=1;arcSize=50;" vertex="1" parent="leg"><mxGeometry x="0" y="40" width="30" height="12" as="geometry"/></mxCell>
+<mxCell id="leg_i3" value="" style="rhombus;" vertex="1" parent="leg"><mxGeometry x="0" y="60" width="20" height="12" as="geometry"/></mxCell>
+<mxCell id="leg_i5" value="Start / end" style="shape=mxgraph.flowchart.terminator;" vertex="1" parent="leg"><mxGeometry x="40" y="60" width="40" height="12" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>

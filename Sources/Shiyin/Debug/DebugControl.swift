@@ -551,6 +551,7 @@ enum DebugControl {
                    "draftFile": last?.file ?? "", "draftExact": last?.exact ?? false, "draftSource": last?.source ?? "",
                    "draftKind": last?.diagram.kind.rawValue ?? "", "draftDirection": last?.diagram.direction ?? "",
                    "draftLabels": last?.diagram.nodes.map { "\($0.ref)|\($0.shape.rawValue)|\($0.lane)|\($0.label)" } ?? [],
+                   "draftDetails": last?.diagram.nodes.map(\.detail) ?? [],
                    "draftEdges": last.map(\.diagram).map { d in d.edges.map { e in
                        "\(d.nodes.first { $0.id == e.from }?.label ?? "?")>\(d.nodes.first { $0.id == e.to }?.label ?? "?")|\(e.label)|\(e.dashed)" } } ?? [],
                    "pagesChoice": model.draftPagesChoice?.pages.map(\.name) ?? [],

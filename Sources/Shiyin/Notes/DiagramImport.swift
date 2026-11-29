@@ -160,6 +160,8 @@ enum DiagramImport {
         var parent: String
         var source: String
         var target: String
+        /// <object>／<UserObject> 上的自訂屬性（step_id、system、link…）
+        var attrs: [String: String] = [:]
         var x = 0.0, y = 0.0, w = 0.0, h = 0.0
     }
 
@@ -204,6 +206,7 @@ enum DiagramImport {
             let (style, names) = parseStyle(attr("style"))
             var cell = Cell(id: id, value: plain(value), style: style, styleNames: names, vertex: attr("vertex") == "1", edge: attr("edge") == "1",
                             parent: attr("parent"), source: attr("source"), target: attr("target"))
+            for a in wrapper?.attributes ?? [] { if let k = a.name { cell.attrs[k] = plain(a.stringValue ?? "") } }
             if let g = el.elements(forName: "mxGeometry").first {
                 func num(_ k: String) -> Double { Double(g.attribute(forName: k)?.stringValue ?? "") ?? 0 }
                 cell.x = num("x"); cell.y = num("y"); cell.w = num("width"); cell.h = num("height")
@@ -240,18 +243,63 @@ enum DiagramImport {
         }
         var incoming: [String: Int] = [:], outgoing: [String: Int] = [:]
         for id in order { if let c = cells[id], c.edge { outgoing[c.source, default: 0] += 1; incoming[c.target, default: 0] += 1 } }
+        // 圖例、說明這種群組（group）：裡面的東西全部不是流程
+        let groupIds = Set(order.filter { cells[$0]?.styleNames.contains("group") ?? false })
+        func inGroup(_ id: String) -> Bool {
+            var current = cells[id]?.parent, guardCount = 0
+            while let p = current, guardCount < 50 {
+                if groupIds.contains(p) { return true }
+                current = cells[p]?.parent; guardCount += 1
+            }
+            return false
+        }
+        // 框裡面的小框、小字（步驟編號、管道標籤 API／DB、系統名稱）是那一步的一部分，不是另外的步驟
+        func isDecorationOf(_ c: Cell) -> String? {
+            guard let p = cells[c.parent], p.vertex, !laneIds.contains(p.id), !groupIds.contains(p.id), p.id != "0", p.id != "1" else { return nil }
+            return p.id
+        }
+        var childRef: [String: String] = [:], childDetail: [String: [String]] = [:]
+        for id in order {
+            guard let c = cells[id], c.vertex, !c.value.isEmpty, let owner = isDecorationOf(c) else { continue }
+            if Self.isStepNumber(c.value) { childRef[owner] = childRef[owner] ?? c.value; continue }
+            let pill = (Double(c.style["arcSize"] ?? "") ?? 0) >= 40   // 圓角膠囊：管道標籤（API、PUSH、DB）
+            if !pill { childDetail[owner, default: []].append(c.value) }
+        }
+        // 連到別頁、別的步驟的小圓圈：旁邊（下面）的字是它的名稱
+        func caption(near c: Cell) -> String {
+            let (ax, ay) = absolute(c.id)
+            let cx = ax + c.w / 2, bottom = ay + c.h
+            var best: (Double, String)?
+            for id in order {
+                guard let t = cells[id], t.vertex, t.styleNames.contains("text"), !t.value.isEmpty, t.parent == c.parent else { continue }
+                let (tx, ty) = absolute(id)
+                let dx = abs(tx + t.w / 2 - cx), dy = ty - bottom
+                guard dx <= max(c.w, t.w / 2) + 10, dy >= -c.h / 2, dy <= 40 else { continue }
+                if best == nil || dy + dx < best!.0 { best = (dy + dx, t.value) }
+            }
+            return best?.1 ?? ""
+        }
+        var captions = Set<String>()
 
+        // 道最上面的位置：比它高的字是頁面標題
+        let lanesTop = laneIds.map { absolute($0).1 }.min() ?? -.infinity
         var raw: [RawNode] = []
         var skipped = 0
         for id in order {
             guard let c = cells[id], c.vertex, !laneIds.contains(id), id != "0", id != "1" else { continue }
             if c.styleNames.contains("edgeLabel") || c.style["edgeLabel"] != nil { continue }
+            if inGroup(id) || isDecorationOf(c) != nil { continue }
             if c.styleNames.contains("text") || c.styleNames.contains("group") || c.style["shape"] == "note" || c.styleNames.contains("label") && c.value.isEmpty {
-                if !c.value.isEmpty || c.styleNames.contains("text") { skipped += 1 }
+                // 標題、道名這種字不算漏掉；道裡面的說明字、便條、群組才算
+                let header = c.styleNames.contains("text") && (laneOf(id) == nil && absolute(id).1 + c.h <= lanesTop + 1 || laneOf(id) != nil && cells[laneOf(id)!].map { lane in
+                    !lane.value.isEmpty && c.value.lowercased().hasPrefix(lane.value.lowercased()) } == true)
+                if !c.value.isEmpty && !header && !c.styleNames.contains("group") { skipped += 1 }
                 continue
             }
             let shapeName = (c.style["shape"] ?? "").lowercased()
             let connected = (incoming[id] ?? 0) + (outgoing[id] ?? 0) > 0
+            // 虛線框、沒有接連線：是圈起一區的說明（「可選、不分先後」），不是步驟
+            if c.style["dashed"] == "1" && !connected { if !c.value.isEmpty { skipped += 1 }; continue }
             var shape: MeetingDiagrams.Shape
             if c.styleNames.contains("rhombus") || shapeName.contains("gateway") || shapeName == "rhombus" {
                 shape = .decision
@@ -267,16 +315,34 @@ enum DiagramImport {
             } else {
                 shape = .step
             }
-            // 開始、結束的圓圈通常沒寫字：補上「開始」「結束」
             var label = c.value
+            var ref = c.attrs["step_id"].flatMap { Self.isStepNumber($0) ? $0 : nil } ?? childRef[id] ?? ""
+            var inner = childDetail[id] ?? []
+            // 名稱寫在框裡面另一個字框：那個字是名稱
+            if label.isEmpty, !inner.isEmpty { label = inner.removeFirst() }
+            let detail = (c.attrs["system"].map { [$0] } ?? inner).filter { !$0.isEmpty }.joined(separator: " · ")
+            // 連到別頁的圓圈、終點：寫的是頁碼（「4.0」），旁邊的字才是去哪裡
+            if shape == .start || shape == .end || c.attrs["link"] != nil {
+                let near = c.styleNames.contains("ellipse") || shapeName == "ellipse" ? caption(near: c) : ""
+                if !near.isEmpty, let t = order.first(where: { cells[$0]?.value == near && cells[$0]?.parent == c.parent }) { captions.insert(t) }
+                if Self.isStepNumber(label) {
+                    label = "→ " + label + (near.isEmpty ? "" : " " + near)
+                } else if label.isEmpty, !near.isEmpty {
+                    label = near
+                }
+                ref = ""
+            }
+            // 開始、結束的圓圈通常沒寫字：補上「開始」「結束」
             if label.isEmpty, shape == .start { label = language.text(zh: "開始", en: "Start", ja: "開始") }
             if label.isEmpty, shape == .end { label = language.text(zh: "結束", en: "End", ja: "終了") }
             // 沒有名稱、也沒有接連線的框是裝飾（底色、外框）
             if c.value.isEmpty && shape == .step && !connected { continue }
             if c.value.isEmpty && shape == .step { skipped += 1; continue }
             let (ax, ay) = absolute(id)
-            raw.append(RawNode(key: id, label: label, shape: shape, lane: laneOf(id).flatMap { cells[$0]?.value } ?? "", x: ax + c.w / 2, y: ay + c.h / 2))
+            raw.append(RawNode(key: id, label: label, shape: shape, lane: laneOf(id).flatMap { cells[$0]?.value } ?? "", x: ax + c.w / 2, y: ay + c.h / 2,
+                               ref: ref, detail: detail))
         }
+        skipped = max(0, skipped - captions.count)   // 當成圓圈名稱的字不算漏掉
         let keys = Set(raw.map(\.key))
         var rawEdges: [RawEdge] = []
         for id in order {
@@ -401,7 +467,13 @@ enum DiagramImport {
 
     // MARK: 共用：照流程排順序、補編號、組成 KelNote 的圖
 
-    private struct RawNode { var key: String; var label: String; var shape: MeetingDiagrams.Shape; var lane: String; var x: Double; var y: Double }
+    private struct RawNode { var key: String; var label: String; var shape: MeetingDiagrams.Shape; var lane: String; var x: Double; var y: Double
+        var ref = ""; var detail = "" }
+
+    /// 「3.1」「3.19」「2a」「4.0」這種步驟編號
+    static func isStepNumber(_ s: String) -> Bool {
+        s.range(of: #"^\d+(\.\d+)*[a-z]?$"#, options: .regularExpression) != nil
+    }
     private struct RawEdge { var from: String; var to: String; var label: String; var dashed: Bool }
 
     private static func build(_ raw: [RawNode], _ rawEdges: [RawEdge], title: String, pageName: String, skipped: Int,
@@ -431,7 +503,7 @@ enum DiagramImport {
         for n in sortedByPosition where !seen.contains(n.key) { ordered.append(n.key) }
         // 編號：原本有寫（「2. 改檔名」「2a 下載」）就用原本的；一個都沒有才依順序補 1、2、3
         let numberedAlready = raw.contains { n in
-            (n.shape == .step || n.shape == .decision) && Diagrams.splitRef("", n.label).0.isEmpty == false
+            (n.shape == .step || n.shape == .decision) && (!n.ref.isEmpty || Diagrams.splitRef("", n.label).0.isEmpty == false)
         }
         var ids: [String: String] = [:]
         var nodes: [MeetingDiagrams.Node] = []
@@ -440,9 +512,9 @@ enum DiagramImport {
             guard let n = byKey[key] else { continue }
             let id = "n\(k + 1)"
             ids[key] = id
-            var ref = ""
+            var ref = n.ref
             if !numberedAlready, n.shape == .step || n.shape == .decision { counter += 1; ref = "\(counter)" }
-            nodes.append(MeetingDiagrams.Node(id: id, label: n.label, detail: "", shape: n.shape, lane: n.lane, focal: false, time: "", ref: ref))
+            nodes.append(MeetingDiagrams.Node(id: id, label: n.label, detail: n.detail, shape: n.shape, lane: n.lane, focal: false, time: "", ref: ref))
         }
         var edges: [MeetingDiagrams.Edge] = []
         for e in rawEdges {

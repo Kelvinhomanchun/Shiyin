@@ -898,7 +898,29 @@ def r_31():
             f"      lanes {results['lanes.drawio']['draftLabels']} {results['lanes.drawio']['draftEdges']}\n      bpmn {bl}\n      plain {[x['kind'] for x in calls]} {c['drafts']} err {c['error']} {v['error']}")
 
 
-CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31]
+def r_32():
+    """Workshop: a draw.io drawn with decorated boxes reads as drawn: the number, channel badge and system inside a box stay part of that step (number = step ID, system = detail), the legend group and a dashed "optional" box are not steps, a link circle takes the name written under it, a page-number end says where it goes."""
+    if os.path.exists("/tmp/kn-workshop-id.txt"): os.remove("/tmp/kn-workshop-id.txt")
+    e.ctl("workshopplan", "Decorated draft workshop", wait=2)
+    wid = int(open("/tmp/kn-workshop-id.txt").read())
+    e.ctl("select", wid, wait=1)
+    e.ctl("workshopupload", wid, f"{FIX}/decorated.drawio", wait=2)
+    a = ws(wid)
+    labels = [l.split("|") for l in a["draftLabels"]]
+    got = sorted("|".join(x) for x in labels)
+    want = sorted(["|start|Customer|Start", "1.1|step|Customer|Submit order", "1.2|decision|Order System|Stock available?",
+                   "1.3|step|Order System|Reserve stock", "|end|Order System|Ship order", "|end|Customer|→ 2.0"])
+    details = dict(zip([x[3] for x in labels], a["draftDetails"]))
+    edges_ok = ("Stock available?>Reserve stock|Yes|false" in a["draftEdges"] and "Stock available?>→ 2.0|No|false" in a["draftEdges"]
+                and "Reserve stock>Ship order|async|true" in a["draftEdges"])
+    ok = (got == want and details.get("Submit order") == "Web shop" and details.get("Reserve stock") == "Stock DB status = Reserved"
+          and edges_ok and a["draftExact"] and a["draftDropped"] == 1 and a["draftKind"] == "swimlane"
+          and not any(w in " ".join(a["draftLabels"]) for w in ("WEB", "DB|", "LEGEND", "API", "optional")))
+    e.check("R-32", "Workshop: a draw.io with decorated boxes (number, badge, system inside; legend; optional box; link circle; page-number end) reads as drawn",
+            ok, f"labels {a['draftLabels']} details {a['draftDetails']} edges {a['draftEdges']} dropped {a['draftDropped']}")
+
+
+CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32]
 
 
 def main():
