@@ -329,6 +329,8 @@ final class AppModel {
         selectedMeetings.count > 1 ? filteredMeetings.map(\.id).filter { selectedMeetings.contains($0) } : []
     }
     var detail: MeetingDetail?
+    /// 字幕視窗現在開著（R132.7、design §106.5）
+    var subtitlesVisible = false
     /// 待確認的回答（design §31.2）：待確認分頁和紀錄旁的就地回答共用；換會議就換一份（`syncReviewDraft`）
     var reviewDraft: ReviewDraft?
     var tab: DetailTab = .summary
@@ -532,11 +534,14 @@ final class AppModel {
             self.perform { try self.db.setChannels(id, channels) }
         }
         recorder.onLiveFinal = { [weak self] id, start, end, text in
-            try? self?.db.appendLiveSegment(id, start: start, end: end, text: text)
+            guard let self else { return }
+            try? self.db.appendLiveSegment(id, start: start, end: end, text: text)
+            self.liveTranslator.enqueue(self.recorder.liveLines)
         }
         recorder.onLanguageChange = { [weak self] id, language in
             guard let self else { return }
             self.perform { try self.db.setLanguage(id, language) }
+            Task { await self.liveTranslator.start(language: language, enabled: AppSettings.liveTranslation) }
         }
         notifier.onOpen = { [weak self] id in self?.reveal(id) }
     }
@@ -597,12 +602,16 @@ final class AppModel {
         GlobalHotKey.shared.onBookmark = { [weak self] in self?.bookmarkFromHotKey() }
         GlobalHotKey.shared.onScreenshot = { [weak self] in self?.captureScreen() }
         GlobalHotKey.shared.onMic = { [weak self] in self?.micFromHotKey() }
-        recorder.onStarted = {
+        GlobalHotKey.shared.onSubtitle = { [weak self] in self?.toggleSubtitles() }
+        recorder.onStarted = { [weak self] in
             GlobalHotKey.shared.setBookmarkEnabled(AppSettings.bookmarkHotKey)
             GlobalHotKey.shared.setScreenshotEnabled(AppSettings.screenshotHotKey)
             GlobalHotKey.shared.setMicEnabled(AppSettings.micHotKey)
+            GlobalHotKey.shared.setSubtitleEnabled(AppSettings.subtitleHotKey)
             WindowSharing.recording = true
+            self?.recordingStartedTranslation()
         }
+        recorder.onVolatileText = { [weak self] text in self?.liveTranslator.noteVolatile(text) }
         recorder.onLevelHint = { [weak self] hint in self?.levelHintAppeared(hint) }
         recorder.microphoneUser = { [weak self] in self?.meetingDetector.microphoneUser() }
         recorder.onMicHint = { [weak self] hint in self?.micHintAppeared(hint) }
@@ -1175,12 +1184,15 @@ final class AppModel {
     private func recordingFinished(_ result: Recorder.Result) {
         MeetingPromptPanel.shared.close()   // 還開著的「要停止錄音嗎？」不用了
         closeStopTimerPrompt()   // 定時停止的倒數（按了停止、倒數完）
-        GlobalHotKey.shared.setBookmarkEnabled(false)   // 不錄音時不佔用 ⌃⌥⌘B、⌃⌥⌘S
+        GlobalHotKey.shared.setBookmarkEnabled(false)   // 不錄音時不佔用 ⌃⌥⌘B、⌃⌥⌘S、⌃⌥⌘T
         GlobalHotKey.shared.setScreenshotEnabled(false)
         GlobalHotKey.shared.setMicEnabled(false)
         WindowSharing.recording = false
         // 麥克風暫停的時段（R116.7）：逐字稿標示用
         if !result.micPauses.isEmpty { try? db.setMicPauses(result.meetingId, result.micPauses) }
+        GlobalHotKey.shared.setSubtitleEnabled(false)
+        liveTranslator.stop()
+        syncSubtitles()
         do {
             if let error = result.error {
                 errorMessage = error

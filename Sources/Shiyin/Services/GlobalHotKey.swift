@@ -2,7 +2,7 @@ import Carbon.HIToolbox
 import Foundation
 
 /// 全域快捷鍵（R11.3、R19.5、design §12、§21.10）：在其他 app 裡也能用。
-/// ⌃⌥⌘R 開始或停止錄音；⌃⌥⌘B 錄音中標記重點、⌃⌥⌘S 錄音中截圖（design §83.2）、⌃⌥⌘M 暫停麥克風（design §90.1）：只在錄音中註冊，不錄音時不佔用這兩組按鍵。
+/// ⌃⌥⌘R 開始或停止錄音；⌃⌥⌘B 錄音中標記重點、⌃⌥⌘S 錄音中截圖（design §83.2）、⌃⌥⌘M 暫停麥克風（design §90.1）、⌃⌥⌘T 字幕視窗（design §106.5）：只在錄音中註冊，不錄音時不佔用。
 /// 用 Carbon 的 RegisterEventHotKey，不需要輔助使用權限。
 @MainActor
 final class GlobalHotKey {
@@ -11,22 +11,26 @@ final class GlobalHotKey {
     static let bookmarkDisplay = "⌃⌥⌘B"
     static let screenshotDisplay = "⌃⌥⌘S"
     static let micDisplay = "⌃⌥⌘M"
+    static let subtitleDisplay = "⌃⌥⌘T"
 
     private static let recordID: UInt32 = 1
     private static let bookmarkID: UInt32 = 2
     private static let screenshotID: UInt32 = 3
     private static let micID: UInt32 = 5
+    private static let subtitleID: UInt32 = 4
 
     var onPress: (() -> Void)?
     var onBookmark: (() -> Void)?
     var onScreenshot: (() -> Void)?
     var onMic: (() -> Void)?
+    var onSubtitle: (() -> Void)?
     /// 最近一次註冊錄音快捷鍵的結果；被其他 app 佔用時不是 noErr
     private(set) var status: OSStatus = noErr
     var isRegistered: Bool { hotKeys[Self.recordID] != nil }
     var isBookmarkRegistered: Bool { hotKeys[Self.bookmarkID] != nil }
     var isScreenshotRegistered: Bool { hotKeys[Self.screenshotID] != nil }
     var isMicRegistered: Bool { hotKeys[Self.micID] != nil }
+    var isSubtitleRegistered: Bool { hotKeys[Self.subtitleID] != nil }
     /// 最近一次註冊截圖快捷鍵的結果（被其他 app 佔用時設定頁說明）
     private(set) var screenshotStatus: OSStatus = noErr
 
@@ -52,6 +56,8 @@ final class GlobalHotKey {
     }
     func setMicEnabled(_ enabled: Bool) {
         if enabled { _ = register(Self.micID, key: kVK_ANSI_M) } else { unregister(Self.micID) }
+    func setSubtitleEnabled(_ enabled: Bool) {
+        if enabled { _ = register(Self.subtitleID, key: kVK_ANSI_T) } else { unregister(Self.subtitleID) }
     }
 
     /// 按下快捷鍵；DEBUG 指令也用這個模擬
@@ -59,6 +65,7 @@ final class GlobalHotKey {
     func fireBookmark() { onBookmark?() }
     func fireScreenshot() { onScreenshot?() }
     func fireMic() { onMic?() }
+    func fireSubtitle() { onSubtitle?() }
 
     private func register(_ id: UInt32, key: Int) -> OSStatus {
         guard hotKeys[id] == nil else { return noErr }
@@ -74,6 +81,7 @@ final class GlobalHotKey {
                     case GlobalHotKey.bookmarkID: GlobalHotKey.shared.fireBookmark()
                     case GlobalHotKey.screenshotID: GlobalHotKey.shared.fireScreenshot()
                     case GlobalHotKey.micID: GlobalHotKey.shared.fireMic()
+                    case GlobalHotKey.subtitleID: GlobalHotKey.shared.fireSubtitle()
                     default: GlobalHotKey.shared.fire()
                     }
                 }
