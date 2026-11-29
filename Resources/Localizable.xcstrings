@@ -41367,6 +41367,108 @@
           }
         }
       }
+    },
+    "正在翻譯 %lld%%": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在翻译 %lld%%"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating %lld%%"
+          }
+        }
+      }
+    },
+    "正在翻譯… %lld%%": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在翻译… %lld%%"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating… %lld%%"
+          }
+        }
+      }
+    },
+    "每段後面接%@的翻譯（在這台 Mac 上翻）；字幕檔是雙語字幕": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每段后面接%@的翻译（在这台 Mac 上翻）；字幕文件是双语字幕"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds the %@ translation after each line (translated on this Mac). Subtitle files become bilingual."
+          }
+        }
+      }
+    },
+    "要先下載翻譯用的語言：在逐字稿上方的「翻譯」打開一次，照系統的提示下載": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要先下载翻译用的语言：在逐字稿上方的“翻译”打开一次，照系统的提示下载"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The translation language isn't downloaded yet. Turn on Translate above the transcript once and follow the system prompt to download it."
+          }
+        }
+      }
+    },
+    "這場會議的語言沒辦法翻譯": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这场会议的语言没办法翻译"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting's language can't be translated"
+          }
+        }
+      }
+    },
+    "附上翻譯": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附上翻译"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include translation"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
