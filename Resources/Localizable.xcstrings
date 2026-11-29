@@ -2638,6 +2638,23 @@
         }
       }
     },
+    "KelNote 的語言": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KelNote 的语言"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KelNote language"
+          }
+        }
+      }
+    },
     "NVIDIA 的模型，最多分 8 人。英文會議的測試（AMI）中，沒被插話的句子標對 77% → 90%；中文會議會分出比較多人，還在觀察。超過 8 人的會議、模型還沒下載好時用標準的。": {
       "extractionState": "manual",
       "localizations": {
@@ -33221,6 +33238,23 @@
         }
       }
     },
+    "跟著系統": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟着系统"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as macOS"
+          }
+        }
+      }
+    },
     "跟著預設（%@）": {
       "extractionState": "manual",
       "localizations": {
@@ -35644,6 +35678,23 @@
         }
       }
     },
+    "選單、按鈕、設定的語言。會議紀錄的語言在每場會議裡設定。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单、按钮、设置的语言。会议记录的语言在每场会议里设置。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language of menus, buttons and settings. The meeting notes language is set in each meeting."
+          }
+        }
+      }
+    },
     "選填，沒填就由整理時命名": {
       "extractionState": "manual",
       "localizations": {
@@ -37275,6 +37326,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新识别说话者失败：%@"
+          }
+        }
+      }
+    },
+    "重新開啟": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新打开"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaunch"
+          }
+        }
+      }
+    },
+    "重新開啟 KelNote 後換成新的語言。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新打开 KelNote 后换成新的语言。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new language is used after KelNote relaunches."
           }
         }
       }

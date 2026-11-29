@@ -83,7 +83,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .speakers: [String(localized: "記住說話者的聲音，之後的會議自動帶入名字"), String(localized: "我的聲音"), String(localized: "認識的人")]
         case .glossary: [String(localized: "新增詞彙")]
         case .general:
-            [String(localized: "會議內容的文字大小"), String(localized: "分享畫面時藏起拾音的視窗"), String(localized: "重新顯示首次使用引導"),
+            [String(localized: "KelNote 的語言"), "Language", "English", "中文", String(localized: "會議內容的文字大小"), String(localized: "分享畫面時藏起拾音的視窗"),  // l10n-skip String(localized: "重新顯示首次使用引導"),
              String(localized: "重建搜尋索引"), String(localized: "匿名使用統計")]
         case .ai: [String(localized: "讓 AI 工具讀取會議"), "MCP", "Claude Code", "Claude Desktop", "Codex"]
         case .enterprise: [String(localized: "網址"), String(localized: "登入")]
@@ -1656,6 +1656,7 @@ struct AdvancedSettings: View {
         Form {
             switch part {
             case .general:
+                AppLanguageSection()
                 // 會議內容的文字大小（design §38.5、R59）
                 Section("顯示") {
                     Picker("會議內容的文字大小", selection: $textSize) {
@@ -1768,5 +1769,79 @@ private struct UsageStatsSheet: View {
         }
         .padding(20)
         .frame(width: 460)
+    }
+}
+
+
+/// KelNote 介面的語言：macOS 照系統的語言順序選，系統第一個是英文時就算第二個是中文也是英文介面。
+/// 這裡只改 KelNote 自己的 AppleLanguages（同系統設定 → 語言與地區 → 應用程式），重新開啟後生效
+struct AppLanguageSection: View {
+    /// 跟著系統（""）、英文、繁體中文（香港）、簡體中文
+    static let choices: [(code: String, name: String)] = [
+        ("", ""), ("en", "English"), ("zh-Hant-HK", "繁體中文（香港）"), ("zh-Hans", "简体中文"),  // l10n-skip
+    ]
+    static let key = "AppleLanguages"
+    /// 這個 app 自己存的語言（不看系統的）
+    static var stored: String {
+        (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?[key] as? [String])?.first ?? ""
+    }
+    /// 開著的介面語言（開啟時決定，改了要重新開啟）
+    static let running: String = stored
+
+    @State private var selection = AppLanguageSection.stored
+
+    var body: some View {
+        Section("語言") {
+            Picker("KelNote 的語言", selection: $selection) {
+                ForEach(Self.choices, id: \.code) { choice in
+                    Text(choice.code.isEmpty ? String(localized: "跟著系統") : choice.name).tag(choice.code)
+                }
+            }
+            #if DEBUG
+            .onChange(of: AppModel.shared.debugSettingsAction) { _, action in
+                if action?.first == "applanguage" { selection = action!.count > 1 ? action![1] : ""; AppModel.shared.debugSettingsAction = nil }
+                if action?.first == "relaunch" { AppModel.shared.debugSettingsAction = nil; Self.relaunch() }
+            }
+            #endif
+            .onChange(of: selection) { _, value in
+                // 新會議的預設會議語言沒選過時是跟著介面語言：先記下現在的，換介面語言不會連帶改掉
+                let d = UserDefaults.standard
+                if d.string(forKey: AppSettings.defaultMeetingLanguageKey) == nil {
+                    d.set(AppSettings.defaultMeetingLanguage.rawValue, forKey: AppSettings.defaultMeetingLanguageKey)
+                }
+                if value.isEmpty { UserDefaults.standard.removeObject(forKey: Self.key) }
+                else { UserDefaults.standard.set([value], forKey: Self.key) }
+            }
+            if selection != Self.running {
+                HStack {
+                    Text("重新開啟 KelNote 後換成新的語言。").foregroundStyle(.secondary)
+                    Spacer()
+                    Button("重新開啟") { Self.relaunch() }.buttonStyle(.borderedProminent)
+                }
+            } else {
+                Text("選單、按鈕、設定的語言。會議紀錄的語言在每場會議裡設定。")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// 結束後再打開自己（結束前照常會問錄音中、有工作在跑）
+    static func relaunch() {
+        // 等這個 app 結束才打開新的；放在背景（&）跟 app 脫鉤，app 結束時不會被一起關掉。
+        // 結束被取消（錄音中按了取消）時 app 還在：等不到就不打開
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = ["-c", "(trap '' HUP; for i in $(seq 1 600); do kill -0 \(pid) 2>/dev/null || { /usr/bin/open -n \"$0\"; exit; }; sleep 0.2; done) >/dev/null 2>&1 &",
+                          Bundle.main.bundleURL.path]
+        #if DEBUG
+        // 測試：不真的打開（DEBUG 版用 open 會開到使用者真的資料），改成寫一個檔證明 app 結束後才跑
+        if let marker = ProcessInfo.processInfo.environment["SHIYIN_RELAUNCH_MARKER"] {
+            task.arguments = ["-c", "(trap '' HUP; for i in $(seq 1 600); do kill -0 \(pid) 2>/dev/null || { date +%s > \"$0\"; exit; }; sleep 0.2; done) >/dev/null 2>&1 &", marker]
+        }
+        #endif
+        try? task.run()
+        task.waitUntilExit()
+        NSApp.terminate(nil)
     }
 }
