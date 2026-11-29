@@ -41520,6 +41520,329 @@
           }
         }
       }
+    },
+    "刪掉的詞不能復原，之後的轉錄、整理不會再用到它們。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删掉的词不能撤销，之后的转录、整理不会再用到它们。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted terms can't be restored, and future transcriptions and notes won't use them."
+          }
+        }
+      }
+    },
+    "刪除 %lld 個…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除 %lld 个…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %lld…"
+          }
+        }
+      }
+    },
+    "刪除 %lld 個詞彙？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除 %lld 个词汇？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %lld terms?"
+          }
+        }
+      }
+    },
+    "匯入、匯出、群組": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入、导出、群组"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import, export and groups"
+          }
+        }
+      }
+    },
+    "匯出「%@」…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出“%@”…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export “%@”…"
+          }
+        }
+      }
+    },
+    "已經有「%@」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经有“%@”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is already in the glossary"
+          }
+        }
+      }
+    },
+    "已經有「%@」，按 Return 選到它": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经有“%@”，按 Return 选到它"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is already in the glossary. Press Return to select it"
+          }
+        }
+      }
+    },
+    "已選 %lld 個": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选 %lld 个"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld selected"
+          }
+        }
+      }
+    },
+    "建議加入": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议加入"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestions"
+          }
+        }
+      }
+    },
+    "從參加者、說話者名字、校正過的字、會議標題找到的": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从参加者、说话者名字、校正过的字、会议标题找到的"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found in participants, speaker names, corrected words and meeting titles"
+          }
+        }
+      }
+    },
+    "找詞或新增": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找词或添加"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find or add a term"
+          }
+        }
+      }
+    },
+    "找詞，或打新的詞按 Return 加入": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找词，或打新的词按 Return 加入"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find a term, or type a new one and press Return to add it"
+          }
+        }
+      }
+    },
+    "按 Return 加入 %lld 個詞": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 Return 加入 %lld 个词"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Return to add %lld terms"
+          }
+        }
+      }
+    },
+    "按 Return 加入「%@」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 Return 加入“%@”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Return to add “%@”"
+          }
+        }
+      }
+    },
+    "清除": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        }
+      }
+    },
+    "系統名、產品名、人名的正確寫法。轉錄時當成提示，整理時也會參考。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统名、产品名、人名的正确写法。转录时当成提示，整理时也会参考。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The correct spelling of system, product and people's names. Used as hints for transcription and when writing notes."
+          }
+        }
+      }
+    },
+    "這 %lld 個都已經有了，按 Return 選到它們": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这 %lld 个都已经有了，按 Return 选到它们"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All %lld are already in the glossary. Press Return to select them"
+          }
+        }
+      }
+    },
+    "還沒有詞彙。在上面的框打字按 Return 加入；用詞修正時勾選「加進詞彙表」也會加到這裡。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有词汇。在上面的框打字按 Return 加入；用词修正时勾选“加进词汇表”也会加到这里。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No terms yet. Type in the box above and press Return to add one. Terms you check “Add to glossary” for when fixing wording also show up here."
+          }
+        }
+      }
+    },
+    "（已經有 %lld 個，會跳過）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（已经有 %lld 个，会跳过）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (%lld already there, will be skipped)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

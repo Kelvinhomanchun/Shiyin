@@ -359,6 +359,9 @@ final class AppModel {
     var highlightScreen: Int64?
     /// 要刪除的畫面（確認彈窗）、要改時間的畫面（彈窗）
     var confirmDeleteScreen: Int64?
+    /// 詞彙頁（R138、design §110）：刪除好幾個詞、刪除群組的確認
+    var confirmDeleteTerms: [Int64]?
+    var confirmDeleteGlossaryGroup: Int64?
     var movingScreen: Int64?
     /// 放大（Quick Look）：目前這張、可以 ← → 的全部
     var screenPreview: URL?
@@ -405,6 +408,9 @@ final class AppModel {
     var glossaryMemberships: [Int64: [Int64]] = [:]
     /// 設定的詞彙表看哪一組（不記住；DEBUG 的 glossaryfilter 也改這裡）
     var glossaryFilter: GlossaryFilter = .all
+    /// 詞彙頁「找或新增」框裡的字、選到的詞（R138.2、R138.4；換頁回來照舊）
+    var glossaryQuery = ""
+    var glossarySelection: Set<Int64> = []
     var glossarySuggestions: [GlossarySuggestion] = []
     /// 公司詞彙表（R53）：設定頁顯示、建議的新詞要排除
     var companyGlossary: [String] = CompanyGlossary.terms
