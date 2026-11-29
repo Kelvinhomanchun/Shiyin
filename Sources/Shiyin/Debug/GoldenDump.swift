@@ -1216,7 +1216,9 @@ enum GoldenDump {
             case "requeueRunning":
                 try db.requeueRunning()
             case "setFolder":   // 移到資料夾（名稱，沒有就建一個）
-                try db.setFolder([id(op)], folderId: try db.createFolder(op["folder"] as? String ?? ""))
+                let name = op["folder"] as? String ?? ""
+                try db.createFolder(name)
+                try db.setFolder([id(op)], folder: name)
             case "appendLiveSegment":   // 即時逐字稿的一句（接在最後，0～1 秒）
                 try db.appendLiveSegment(id(op), start: 0, end: 1, text: op["text"] as? String ?? "")
             case "transcriptionGlossary":   // 轉錄這場時詞彙的順序（design §98.5）

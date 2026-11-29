@@ -502,10 +502,43 @@ final class AppDatabase: @unchecked Sendable {
         migrator.registerMigration("fork-job-priority") { db in
             try db.execute(sql: Self.jobPrioritySQL)
         }
+        // 麥克風暫停的時段（upstream v24，design §90.2、R116.7）：逐字稿標示用
+        migrator.registerMigration("fork-mic-pauses") { db in
+            try db.execute(sql: Self.micPausesSQL)
+        }
         return migrator
     }
 
     /// 先轉錄這場的排隊順序（upstream migration v19，KelNote 用 fork 名稱）
+
+    nonisolated static let micPausesSQL = """
+        CREATE TABLE mic_pauses (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            meeting_id INTEGER NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+            start      REAL NOT NULL,
+            end        REAL NOT NULL
+        );
+        CREATE INDEX mic_pauses_meeting ON mic_pauses(meeting_id);
+        """
+
+    /// 這場麥克風暫停的時段（R116.7）：整場換掉
+    func setMicPauses(_ meetingId: Int64, _ pauses: [Recorder.MicPause]) throws {
+        try pool.write { db in
+            try db.execute(sql: "DELETE FROM mic_pauses WHERE meeting_id = ?", arguments: [meetingId])
+            for pause in pauses {
+                try db.execute(sql: "INSERT INTO mic_pauses (meeting_id, start, end) VALUES (?, ?, ?)",
+                               arguments: [meetingId, pause.start, pause.end ?? pause.start])
+            }
+        }
+    }
+
+    func micPauses(_ meetingId: Int64) throws -> [Recorder.MicPause] {
+        try pool.read { db in
+            try Row.fetchAll(db, sql: "SELECT start, end FROM mic_pauses WHERE meeting_id = ? ORDER BY start", arguments: [meetingId])
+                .map { Recorder.MicPause(start: $0["start"], end: $0["end"]) }
+        }
+    }
+
     nonisolated static let jobPrioritySQL = "ALTER TABLE jobs ADD COLUMN priority INTEGER NOT NULL DEFAULT 0"
 
     /// 側欄展開、排序的鍵（UserDefaults）：series:<id> 換成 folder:<名稱>（migration v14）；換完跟原本的資料夾重複時留前面的
@@ -710,6 +743,8 @@ final class AppDatabase: @unchecked Sendable {
     /// 同上，在呼叫的人的交易裡（編輯會議套用時一起分，design §81.1）
     static func splitMeeting(_ db: Database, _ id: Int64, at cut: Double, title: String, audioExtension: String?) throws -> Meeting? {
         guard var original = try Meeting.fetchOne(db, key: id) else { return nil }
+        // 麥克風暫停的標示（design §90.2）：分成兩場後時間對不上，拿掉
+        try db.execute(sql: "DELETE FROM mic_pauses WHERE meeting_id = ?", arguments: [id])
         var meeting = original
         meeting.id = nil
         meeting.title = title
@@ -1655,9 +1690,10 @@ final class AppDatabase: @unchecked Sendable {
             var context = GlossaryContext(meeting: try Self.glossaryText(db, meeting))
             let before = "deleted_at IS NULL AND id != ? AND (meeting_date < ? OR (meeting_date = ? AND id < ?))"
             let arguments: [any DatabaseValueConvertible] = [meetingId, meeting.meetingDate, meeting.meetingDate, meetingId]
-            if let folderId = meeting.folderId {
-                context.folder = try Meeting.fetchAll(db, sql: "SELECT * FROM meetings WHERE \(before) AND folder_id = ? ORDER BY meeting_date DESC, id DESC LIMIT 5",
-                                                      arguments: StatementArguments(arguments + [folderId])).map { try Self.glossaryText(db, $0) }
+            // KelNote 的資料夾用名字（"Account/Project"）：同一個資料夾的名字一樣
+            if !meeting.folder.isEmpty {
+                context.folder = try Meeting.fetchAll(db, sql: "SELECT * FROM meetings WHERE \(before) AND folder = ? ORDER BY meeting_date DESC, id DESC LIMIT 5",
+                                                      arguments: StatementArguments(arguments + [meeting.folder])).map { try Self.glossaryText(db, $0) }
             }
             context.recent = try Meeting.fetchAll(db, sql: "SELECT * FROM meetings WHERE \(before) ORDER BY meeting_date DESC, id DESC LIMIT 10",
                                                   arguments: StatementArguments(arguments)).map { try Self.glossaryText(db, $0) }

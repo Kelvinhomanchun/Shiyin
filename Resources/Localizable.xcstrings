@@ -40913,6 +40913,57 @@
           }
         }
       }
+    },
+    "到 %@ 麥克風暫停中，只錄電腦聲音": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到 %@ 麦克风暂停中，只录电脑声音"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microphone paused until %@ (computer audio only)"
+          }
+        }
+      }
+    },
+    "錄音中按 %@ 暫停或繼續錄麥克風（在其他 app 裡也能用）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录音中按 %@ 暂停或继续录麦克风（在其他 app 里也能用）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press %@ while recording to pause or resume the microphone (works in other apps too)"
+          }
+        }
+      }
+    },
+    "麥克風暫停中，只錄電腦聲音": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风暂停中，只录电脑声音"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microphone paused (computer audio only)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

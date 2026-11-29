@@ -217,7 +217,7 @@ final class MicrophoneSource: MicrophoneInput {
         halProc = proc
         // 格式變了（通話結束、AirPods 換回高音質）：重新開始，Recorder 會再走一次 AVAudioEngine
         let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            self?.onInterruption?()
+            self?.onInterruption?(true)
         }
         if AudioObjectAddPropertyListenerBlock(id, &Self.halFormatAddress, halQueue, listener) == noErr { halListener = listener }
         let device = AudioDevices.device(id: id)
