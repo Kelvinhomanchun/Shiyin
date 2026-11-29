@@ -72,6 +72,7 @@ background job in the TC-2 group is checked for that.
 | R-28 | Workshop | Preparing: date, start time, length, place and attendees are kept (changing the date alone leaves title and attendees); Save stamps the saved time; "Mark as ready" and back show in the sidebar row; Record while a workshop is planned for today asks which one — Cancel starts nothing, "Record a new one" records a separate meeting and leaves the workshop planned |
 | R-29 | Workshop | Re-running the analysis keeps your work: confirmed, rejected, edited and added items stay (with the same IDs, even when the AI rewords them); items the AI no longer finds are "kept from last time" and the mark clears when found again; quotes are matched to the transcript (time and speaker corrected, invented quotes flagged); confirming all is recorded as bulk with the confirmer's name |
 | R-30 | Workshop | A 20-step draft keeps all 20 steps, a 40-step draft keeps 24 and says 16 were left out; a long recording tells which range the AI did not read (first and last parts are always sent); the pre-read (Word and PDF) has time, place, scope, questions and the draft diagram, with no analysis and no "to confirm" |
+| R-31 | Workshop | Uploading drawn processes: .drawio (plain and compressed), draw.io PDF/PNG/SVG with the diagram inside and BPMN 2.0 become drafts exactly as drawn (labels, numbers, lanes, decision, Yes / dashed No, start/end, the note left out) with no AI call; a 2-page draw.io asks which pages and both can be added; several drafts per workshop (add, replace, reorder, remove; a file shared by two pages stays until neither uses it); a plain PDF is copied from its page picture by the AI; the pre-read has every draft; Visio says to save as PDF or BPMN |
 
 ## Last run (2026-11-26)
 
@@ -127,4 +128,4 @@ New meeting type for requirements workshops (design in the conversation of 2026-
 meeting (purpose, scope, owner, question list, draft diagram from text or a file), a question checklist beside the
 recording, then an analysis where every item is "unconfirmed (AI)" until the user confirms it, with the speaker, time
 and quote behind it. Deliverables: Word/PDF workshop summary and an Excel workbook with CBAF IDs and columns.
-Cases R-24 to R-30 cover the new parts; R-1 to R-23 cover everything that existed before.
+Cases R-24 to R-31 cover the new parts; R-1 to R-23 cover everything that existed before.

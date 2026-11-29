@@ -31,6 +31,7 @@ struct RootView: View {
             .sheet(item: $model.refineRequest) { RefineSheet(request: $0) }
             .sheet(item: $model.diagramComment) { DiagramCommentSheet(request: $0) }
             .sheet(item: $model.workshopSheet) { WorkshopSheet(request: $0) }
+            .sheet(item: $model.draftPagesChoice) { DraftPagesSheet(choice: $0) }
             .sheet(isPresented: Binding(get: { !model.workshopRecordChoice.isEmpty }, set: { if !$0 { model.workshopRecordChoice = [] } })) {
                 WorkshopRecordChoiceSheet(ids: model.workshopRecordChoice)
             }

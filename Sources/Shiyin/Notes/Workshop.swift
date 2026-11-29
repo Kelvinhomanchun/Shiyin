@@ -61,6 +61,53 @@ struct WorkshopQuestion: Codable, Hashable, Identifiable {
 }
 
 /// 開會前的準備：存在 workshop_plans，一場一份
+/// 一張草稿流程（版本 1）：圖、從哪裡來、提過的意見、原檔
+struct WorkshopDraft: Codable, Equatable, Identifiable {
+    var diagram: MeetingDiagrams.Diagram
+    /// 來源說明（「從文字整理」「你畫的圖：draw.io 檔…」）
+    var source: String = ""
+    /// 從這段文字整理的；使用者提的意見留著，重新畫時一起給整理工具
+    var text: String = ""
+    var comments: [String] = []
+    /// 太長、或讀不進來而沒有放進圖的框數（0 是全部都在）
+    var dropped = 0
+    /// 讀進來的流程圖原檔（documents/ 底下的路徑）：可以打開、放進給客戶的會前資料
+    var file: String = ""
+    /// 照原檔原樣讀進來的（draw.io、BPMN）；false 是整理工具整理或看圖抄的
+    var exact = false
+    var id: String { diagram.id }
+
+    init(diagram: MeetingDiagrams.Diagram) { self.diagram = diagram }
+    enum CodingKeys: String, CodingKey { case diagram, source, text, comments, dropped, file, exact }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        diagram = try c.decode(MeetingDiagrams.Diagram.self, forKey: .diagram)
+        source = (try? c.decode(String.self, forKey: .source)) ?? ""
+        text = (try? c.decode(String.self, forKey: .text)) ?? ""
+        comments = (try? c.decode([String].self, forKey: .comments)) ?? []
+        dropped = (try? c.decode(Int.self, forKey: .dropped)) ?? 0
+        file = (try? c.decode(String.self, forKey: .file)) ?? ""
+        exact = (try? c.decode(Bool.self, forKey: .exact)) ?? false
+    }
+
+    /// 圖的 id 設成 id；第二張以後的框 id 加上「id:」，跟其他張草稿的框不會撞（整理工具回的 nodeId 才對得回來）
+    static func prefixed(_ diagram: MeetingDiagrams.Diagram, id: String) -> MeetingDiagrams.Diagram {
+        var d = diagram
+        d.id = id
+        d.comments = []; d.request = nil; d.notesKey = ""
+        d.nodes = d.nodes.map { var n = $0; n.time = ""; n.focal = false; return n }
+        guard id != "draft" else { return d }
+        let prefix = id + ":"
+        func fix(_ s: String) -> String {
+            let base = s.hasPrefix("draft") ? String(s[(s.firstIndex(of: ":").map { s.index(after: $0) } ?? s.startIndex)...]) : s
+            return prefix + base
+        }
+        d.nodes = d.nodes.map { var n = $0; n.id = fix(n.id); return n }
+        d.edges = d.edges.map { var e = $0; e.from = fix(e.from); e.to = fix(e.to); return e }
+        return d
+    }
+}
+
 struct WorkshopPlan: Codable, Equatable {
     var purposes: [WorkshopPurpose] = []
     /// 流程範圍：從什麼事件開始、到什麼結果結束
@@ -68,13 +115,8 @@ struct WorkshopPlan: Codable, Equatable {
     var endPoint: String = ""
     /// 流程負責人（客戶那邊）
     var owner: String = ""
-    /// 草稿流程（版本 1）：用 KelNote 的圖格式存；沒有時 nil
-    var draft: MeetingDiagrams.Diagram? = nil
-    /// 草稿的來源說明（「手動輸入」「從文字整理」「從檔案 X」）
-    var draftSource: String = ""
-    /// 草稿是從這段文字整理的；使用者提的意見留著，重新畫時一起給整理工具
-    var draftText: String = ""
-    var draftComments: [String] = []
+    /// 草稿流程（版本 1）：可以有好幾張（一張一個流程）；第一張是主要的
+    var drafts: [WorkshopDraft] = []
     var questions: [WorkshopQuestion] = []
     /// 這個專案（資料夾）從哪個編號開始接（QST-、REQ-… 各自）
     var counters: [String: Int] = [:]
@@ -84,11 +126,11 @@ struct WorkshopPlan: Codable, Equatable {
     var location: String = ""
     /// 準備好了（使用者自己標的）：側欄顯示「準備好了」，錄音時優先
     var ready = false
-    /// 草稿太長、超過上限而被截掉的步驟數（0 是沒有截）
-    var draftDropped = 0
 
     enum CodingKeys: String, CodingKey {
-        case purposes, trigger, endPoint, owner, draft, draftSource, draftText, draftComments, questions, counters, startTime, minutes, location, ready, draftDropped
+        case purposes, trigger, endPoint, owner, drafts, questions, counters, startTime, minutes, location, ready
+        // 舊版只有一張草稿的欄位：讀進來轉成 drafts
+        case draft, draftSource, draftText, draftComments, draftDropped
     }
     init() {}
     /// 舊的資料沒有新欄位：每個欄位都容許不存在（不然一個新欄位會讓整份準備讀不出來、被當成空的）
@@ -98,23 +140,67 @@ struct WorkshopPlan: Codable, Equatable {
         trigger = (try? c.decode(String.self, forKey: .trigger)) ?? ""
         endPoint = (try? c.decode(String.self, forKey: .endPoint)) ?? ""
         owner = (try? c.decode(String.self, forKey: .owner)) ?? ""
-        draft = try? c.decode(MeetingDiagrams.Diagram.self, forKey: .draft)
-        draftSource = (try? c.decode(String.self, forKey: .draftSource)) ?? ""
-        draftText = (try? c.decode(String.self, forKey: .draftText)) ?? ""
-        draftComments = (try? c.decode([String].self, forKey: .draftComments)) ?? []
+        if let list = try? c.decode([WorkshopDraft].self, forKey: .drafts) {
+            drafts = list
+        } else if var d = try? c.decode(MeetingDiagrams.Diagram.self, forKey: .draft) {
+            if d.id.isEmpty { d.id = "draft" }
+            var old = WorkshopDraft(diagram: d)
+            old.source = (try? c.decode(String.self, forKey: .draftSource)) ?? ""
+            old.text = (try? c.decode(String.self, forKey: .draftText)) ?? ""
+            old.comments = (try? c.decode([String].self, forKey: .draftComments)) ?? []
+            old.dropped = (try? c.decode(Int.self, forKey: .draftDropped)) ?? 0
+            drafts = [old]
+        }
         questions = (try? c.decode([WorkshopQuestion].self, forKey: .questions)) ?? []
         counters = (try? c.decode([String: Int].self, forKey: .counters)) ?? [:]
         startTime = (try? c.decode(String.self, forKey: .startTime)) ?? ""
         minutes = (try? c.decode(Int.self, forKey: .minutes)) ?? 0
         location = (try? c.decode(String.self, forKey: .location)) ?? ""
         ready = (try? c.decode(Bool.self, forKey: .ready)) ?? false
-        draftDropped = (try? c.decode(Int.self, forKey: .draftDropped)) ?? 0
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(purposes, forKey: .purposes); try c.encode(trigger, forKey: .trigger); try c.encode(endPoint, forKey: .endPoint)
+        try c.encode(owner, forKey: .owner); try c.encode(drafts, forKey: .drafts); try c.encode(questions, forKey: .questions)
+        try c.encode(counters, forKey: .counters); try c.encode(startTime, forKey: .startTime); try c.encode(minutes, forKey: .minutes)
+        try c.encode(location, forKey: .location); try c.encode(ready, forKey: .ready)
     }
 
     var isEmpty: Bool {
-        purposes.isEmpty && trigger.isEmpty && endPoint.isEmpty && owner.isEmpty && draft == nil && questions.isEmpty
+        purposes.isEmpty && trigger.isEmpty && endPoint.isEmpty && owner.isEmpty && drafts.isEmpty && questions.isEmpty
     }
-    var hasDraft: Bool { draft.map { $0.nodes.count >= 2 } ?? false }
+    /// 畫得出來的草稿（至少兩個框）
+    var validDrafts: [WorkshopDraft] { drafts.filter { $0.diagram.nodes.count >= 2 } }
+    var hasDraft: Bool { !validDrafts.isEmpty }
+    /// 每一張草稿的步驟編號（問題要對哪一步）
+    var draftRefs: [String] { validDrafts.flatMap { $0.diagram.nodes.map(\.ref) }.filter { !$0.isEmpty } }
+    static let maxDrafts = 8
+
+    /// 加一張新的草稿：id 不重複；框的 id 加上前綴，好幾張草稿的框在整理時才分得開（第一張保持原樣）
+    mutating func addDraft(_ draft: WorkshopDraft) -> String {
+        var d = draft
+        let used = Set(drafts.map(\.id))
+        var k = drafts.count + 1
+        var id = drafts.isEmpty ? "draft" : "draft\(k)"
+        while used.contains(id) { k += 1; id = "draft\(k)" }
+        d.diagram = WorkshopDraft.prefixed(d.diagram, id: id)
+        drafts.append(d)
+        return id
+    }
+
+    /// 原檔沒有別張草稿在用了就刪掉（同一個檔的好幾頁共用一個原檔）
+    func deleteFileIfUnused(_ file: String) {
+        guard !file.isEmpty, !drafts.contains(where: { $0.file == file }) else { return }
+        try? FileManager.default.removeItem(at: Paths.documentsDir.appendingPathComponent(file))
+    }
+
+    /// 換掉一張草稿的圖（保留位置和 id）
+    mutating func replaceDraft(_ id: String, _ change: (inout WorkshopDraft) -> Void) {
+        guard let k = drafts.firstIndex(where: { $0.id == id }) else { return }
+        change(&drafts[k])
+        drafts[k].diagram = WorkshopDraft.prefixed(drafts[k].diagram, id: id)
+    }
 
     func jsonString() -> String {
         let encoder = JSONEncoder()
@@ -658,19 +744,23 @@ struct WorkshopRecord: Equatable {
     var provider: String = ""
     var model: String = ""
     var updatedAt: String = ""
-    /// 版本 2：草稿加上驗證的結果；沒有草稿或還沒套用時 nil
-    var revised: MeetingDiagrams.Diagram? = nil
+    /// 版本 2：每一張草稿加上驗證的結果（id 跟草稿一樣）；沒有要改的那張沒有
+    var revised: [MeetingDiagrams.Diagram] = []
 }
 
 /// 分析的工作要做什麼
 struct WorkshopJob: Codable, Equatable {
-    enum Mode: String, Codable { case analyze, draftFromText }
+    enum Mode: String, Codable { case analyze, draftFromText, draftFromDrawing }
     var mode: Mode
     /// draftFromText：要整理成流程圖的文字（使用者貼的、讀進來的檔）
     var text: String? = nil
     var source: String? = nil
     /// 重新畫草稿：這次的意見
     var comment: String? = nil
+    /// draftFromDrawing：要看的圖（documents/ 底下的檔名）
+    var file: String? = nil
+    /// 要換掉的那一張草稿（WorkshopDraft.id）；nil 是加一張新的
+    var draftId: String? = nil
 
     var json: String { String(decoding: (try? JSONEncoder().encode(self)) ?? Data(), as: UTF8.self) }
     static func decode(_ payload: String?) -> WorkshopJob? {
@@ -748,8 +838,9 @@ enum Workshop {
         3. Step labels are VERB + OBJECT, 2 to 6 words ("Download claim owner files"). Refs follow the draft where one exists.
 
         Sections:
-        - steps (only when a draft process was supplied): ONE entry for every step of the draft, in the same order, then any extra \
-          steps the client added. nodeId = the draft node id (empty for added steps). verdict: "confirmed" the client said it is \
+        - steps (only when a draft process was supplied; there may be several drafts, one per process): ONE entry for every step \
+          of every draft, in the same order, then any extra steps the client added. nodeId = the draft node id exactly as given \
+          (empty for added steps). verdict: "confirmed" the client said it is \
           done like this; "changed" order, role or parallelism differs (give newLabel / newLane / afterRef when known); "added" the \
           client described a step the draft does not have (nodeId empty, newLabel, newLane, afterRef = the ref it follows); \
           "notDone" nobody does this in practice; "disputed" clients disagree; "unclear" not discussed or not clear. Never mark a \
@@ -807,7 +898,7 @@ enum Workshop {
                          + (plan.owner.isEmpty ? "" : " Process owner: \(plan.owner)."))
             lines.append("")
         }
-        if let draft = plan.draft, plan.hasDraft { lines += [draftText(draft), ""] }
+        for draft in plan.validDrafts { lines += [draftText(draft.diagram), ""] }
         if !plan.questions.isEmpty {
             lines.append("Prepared questions:")
             lines += plan.questions.map { "- \($0.id): \($0.text)" + ($0.stepRef.isEmpty ? "" : " (about step \($0.stepRef))") + ($0.ask.isEmpty ? "" : " [ask: \($0.ask)]") }
@@ -941,6 +1032,22 @@ enum Workshop {
             var label: String
             var detail: String
         }
+    }
+
+    /// 好幾張草稿：每一張只看自己的步驟（nodeId 在那一張裡）；客戶新加的步驟放進有 afterRef 那一步的草稿，找不到放第一張
+    static func steps(for draft: MeetingDiagrams.Diagram, in plan: WorkshopPlan, _ steps: [StepFinding]) -> [StepFinding] {
+        let drafts = plan.validDrafts.map(\.diagram)
+        let ids = Set(draft.nodes.map(\.id))
+        return steps.filter { f in
+            if f.verdict != .added { return ids.contains(f.nodeId) }
+            let home = drafts.first { d in !f.afterRef.isEmpty && d.nodes.contains { $0.ref == f.afterRef } } ?? drafts.first
+            return home?.id == draft.id
+        }
+    }
+
+    /// 每一張草稿的版本 2（沒有要改的那張沒有）
+    static func reviseAll(_ plan: WorkshopPlan, with all: [StepFinding]) -> [MeetingDiagrams.Diagram] {
+        plan.validDrafts.compactMap { revise($0.diagram, with: steps(for: $0.diagram, in: plan, all))?.diagram }
     }
 
     static func revise(_ draft: MeetingDiagrams.Diagram, with steps: [StepFinding]) -> Revision? {
@@ -1092,9 +1199,9 @@ extension Workshop {
         }
 
         // 草稿的每一步一定有一條
-        if let draft = plan.draft, plan.hasDraft {
+        if plan.hasDraft {
             let byNode = Dictionary((raw.steps ?? []).compactMap { s in s.nodeId.map { ($0, s) } }, uniquingKeysWith: { a, _ in a })
-            for n in draft.nodes where n.shape == .step || n.shape == .decision {
+            for n in plan.validDrafts.flatMap(\.diagram.nodes) where n.shape == .step || n.shape == .decision {
                 let r = byNode[n.id]
                 let old = previous?.steps.first { $0.nodeId == n.id }
                 if let old { used.insert(old.meta.id) }
@@ -1317,12 +1424,12 @@ extension AppDatabase {
             return WorkshopRecord(plan: WorkshopPlan.decode(row["plan"]) ?? WorkshopPlan(),
                                   analysis: WorkshopAnalysis.decode(row["analysis"]),
                                   provider: row["provider"], model: row["model"], updatedAt: row["updated_at"],
-                                  revised: MeetingDiagrams.decode(row["revised"])?.diagrams.first)
+                                  revised: MeetingDiagrams.decode(row["revised"])?.diagrams ?? [])
         }
     }
 
     func saveWorkshop(_ meetingId: Int64, _ record: WorkshopRecord) throws {
-        let revised = record.revised.map { MeetingDiagrams(diagrams: [$0]).jsonString() }
+        let revised: String? = record.revised.isEmpty ? nil : MeetingDiagrams(diagrams: record.revised).jsonString()
         try pool.write { db in
             try db.execute(sql: """
                 INSERT INTO workshop_plans (meeting_id, plan, analysis, provider, model, updated_at, revised)

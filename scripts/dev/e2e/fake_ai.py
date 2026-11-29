@@ -203,6 +203,10 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/__mode":
             MODE.clear(); MODE.update(body); COUNT.pop("bad_sent", None); return self.reply(MODE)
         system = body["messages"][0]["content"]; prompt = body["messages"][-1]["content"]
+        images = 0
+        if isinstance(prompt, list):   # vision: [{"type":"text"…}, {"type":"image_url"…}]
+            images = sum(1 for p in prompt if p.get("type") == "image_url")
+            prompt = "\n".join(p.get("text", "") for p in prompt if p.get("type") == "text")
         schema = json.dumps(body.get("response_format", {}))
         mid = first_meeting(prompt)
         if prompt.startswith("Target person:") or '"portrait"' in schema:
@@ -214,6 +218,7 @@ class H(BaseHTTPRequestHandler):
         elif "executive coach" in system or prompt.startswith("The user:"): kind, out = "coaching", coaching(mid)
         elif '"readBack"' in schema: kind, out = "workshop-analysis", workshop_analysis(prompt)
         elif prompt.startswith("Process description"): kind, out = "workshop-draft", workshop_draft()
+        elif prompt.startswith("The analyst's own process drawing"): kind, out = f"workshop-drawing:{images}", workshop_draft()
         elif '"suggestions"' in schema: kind, out = "diagram-suggest", diagram_suggestions()
         elif '"diagram"' in schema: kind, out = "diagram-draw", diagram_draw(prompt)
         elif '"speakerNames"' in schema:

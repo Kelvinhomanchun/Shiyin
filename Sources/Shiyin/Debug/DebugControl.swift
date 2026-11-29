@@ -524,11 +524,14 @@ enum DebugControl {
         case "workshopstate":
             let r = (try? model.db.workshop(id ?? 0)) ?? nil
             let a = r?.analysis
+            let last = r?.plan.drafts.last   // 最後加的（或剛換的）那一張
             write(["selection": model.selection.map { Int($0) } ?? -1, "hasRecord": r != nil,
                    "purposes": r?.plan.purposes.map(\.rawValue) ?? [], "trigger": r?.plan.trigger ?? "", "endPoint": r?.plan.endPoint ?? "", "owner": r?.plan.owner ?? "",
                    "questions": r?.plan.questions.map { "\($0.id)|\($0.text)|\($0.stepRef)" } ?? [],
-                   "draftNodes": r?.plan.draft?.nodes.count ?? 0, "draftTitle": r?.plan.draft?.title ?? "", "draftRefs": r?.plan.draft?.nodes.map(\.ref) ?? [],
-                   "revisedNodes": r?.revised?.nodes.count ?? 0, "revisedLabels": r?.revised?.nodes.map(\.label) ?? [],
+                   "draftNodes": r?.plan.drafts.first?.diagram.nodes.count ?? 0, "draftTitle": r?.plan.drafts.first?.diagram.title ?? "", "draftRefs": r?.plan.drafts.first?.diagram.nodes.map(\.ref) ?? [],
+                   "drafts": r?.plan.drafts.map { "\($0.id)|\($0.diagram.title)|\($0.diagram.nodes.count)|\($0.exact)|\($0.file)" } ?? [],
+                   "revisedNodes": r?.revised.first?.nodes.count ?? 0, "revisedLabels": r?.revised.first?.nodes.map(\.label) ?? [],
+                   "revisedIds": r?.revised.map(\.id) ?? [],
                    "analysing": model.detail?.analysingWorkshop ?? false, "drafting": model.detail?.draftingWorkshop ?? false,
                    "planned": model.detail.map { model.isPlannedWorkshop($0.meeting) } ?? false,
                    "isWorkshop": model.detail?.isWorkshop ?? false,
@@ -544,7 +547,13 @@ enum DebugControl {
                    "readBack": a.map { "\($0.readBack.done)|\($0.readBack.result.rawValue)" } ?? "",
                    // 準備頁：時間、地點、準備好了、儲存時間；側欄那一列；錄音時的選擇
                    "startTime": r?.plan.startTime ?? "", "minutes": r?.plan.minutes ?? 0, "location": r?.plan.location ?? "", "ready": r?.plan.ready ?? false,
-                   "savedAt": r?.updatedAt ?? "", "draftDropped": r?.plan.draftDropped ?? 0,
+                   "savedAt": r?.updatedAt ?? "", "draftDropped": last?.dropped ?? 0,
+                   "draftFile": last?.file ?? "", "draftExact": last?.exact ?? false, "draftSource": last?.source ?? "",
+                   "draftKind": last?.diagram.kind.rawValue ?? "", "draftDirection": last?.diagram.direction ?? "",
+                   "draftLabels": last?.diagram.nodes.map { "\($0.ref)|\($0.shape.rawValue)|\($0.lane)|\($0.label)" } ?? [],
+                   "draftEdges": last.map(\.diagram).map { d in d.edges.map { e in
+                       "\(d.nodes.first { $0.id == e.from }?.label ?? "?")>\(d.nodes.first { $0.id == e.to }?.label ?? "?")|\(e.label)|\(e.dashed)" } } ?? [],
+                   "pagesChoice": model.draftPagesChoice?.pages.map(\.name) ?? [],
                    "meetingDate": (try? model.db.meeting(id ?? 0))??.meetingDate ?? "", "participants": (try? model.db.meeting(id ?? 0))??.participants ?? "",
                    "rowPlanned": model.meetings.first { $0.id == id }?.planned.map { "\($0.startTime)|\($0.ready)" } ?? "",
                    "rowStatus": model.meetings.first { $0.id == id }.map { model.status($0).label } ?? "",
@@ -562,10 +571,30 @@ enum DebugControl {
         case "workshopquestions":
             model.selection = id
             model.addQuestions(Workshop.parseQuestions(args.dropFirst(2).joined(separator: " ").replacingOccurrences(of: "\\n", with: "\n")))
-        case "workshopdraft": model.selection = id; _ = model.draftFromText(args.dropFirst(2).joined(separator: " "))
+        case "workshopdraft":   // workshopdraft <id> <文字>：第一張草稿換成這段文字整理的（沒有就加一張）
+            model.selection = id; _ = model.draftFromText(args.dropFirst(2).joined(separator: " "), draftId: model.detail?.workshop?.plan.drafts.first?.id)
+        case "workshopdraftadd": model.selection = id; _ = model.draftFromText(args.dropFirst(2).joined(separator: " "))
+        case "workshopupload":   // workshopupload <id> <檔案>：上傳畫好的流程圖
+            model.selection = id; model.uploadDraftDiagram(URL(fileURLWithPath: args.dropFirst(2).joined(separator: " ")))
+        case "workshopremovedraft":   // workshopremovedraft <id> [第幾張]（沒寫是全部）
+            model.selection = id
+            let all = model.detail?.workshop?.plan.drafts ?? []
+            for d in (args.count > 2 ? Int(args[2]).flatMap { all.indices.contains($0) ? [all[$0]] : nil } ?? [] : all) { model.removeDraft(d.id) }
+        case "dismisserror": model.errorMessage = nil; model.noticeMessage = nil
+        case "workshopuploadreplace":   // workshopuploadreplace <id> <第幾張 0…> <檔案>：換掉那一張
+            model.selection = id
+            if let k = Int(args[2]), let d = model.detail?.workshop?.plan.drafts, d.indices.contains(k) {
+                model.uploadDraftDiagram(URL(fileURLWithPath: args.dropFirst(3).joined(separator: " ")), replacing: d[k].id)
+            }
+        case "workshoppage":   // workshoppage <0,1…>|cancel：多頁的流程圖選哪幾頁
+            if let c = model.draftPagesChoice { model.chooseDraftPages(c, args[1].split(separator: ",").compactMap { Int($0) }) }
+        case "workshopmovedraft":   // workshopmovedraft <id> <第幾張> <+1|-1>
+            model.selection = id
+            if let k = Int(args[2]), let by = Int(args[3]), let d = model.detail?.workshop?.plan.drafts, d.indices.contains(k) { model.moveDraft(d[k].id, by: by) }
         case "workshopdraftcomment":
             model.selection = id
-            _ = model.draftFromText(model.detail?.workshop?.plan.draftText ?? "", comment: args.dropFirst(2).joined(separator: " "))
+            let d = model.detail?.workshop?.plan.drafts.first
+            _ = model.draftFromText(d?.text ?? "", comment: args.dropFirst(2).joined(separator: " "), draftId: d?.id)
         case "workshopanalyse": model.selection = id; model.analyseWorkshop()
         case "workshopconfirm":
             model.selection = id
@@ -608,8 +637,8 @@ enum DebugControl {
         case "workshopsheet":
             switch args[1] {
             case "questions": model.workshopSheet = .questions()
-            case "draftText": model.workshopSheet = .draftText
-            case "draftComment": model.workshopSheet = .draftComment
+            case "draftText": model.workshopSheet = .draftText()
+            case "draftComment": model.workshopSheet = .draftComment(draftId: model.detail?.workshop?.plan.drafts.first?.id ?? "draft")
             default: model.workshopSheet = nil
             }
         case "diagramclose": model.diagramComment = nil

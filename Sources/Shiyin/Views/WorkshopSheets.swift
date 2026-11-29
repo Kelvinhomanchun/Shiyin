@@ -4,15 +4,16 @@ import UniformTypeIdentifiers
 /// 工作坊（fork）的彈窗：加問題、貼流程文字、對草稿提意見
 enum WorkshopSheetRequest: Identifiable, Equatable {
     case questions(stepRef: String = "")
-    case draftText
-    case draftComment
+    /// 從文字整理成一張草稿：draftId 是要換掉的那一張，nil 是加一張新的
+    case draftText(draftId: String? = nil)
+    case draftComment(draftId: String)
     /// 整理結果裡加一項（你加的）
     case addItem(WorkshopAddKind)
     var id: String {
         switch self {
         case .questions(let ref): "questions-\(ref)"
-        case .draftText: "draftText"
-        case .draftComment: "draftComment"
+        case .draftText(let d): "draftText-\(d ?? "")"
+        case .draftComment(let d): "draftComment-\(d)"
         case .addItem(let kind): "add-\(kind.rawValue)"
         }
     }
@@ -62,6 +63,7 @@ struct WorkshopSheet: View {
     }
     private var count: Int { Workshop.parseQuestions(text).count }
     private var isAddItem: Bool { if case .addItem = request { return true } else { return false } }
+    private var isDraftComment: Bool { if case .draftComment = request { return true } else { return false } }
     private var sendTitle: String {
         switch request {
         case .questions: count > 0 ? String(localized: "加 \(count) 個問題") : String(localized: "加問題")
@@ -89,10 +91,11 @@ struct WorkshopSheet: View {
             .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(focused ? Color.secondary.opacity(0.6) : Color.secondary.opacity(0.25)))
             HStack(spacing: 10) {
-                if request != .draftComment, !isAddItem {
+                if !isDraftComment, !isAddItem {
                     Button(String(localized: "從檔案讀入…"), systemImage: "doc.badge.plus") {
                         guard let url = pickWorkshopFile(prompt: String(localized: "選一個 Word、PDF 或文字檔")) else { return }
-                        if case .questions = request { model.importQuestionsFile(url) } else { model.importDraftFile(url) }
+                        if case .questions = request { model.importQuestionsFile(url) }
+                        else if case .draftText(let d) = request { model.importDraftFile(url, replacing: d) }
                         dismiss()
                     }
                     .buttonStyle(.borderless)
@@ -117,11 +120,11 @@ struct WorkshopSheet: View {
         case .questions(let ref):
             model.addQuestions(Workshop.parseQuestions(text), stepRef: ref)
             dismiss()
-        case .draftText:
-            if model.draftFromText(text) { dismiss() }
-        case .draftComment:
-            let plan = model.detail?.workshop?.plan
-            if model.draftFromText(plan?.draftText ?? "", source: nil, comment: text) { dismiss() }
+        case .draftText(let d):
+            if model.draftFromText(text, draftId: d) { dismiss() }
+        case .draftComment(let d):
+            let draft = model.detail?.workshop?.plan.drafts.first { $0.id == d }
+            if model.draftFromText(draft?.text ?? "", source: nil, comment: text, draftId: d) { dismiss() }
         case .addItem(let kind):
             model.addWorkshopItems(kind, texts: Workshop.parseQuestions(text))
             dismiss()
@@ -176,5 +179,58 @@ struct WorkshopRecordChoiceSheet: View {
             }
         }
         .sheetChrome(width: 460)
+    }
+}
+
+/// 上傳的流程圖有好幾頁：勾要用的頁，每一頁一張草稿（fork）
+struct DraftPagesSheet: View {
+    @Environment(AppModel.self) private var model
+    let choice: AppModel.DraftPagesChoice
+    @State private var picked: Set<Int> = [0]
+
+    private func lanes(_ d: MeetingDiagrams.Diagram) -> Int { Set(d.nodes.map(\.lane)).subtracting([""]).count }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            SheetHeader(title: String(localized: "要用哪幾頁當草稿？"),
+                        subtitle: String(localized: "「\(choice.fileName)」有 \(choice.pages.count) 頁。勾選的每一頁變成一張草稿，工作坊時一張一張驗證。"),
+                        onClose: { model.chooseDraftPages(choice, []) })
+            ScrollView {
+                VStack(spacing: 8) {
+                    ForEach(Array(choice.pages.enumerated()), id: \.offset) { k, page in
+                        Toggle(isOn: Binding(get: { picked.contains(k) }, set: { if $0 { picked.insert(k) } else { picked.remove(k) } })) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(page.name).contentFont(.body, weight: .semibold).lineLimit(2)
+                                Text(String(localized: "\(page.diagram.nodes.count) 個框") + (lanes(page.diagram) >= 2
+                                     ? " · " + String(localized: "\(lanes(page.diagram)) 條泳道") : ""))
+                                    .contentFont(.callout).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .toggleStyle(.checkbox)
+                        .padding(12)
+                        .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                    }
+                }
+            }
+            .frame(maxHeight: 360)
+            HStack(spacing: 10) {
+                Button(picked.count == choice.pages.count ? "全部不選" : "全部選") {
+                    picked = picked.count == choice.pages.count ? [] : Set(choice.pages.indices)
+                }
+                .buttonStyle(.borderless).foregroundStyle(Color.celadon)
+                Spacer()
+                Button("取消") { model.chooseDraftPages(choice, []) }
+                    .buttonStyle(SheetPillButtonStyle(.secondary))
+                    .keyboardShortcut(.cancelAction)
+                Button(picked.count > 1 ? String(localized: "加 \(picked.count) 張草稿") : String(localized: "用這一頁")) {
+                    model.chooseDraftPages(choice, Array(picked))
+                }
+                .buttonStyle(SheetPillButtonStyle(.primary))
+                .keyboardShortcut(.defaultAction)
+                .disabled(picked.isEmpty)
+            }
+        }
+        .sheetChrome(width: 480)
     }
 }

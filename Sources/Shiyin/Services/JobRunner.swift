@@ -1098,18 +1098,55 @@ final class JobRunner {
         guard provider != .none, let request = WorkshopJob.decode(job.payload), let meeting = try db.meeting(job.meetingId),
               meeting.deletedAt == nil else { return }
         running[lane]?.provider = provider
-        running[lane]?.stage = request.mode == .analyze ? String(localized: "整理工作坊") : String(localized: "把文字整理成流程")
+        running[lane]?.stage = request.mode == .analyze ? String(localized: "整理工作坊")
+            : request.mode == .draftFromDrawing ? String(localized: "讀你畫的流程圖") : String(localized: "把文字整理成流程")
         let language = meeting.notesOutputLanguage
         let model = AppSettings.stakeholderModel
         let simplified = AppSettings.simplifiedChinese(for: language)
         let record = try db.workshop(job.meetingId) ?? WorkshopRecord(plan: WorkshopPlan(), analysis: nil)
         switch request.mode {
+        case .draftFromDrawing:
+            // 讀不出結構的 PDF、圖片：整理工具看圖照抄（不改名稱、不補步驟）
+            guard let file = request.file else { return }
+            let images = DiagramImport.images(Paths.documentsDir.appendingPathComponent(file))
+            guard !images.isEmpty else { throw LLMError.badAnswer(String(localized: "這個檔案看不到圖，請換成 PDF、PNG 或 JPEG")) }
+            let text = request.text ?? ""
+            let prompt = "The analyst's own process drawing" + (request.source.map { " (\($0))" } ?? "") + " is attached as an image."
+                + (text.isEmpty ? "" : "\n\nText found in the file (use it for exact spelling):\n" + text)
+                + "\n\nReturn the diagram exactly as drawn."
+            struct Answer: Decodable { var diagram: MeetingDiagrams.Diagram }
+            let data = try await callLLM(lane) { onStart in
+                try await LLMClient.generateJSON(provider: provider, model: model, system: DiagramImport.drawingSystem(language), prompt: prompt,
+                                                 format: Diagrams.drawFormat, images: images, onStart: onStart)
+            }
+            guard isStillRunning(job) else { return }
+            guard let answer = try? JSONDecoder().decode(Answer.self, from: data) else {
+                throw LLMError.badAnswer(String(localized: "整理工具回的流程格式不對，請再試一次") + provider.badOutputHint)
+            }
+            let givenNodes = answer.diagram.nodes.count
+            guard var drawn = Diagrams.cleanDiagram(answer.diagram, limits: DiagramImport.limits) else {
+                throw LLMError.badAnswer(String(localized: "在圖裡找不到兩個以上的步驟。若是 draw.io 畫的，請直接讀進 .drawio 檔"))
+            }
+            drawn.id = "draft"
+            drawn.nodes = drawn.nodes.map { var n = $0; n.time = ""; n.focal = false; return n }
+            try db.updateWorkshop(job.meetingId) { r in
+                var draft = WorkshopDraft(diagram: drawn)
+                draft.source = String(localized: "你畫的圖，整理工具看圖照抄：") + (request.source ?? "")
+                draft.text = Workshop.draftText(drawn)
+                draft.dropped = max(0, givenNodes - drawn.nodes.count)
+                draft.file = file
+                Self.putDraft(&r.plan, draft, replacing: request.draftId)
+                r.revised = []
+                r.provider = provider.rawValue; r.model = model
+            }
         case .draftFromText:
-            let text = request.text ?? record.plan.draftText
+            let target = request.draftId.flatMap { d in record.plan.drafts.first { $0.id == d } }
+            let text = request.text ?? target?.text ?? ""
             guard !text.isEmpty else { return }
-            let comments = record.plan.draftComments + [request.comment].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            // 提意見重新畫：這一張以前的意見加上這次的；換成新的文字：從頭來
+            let comments = (request.comment == nil ? [] : target?.comments ?? []) + [request.comment].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
             var prompt = "Process description" + (request.source.map { " (\($0))" } ?? "") + ":\n\n" + text
-            if let current = record.plan.draft, record.plan.hasDraft, !comments.isEmpty {
+            if let current = target?.diagram, current.nodes.count >= 2, !comments.isEmpty {
                 var shown = current; shown.comments = []; shown.request = nil; shown.id = ""; shown.notesKey = ""
                 prompt += "\n\nThe current draft (JSON):\n" + MeetingDiagrams(diagrams: [shown]).jsonString()
             }
@@ -1139,12 +1176,15 @@ final class JobRunner {
             drawn.id = "draft"
             drawn.nodes = drawn.nodes.map { var n = $0; n.time = ""; n.focal = false; return n }
             try db.updateWorkshop(job.meetingId) { r in
-                r.plan.draft = drawn
-                r.plan.draftSource = request.source ?? (r.plan.draftSource.isEmpty ? String(localized: "從文字整理") : r.plan.draftSource)
-                r.plan.draftText = text
-                r.plan.draftDropped = dropped
-                r.plan.draftComments = comments
-                r.revised = nil
+                var draft = WorkshopDraft(diagram: drawn)
+                draft.source = request.source ?? (target?.source.isEmpty == false && request.comment != nil ? target!.source : String(localized: "從文字整理"))
+                draft.text = text
+                draft.dropped = dropped
+                draft.comments = comments
+                // 提意見重新畫：原檔留著（已經不是原樣）；換成新的文字：原檔不再是這張草稿的來源
+                if request.comment != nil { draft.file = target?.file ?? "" }
+                Self.putDraft(&r.plan, draft, replacing: request.draftId)
+                r.revised = []
                 r.provider = provider.rawValue; r.model = model
             }
         case .analyze:
@@ -1182,9 +1222,20 @@ final class JobRunner {
                 r.analysis = analysis
                 r.provider = provider.rawValue; r.model = model
                 // 版本 2：驗證結果變了就重算（使用者確認、改過的結果也算進去）
-                if let draft = r.plan.draft, r.plan.hasDraft { r.revised = Workshop.revise(draft, with: analysis.steps)?.diagram }
+                r.revised = Workshop.reviseAll(r.plan, with: analysis.steps)
             }
             log.info("workshop analysed: \(analysis.allMeta.count) items for meeting \(job.meetingId)")
+        }
+    }
+
+    /// 草稿放進準備：換掉 draftId 那一張（原檔換了就刪掉舊的），或加一張新的
+    static func putDraft(_ plan: inout WorkshopPlan, _ draft: WorkshopDraft, replacing draftId: String?) {
+        if let draftId, let old = plan.drafts.first(where: { $0.id == draftId }) {
+            plan.replaceDraft(draftId) { $0 = WorkshopDraft(diagram: draft.diagram); $0.source = draft.source; $0.text = draft.text
+                $0.comments = draft.comments; $0.dropped = draft.dropped; $0.file = draft.file; $0.exact = draft.exact }
+            plan.deleteFileIfUnused(old.file)
+        } else {
+            _ = plan.addDraft(draft)
         }
     }
 

@@ -63,11 +63,16 @@ enum WorkshopExport {
     static func diagrams(_ b: ExportBundle, _ w: WorkshopRecord) -> [(title: String, png: Data)] {
         let x = b.notesText
         var out: [(String, Data)] = []
-        if w.plan.hasDraft, let d = w.plan.draft, let png = DiagramExport.png(DiagramExport.forExport(d, meeting: b.meeting)) {
-            out.append((t(x, "草稿流程（版本 1）", "Draft process (version 1)"), png))
-        }
-        if let d = w.revised, let png = DiagramExport.png(DiagramExport.forExport(d, meeting: b.meeting)) {
-            out.append((t(x, "工作坊後的流程（版本 2）", "Process after the workshop (version 2)"), png))
+        let many = w.plan.validDrafts.count > 1
+        for draft in w.plan.validDrafts {
+            let name = many ? "：" + draft.diagram.title : ""
+            let nameEn = many ? ": " + draft.diagram.title : ""
+            if let png = DiagramExport.png(DiagramExport.forExport(draft.diagram, meeting: b.meeting)) {
+                out.append((t(x, "草稿流程（版本 1）" + name, "Draft process (version 1)" + nameEn), png))
+            }
+            if let d = w.revised.first(where: { $0.id == draft.id }), let png = DiagramExport.png(DiagramExport.forExport(d, meeting: b.meeting)) {
+                out.append((t(x, "工作坊後的流程（版本 2）" + name, "Process after the workshop (version 2)" + nameEn), png))
+            }
         }
         return out
     }
@@ -327,8 +332,12 @@ enum WorkshopExport {
     /// 會前資料的圖：只有草稿（版本 1）
     @MainActor
     static func draftDiagram(_ b: ExportBundle, _ w: WorkshopRecord) -> [(title: String, png: Data)] {
-        guard w.plan.hasDraft, let d = w.plan.draft, let png = DiagramExport.png(DiagramExport.forExport(d, meeting: b.meeting)) else { return [] }
-        return [(t(b.notesText, "草稿流程", "Draft process"), png)]
+        let many = w.plan.validDrafts.count > 1
+        return w.plan.validDrafts.compactMap { draft in
+            DiagramExport.png(DiagramExport.forExport(draft.diagram, meeting: b.meeting)).map {
+                (t(b.notesText, "草稿流程" + (many ? "：" + draft.diagram.title : ""), "Draft process" + (many ? ": " + draft.diagram.title : "")), $0)
+            }
+        }
     }
 
     static func preReadPDFPage(_ b: ExportBundle, body: String) -> String {

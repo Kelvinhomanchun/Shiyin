@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import SwiftUI
 
 // MARK: - 工作坊（fork）：筆記頁上的一段
@@ -70,7 +71,9 @@ struct WorkshopSection: View {
     private var prepSummary: String {
         var parts: [String] = []
         if !plan.purposes.isEmpty { parts.append(plan.purposes.map(\.title).joined(separator: ", ")) }
-        if plan.hasDraft { parts.append(String(localized: "草稿 \(plan.draft?.nodes.count ?? 0) 步")) }
+        let drafts = plan.validDrafts
+        if drafts.count == 1 { parts.append(String(localized: "草稿 \(drafts[0].diagram.nodes.count) 步")) }
+        else if drafts.count > 1 { parts.append(String(localized: "\(drafts.count) 張草稿")) }
         if !plan.questions.isEmpty { parts.append(String(localized: "\(plan.questions.count) 個問題")) }
         return parts.joined(separator: " · ")
     }
@@ -137,8 +140,9 @@ struct WorkshopSection: View {
     // 草稿驗證
     private func validation(_ a: WorkshopAnalysis) -> some View {
         WorkshopGroup(title: String(localized: "草稿流程驗證"), meta: a.steps.map(\.meta), locked: locked) {
-            if let draft = plan.draft, plan.hasDraft {
-                WorkshopBeforeAfter(detail: detail, draft: draft, revised: record?.revised)
+            ForEach(plan.validDrafts) { draft in
+                if plan.validDrafts.count > 1 { Text(draft.diagram.title).contentFont(.body, weight: .semibold).padding(.top, 4) }
+                WorkshopBeforeAfter(detail: detail, plan: plan, draft: draft.diagram, revised: record?.revised.first { $0.id == draft.id })
             }
             ForEach(a.steps) { f in
                 WorkshopItem(meta: f.meta, editText: f.note, locked: locked) {
@@ -419,38 +423,30 @@ struct WorkshopPrep: View {
         }
     }
 
-    // 草稿
+    // 草稿：可以有好幾張（一張一個流程）
     @ViewBuilder private var draft: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("草稿流程（版本 1）").contentFont(.callout, weight: .semibold).foregroundStyle(.secondary)
-            if detail.draftingWorkshop {
-                Label("正在把文字整理成流程…", systemImage: "hourglass").foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline) {
+                Text(plan.drafts.count > 1 ? "草稿流程（版本 1）· \(plan.drafts.count) 張" : "草稿流程（版本 1）")
+                    .contentFont(.callout, weight: .semibold).foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                if !plan.drafts.isEmpty, plan.drafts.count < WorkshopPlan.maxDrafts { addDraftMenu(title: String(localized: "加一張草稿")) }
             }
-            if let d = plan.draft, plan.hasDraft {
-                Text(d.title).contentTitleFont(16)
-                if !plan.draftSource.isEmpty { Text(plan.draftSource).contentFont(.callout).foregroundStyle(.secondary) }
-                if plan.draftDropped > 0 {
-                    Label(String(localized: "流程太長，最後 \(plan.draftDropped) 步沒有畫進去。可以分成兩份草稿，或用「提意見重新畫」請它把細節合併。"), systemImage: "scissors")
-                        .contentFont(.callout).foregroundStyle(Color.signal).fixedSize(horizontal: false, vertical: true)
-                }
-                WorkshopDiagramFrame(diagram: d)
-                    .opacity(detail.draftingWorkshop ? 0.4 : 1)
-                HStack(spacing: 14) {
-                    if !plan.draftText.isEmpty {
-                        Button("提意見重新畫…", systemImage: "text.bubble") { model.workshopSheet = .draftComment }
-                            .foregroundStyle(Color.celadon)
-                    }
-                    Button("換成別的文字…", systemImage: "doc.text") { model.workshopSheet = .draftText }.foregroundStyle(Color.celadon)
-                    DiagramDownloadMenu(diagram: d, key: "workshopdraft")
-                    Spacer(minLength: 0)
-                    Button("移除草稿", systemImage: "trash") { model.removeDraft() }.foregroundStyle(.secondary)
-                }
-                .buttonStyle(.borderless).contentFont(.callout).disabled(locked)
-            } else if !detail.draftingWorkshop {
-                Text("你先畫好的流程，拿去給客戶驗證每一步對不對。貼上描述、讀進文件，整理工具會整理成一張流程圖；之後工作坊的結果會對照這一張。")
+            if detail.draftingWorkshop {
+                Label(detail.workshopJobs.contains { $0.mode == .draftFromDrawing } ? "正在讀你畫的流程圖…" : "正在把文字整理成流程…", systemImage: "hourglass")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(Array(plan.drafts.enumerated()), id: \.element.id) { k, d in
+                draftCard(d, index: k)
+            }
+            if plan.drafts.isEmpty, !detail.draftingWorkshop {
+                Text("你先畫好的流程，拿去給客戶驗證每一步對不對；之後工作坊的結果會對照這些草稿。已經畫好了就直接上傳（draw.io、BPMN 照原樣讀進來，可以一次選好幾個檔）；只有文字描述就貼上，整理工具會整理成一張流程圖。")
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 14) {
-                    Button("貼上或讀入流程描述…", systemImage: "doc.on.clipboard") { model.workshopSheet = .draftText }
+                    Button("上傳畫好的流程圖…", systemImage: "square.and.arrow.up") { uploadDrawing(replacing: nil) }
+                        .foregroundStyle(Color.celadon)
+                        .help(Text("draw.io（.drawio）、BPMN（.bpmn）、PDF、PNG、JPEG、SVG"))
+                    Button("貼上或讀入流程描述…", systemImage: "doc.on.clipboard") { model.workshopSheet = .draftText() }
                         .foregroundStyle(Color.celadon)
                     if let diagrams = detail.diagrams?.diagrams.diagrams, !diagrams.isEmpty {
                         Menu("用這場會議的圖") {
@@ -462,6 +458,81 @@ struct WorkshopPrep: View {
                 .buttonStyle(.borderless).contentFont(.callout).disabled(locked)
             }
         }
+    }
+
+    private func addDraftMenu(title: String) -> some View {
+        Menu {
+            Button("上傳畫好的流程圖…", systemImage: "square.and.arrow.up") { uploadDrawing(replacing: nil) }
+            Button("貼上或讀入流程描述…", systemImage: "doc.text") { model.workshopSheet = .draftText() }
+            if let diagrams = detail.diagrams?.diagrams.diagrams, !diagrams.isEmpty {
+                Menu("用這場會議的圖") { ForEach(diagrams, id: \.id) { d in Button(d.title) { model.useDiagramAsDraft(d) } } }
+            }
+        } label: { Label(title, systemImage: "plus") }
+            .menuStyle(.borderlessButton).fixedSize().foregroundStyle(Color.celadon)
+            .contentFont(.callout).disabled(locked)
+    }
+
+    @ViewBuilder private func draftCard(_ draft: WorkshopDraft, index k: Int) -> some View {
+        let d = draft.diagram
+        let many = plan.drafts.count > 1
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if many { Text("\(k + 1)").contentFont(.callout, weight: .semibold).monospacedDigit().foregroundStyle(.secondary) }
+                Text(d.title).contentTitleFont(16)
+                Spacer(minLength: 8)
+                if many {
+                    Button { model.moveDraft(draft.id, by: -1) } label: { Image(systemName: "chevron.up") }
+                        .disabled(k == 0 || locked).help("往前移")
+                    Button { model.moveDraft(draft.id, by: 1) } label: { Image(systemName: "chevron.down") }
+                        .disabled(k == plan.drafts.count - 1 || locked).help("往後移")
+                }
+            }
+            .buttonStyle(.borderless)
+            if !draft.source.isEmpty { Text(draft.source).contentFont(.callout).foregroundStyle(.secondary) }
+            if draft.dropped > 0 {
+                Label(draft.exact
+                      ? String(localized: "有 \(draft.dropped) 個框沒有放進來（註解、文字框、沒有名稱的框，或超過 48 個框）。打開原檔對照一下。")
+                      : String(localized: "流程太長，最後 \(draft.dropped) 步沒有畫進去。可以分成兩份草稿，或用「提意見重新畫」請它把細節合併。"),
+                      systemImage: "scissors")
+                    .contentFont(.callout).foregroundStyle(Color.signal).fixedSize(horizontal: false, vertical: true)
+            }
+            if d.nodes.count >= 2 {
+                WorkshopDiagramFrame(diagram: d).opacity(detail.draftingWorkshop ? 0.4 : 1)
+            }
+            HStack(spacing: 14) {
+                if !draft.file.isEmpty {
+                    Button("打開原檔", systemImage: "arrow.up.forward.app") { model.openDraftFile(draft.id) }.foregroundStyle(Color.celadon)
+                        .help(Text((draft.file as NSString).lastPathComponent))
+                }
+                if !draft.text.isEmpty {
+                    Button("提意見重新畫…", systemImage: "text.bubble") { model.workshopSheet = .draftComment(draftId: draft.id) }
+                        .foregroundStyle(Color.celadon)
+                }
+                Menu {
+                    Button("上傳畫好的流程圖…", systemImage: "square.and.arrow.up") { uploadDrawing(replacing: draft.id) }
+                    Button("貼上或讀入流程描述…", systemImage: "doc.text") { model.workshopSheet = .draftText(draftId: draft.id) }
+                } label: { Label("換一張", systemImage: "arrow.triangle.2.circlepath") }
+                    .menuStyle(.borderlessButton).fixedSize().foregroundStyle(Color.celadon)
+                DiagramDownloadMenu(diagram: d, key: k == 0 ? "workshopdraft" : "workshopdraft-\(k)")
+                Spacer(minLength: 0)
+                Button("移除", systemImage: "trash") { model.removeDraft(draft.id) }.foregroundStyle(.secondary)
+                    .help("移除這張草稿")
+            }
+            .buttonStyle(.borderless).contentFont(.callout).disabled(locked)
+        }
+        .padding(.vertical, many ? 8 : 0)
+        .overlay(alignment: .top) { if many && k > 0 { Divider() } }
+    }
+
+    private func uploadDrawing(replacing draftId: String?) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = draftId == nil
+        panel.allowedContentTypes = DiagramImport.fileExtensions.compactMap { UTType(filenameExtension: $0) }
+        panel.message = String(localized: "選你畫好的流程圖：draw.io、BPMN、PDF 或圖片")
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        model.uploadDraftDiagrams(panel.urls, replacing: draftId)
     }
 
     // 問題
@@ -478,7 +549,7 @@ struct WorkshopPrep: View {
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(plan.questions) { q in
-                QuestionRow(meetingId: meetingId, question: q, steps: plan.draft?.nodes.map(\.ref).filter { !$0.isEmpty } ?? [], locked: locked)
+                QuestionRow(meetingId: meetingId, question: q, steps: plan.draftRefs, locked: locked)
             }
         }
     }
@@ -800,12 +871,13 @@ struct DiagramDownloadMenu: View {
 struct WorkshopBeforeAfter: View {
     @Environment(AppModel.self) private var model
     let detail: MeetingDetail
+    let plan: WorkshopPlan
     let draft: MeetingDiagrams.Diagram
     let revised: MeetingDiagrams.Diagram?
     @State private var showV2 = true
 
     private var changes: [Workshop.Revision.Change] {
-        detail.workshop?.analysis.flatMap { Workshop.revise(draft, with: $0.steps)?.changes } ?? []
+        detail.workshop?.analysis.flatMap { Workshop.revise(draft, with: Workshop.steps(for: draft, in: plan, $0.steps))?.changes } ?? []
     }
 
     var body: some View {

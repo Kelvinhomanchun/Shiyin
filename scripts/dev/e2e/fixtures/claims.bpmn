@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="d1">
+  <bpmn:collaboration id="c1"><bpmn:participant id="pp" name="Claims reporting" processRef="P1"/></bpmn:collaboration>
+  <bpmn:process id="P1" name="Monthly claims report">
+    <bpmn:laneSet id="ls">
+      <bpmn:lane id="L1" name="AMS"><bpmn:flowNodeRef>S</bpmn:flowNodeRef><bpmn:flowNodeRef>T1</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="L2" name="Claims analyst"><bpmn:flowNodeRef>T2</bpmn:flowNodeRef><bpmn:flowNodeRef>G</bpmn:flowNodeRef><bpmn:flowNodeRef>T3</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="L3" name="Finance manager"><bpmn:flowNodeRef>T4</bpmn:flowNodeRef><bpmn:flowNodeRef>E</bpmn:flowNodeRef></bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="S" name="Month end"/>
+    <bpmn:sendTask id="T1" name="Send claim files"/>
+    <bpmn:userTask id="T2" name="Rename files"/>
+    <bpmn:exclusiveGateway id="G" name="Files complete?"/>
+    <bpmn:serviceTask id="T3" name="Refresh Power BI"/>
+    <bpmn:userTask id="T4" name="Approve release"/>
+    <bpmn:endEvent id="E" name="Report issued"/>
+    <bpmn:sequenceFlow id="f1" sourceRef="S" targetRef="T1"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="T1" targetRef="T2"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="T2" targetRef="G"/>
+    <bpmn:sequenceFlow id="f4" name="Yes" sourceRef="G" targetRef="T3"/>
+    <bpmn:sequenceFlow id="f5" name="No" sourceRef="G" targetRef="T1"/>
+    <bpmn:sequenceFlow id="f6" sourceRef="T3" targetRef="T4"/>
+    <bpmn:sequenceFlow id="f7" sourceRef="T4" targetRef="E"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="dd"><bpmndi:BPMNPlane id="pl" bpmnElement="c1">
+    <bpmndi:BPMNShape id="sS" bpmnElement="S"><dc:Bounds x="100" y="60" width="36" height="36"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="sT1" bpmnElement="T1"><dc:Bounds x="180" y="40" width="100" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="sT2" bpmnElement="T2"><dc:Bounds x="320" y="160" width="100" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="sG" bpmnElement="G"><dc:Bounds x="460" y="175" width="50" height="50"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="sT3" bpmnElement="T3"><dc:Bounds x="560" y="160" width="100" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="sT4" bpmnElement="T4"><dc:Bounds x="700" y="280" width="100" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="sE" bpmnElement="E"><dc:Bounds x="840" y="302" width="36" height="36"/></bpmndi:BPMNShape>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>

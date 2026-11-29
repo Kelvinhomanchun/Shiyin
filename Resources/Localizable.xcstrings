@@ -1280,6 +1280,35 @@
         }
       }
     },
+    "%lld 個框": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个框"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld box"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld boxes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld 分鐘": {
       "extractionState": "manual",
       "localizations": {
@@ -1372,6 +1401,35 @@
         }
       }
     },
+    "%lld 張草稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 张草稿"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld draft"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld drafts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld 條": {
       "extractionState": "manual",
       "localizations": {
@@ -1397,6 +1455,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 条"
+          }
+        }
+      }
+    },
+    "%lld 條泳道": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条泳道"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld lane"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld lanes"
+                }
+              }
+            }
           }
         }
       }
@@ -2935,6 +3022,23 @@
         }
       }
     },
+    "draw.io（.drawio）、BPMN（.bpmn）、PDF、PNG、JPEG、SVG": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "draw.io（.drawio）、BPMN（.bpmn）、PDF、PNG、JPEG、SVG"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "draw.io (.drawio), BPMN (.bpmn), PDF, PNG, JPEG, SVG"
+          }
+        }
+      }
+    },
     "draw.io（可以再改）": {
       "extractionState": "manual",
       "localizations": {
@@ -3310,6 +3414,23 @@
         }
       }
     },
+    "「%@」有 %lld 頁。勾選的每一頁變成一張草稿，工作坊時一張一張驗證。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”有 %lld 页。勾选的每一页变成一张草稿，工作坊时一张一张验证。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” has %lld pages. Each page you tick becomes a draft, validated one by one in the workshop."
+          }
+        }
+      }
+    },
     "「%@」有密碼保護，拾音讀不了。請先移除密碼再加入。": {
       "extractionState": "manual",
       "localizations": {
@@ -3346,6 +3467,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auto-add rules for “%@”"
+          }
+        }
+      }
+    },
+    "「%@」裡找不到流程的步驟。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”里找不到流程的步骤。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No process steps found in “%@”."
           }
         }
       }
@@ -3794,6 +3932,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "上一步"
+          }
+        }
+      }
+    },
+    "上傳畫好的流程圖…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上传画好的流程图…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload Drawn Process…"
           }
         }
       }
@@ -5652,19 +5807,19 @@
         }
       }
     },
-    "你先畫好的流程，拿去給客戶驗證每一步對不對。貼上描述、讀進文件，整理工具會整理成一張流程圖；之後工作坊的結果會對照這一張。": {
+    "你先畫好的流程，拿去給客戶驗證每一步對不對；之後工作坊的結果會對照這些草稿。已經畫好了就直接上傳（draw.io、BPMN 照原樣讀進來，可以一次選好幾個檔）；只有文字描述就貼上，整理工具會整理成一張流程圖。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你先画好的流程，拿去给客户验证每一步对不对。粘贴描述、读进文档，整理工具会整理成一张流程图；之后工作坊的结果会对照这一张。"
+            "value": "你先画好的流程，拿去给客户验证每一步对不对；之后工作坊的结果会对照这些草稿。已经画好了就直接上传（draw.io、BPMN 照原样读进来，可以一次选好几个文件）；只有文字描述就粘贴，整理工具会整理成一张流程图。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The process you drew beforehand, to check each step with the client. Paste a description or read in a document and it becomes a diagram; the workshop results are compared against it."
+            "value": "The process as you understand it, for the client to validate step by step; the workshop results are compared with these drafts. If it is already drawn, upload it (draw.io and BPMN are read exactly as drawn; you can pick several files at once). If you only have a description, paste it and the summarizer turns it into a diagram."
           }
         }
       }
@@ -5756,6 +5911,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "你有 Claude 桌面版：另外安裝 Claude Code（命令列版）之後，KelNote 就能用你的 Claude 訂閱（Pro 以上）整理。"
+          }
+        }
+      }
+    },
+    "你畫的圖，整理工具看圖照抄：": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你画的图，整理工具看图照抄："
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your drawing, copied from the picture by the summarizer: "
+          }
+        }
+      }
+    },
+    "你畫的圖：%@ 檔「%@」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你画的图：%@ 文件“%@”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your drawing: %1$@ file “%2$@”"
+          }
+        }
+      }
+    },
+    "你畫的圖：%@ 檔「%@」的「%@」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你画的图：%@ 文件“%@”的“%@”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your drawing: “%3$@” in %1$@ file “%2$@”"
           }
         }
       }
@@ -7475,6 +7681,23 @@
         }
       }
     },
+    "全部不選": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部不选"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select None"
+          }
+        }
+      }
+    },
     "全部刪除": {
       "extractionState": "manual",
       "localizations": {
@@ -7607,6 +7830,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirm all"
+          }
+        }
+      }
+    },
+    "全部選": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部选"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select All"
           }
         }
       }
@@ -9356,6 +9596,35 @@
         }
       }
     },
+    "加 %lld 張草稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加 %lld 张草稿"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld Draft"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld Drafts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "加 %lld 項": {
       "extractionState": "manual",
       "localizations": {
@@ -9381,6 +9650,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "加一張草稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加一张草稿"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a Draft"
           }
         }
       }
@@ -9449,6 +9735,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "加上电脑声音"
+          }
+        }
+      }
+    },
+    "加了 %lld 張草稿，共 %lld 個框。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加了 %lld 张草稿，共 %lld 个框。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %1$lld drafts, %2$lld boxes in all. "
           }
         }
       }
@@ -10125,6 +10428,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "原本取过的名字会尽量保留，其他说话者会用声纹比对、再用整理工具猜名字。会议记录不会自动更新。"
+          }
+        }
+      }
+    },
+    "原本的步驟沒有編號，KelNote 依流程的順序補上了。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原本的步骤没有编号，KelNote 依流程的顺序补上了。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The steps had no numbers, so KelNote numbered them in flow order."
           }
         }
       }
@@ -10980,6 +11300,23 @@
         }
       }
     },
+    "名稱和編號照你的圖。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称和编号照你的图。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Names and numbers are as you drew them."
+          }
+        }
+      }
+    },
     "告訴整理工具哪裡要補細節、哪裡不正確。它會對照逐字稿和參考文件，只改你提到的地方。": {
       "extractionState": "manual",
       "localizations": {
@@ -11639,6 +11976,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "在各个案子"
+          }
+        }
+      }
+    },
+    "在圖裡找不到兩個以上的步驟。若是 draw.io 畫的，請直接讀進 .drawio 檔": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在图里找不到两个以上的步骤。若是 draw.io 画的，请直接读进 .drawio 文件"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t find two or more steps in the picture. If it was drawn in draw.io, upload the .drawio file instead"
           }
         }
       }
@@ -15432,6 +15786,40 @@
         }
       }
     },
+    "往前移": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "往前移"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Up"
+          }
+        }
+      }
+    },
+    "往後移": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "往后移"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Down"
+          }
+        }
+      }
+    },
     "待確認": {
       "extractionState": "manual",
       "localizations": {
@@ -16664,6 +17052,23 @@
         }
       }
     },
+    "打開原檔": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开原文件"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Original"
+          }
+        }
+      }
+    },
     "打開後，用 Zoom、Teams、Google Meet 分享整個螢幕時，別人看不到拾音（例如其他會議的紀錄）。截圖、螢幕錄影也拍不到拾音。": {
       "extractionState": "manual",
       "localizations": {
@@ -16910,6 +17315,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "找不到“%@”的源文件"
+          }
+        }
+      }
+    },
+    "找不到原檔了": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到原文件了"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original file is no longer there"
           }
         }
       }
@@ -18836,6 +19258,23 @@
         }
       }
     },
+    "換一張": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换一张"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
+          }
+        }
+      }
+    },
     "換回上一版會議紀錄（再按一次換回更早的）": {
       "extractionState": "manual",
       "localizations": {
@@ -18866,23 +19305,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Go back to the diagram before the last redraw"
-          }
-        }
-      }
-    },
-    "換成別的文字…": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "换成别的文字…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replace with other text…"
           }
         }
       }
@@ -22652,6 +23074,35 @@
         }
       }
     },
+    "有 %lld 個框沒有放進來（註解、文字框、沒有名稱的框，或超過 48 個框）。打開原檔對照一下。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个框没有放进来（注解、文字框、没有名称的框，或超过 48 个框）。打开原文件对照一下。"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld box was left out (a note, text box, unnamed box, or over 48 boxes). Check it against the original."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld boxes were left out (notes, text boxes, unnamed boxes, or over 48 boxes). Check them against the original."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "有 %lld 則建議的段落已經改過，沒有套用": {
       "extractionState": "manual",
       "localizations": {
@@ -24499,6 +24950,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在处理这场会议，完成后才能编辑逐字稿"
+          }
+        }
+      }
+    },
+    "正在讀你畫的流程圖…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读你画的流程图…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading your drawn process…"
           }
         }
       }
@@ -27102,6 +27570,23 @@
         }
       }
     },
+    "用這一頁": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用这一页"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use This Page"
+          }
+        }
+      }
+    },
     "用這個範本": {
       "extractionState": "manual",
       "localizations": {
@@ -28294,23 +28779,6 @@
         }
       }
     },
-    "移除草稿": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除草稿"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove draft"
-          }
-        }
-      }
-    },
     "移除這個人…": {
       "extractionState": "manual",
       "localizations": {
@@ -28358,6 +28826,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove this diagram (a suggested one goes back to Suggested diagrams)"
+          }
+        }
+      }
+    },
+    "移除這張草稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除这张草稿"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this draft"
           }
         }
       }
@@ -30171,6 +30656,23 @@
         }
       }
     },
+    "草稿最多 %lld 張。先移除一張再加。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草稿最多 %lld 张。先移除一张再加。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A workshop can have up to %lld drafts. Remove one before adding another."
+          }
+        }
+      }
+    },
     "草稿流程驗證": {
       "extractionState": "manual",
       "localizations": {
@@ -30201,6 +30703,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Draft process (version 1)"
+          }
+        }
+      }
+    },
+    "草稿流程（版本 1）· %lld 張": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草稿流程（版本 1）· %lld 张"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft processes (version 1) · %lld"
           }
         }
       }
@@ -30859,6 +31378,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "要产生的段落"
+          }
+        }
+      }
+    },
+    "要用哪幾頁當草稿？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要用哪几页当草稿？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which Pages Should Become Drafts?"
           }
         }
       }
@@ -31987,6 +32523,40 @@
         }
       }
     },
+    "讀不了 .%@ 的流程圖。請用 draw.io、BPMN（.bpmn）、PDF 或圖片（PNG、JPEG）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不了 .%@ 的流程图。请用 draw.io、BPMN（.bpmn）、PDF 或图片（PNG、JPEG）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t read .%@ diagrams. Use draw.io, BPMN (.bpmn), PDF or an image (PNG, JPEG)."
+          }
+        }
+      }
+    },
+    "讀不了 Visio 檔（.vsdx）。請在 Visio 另存成 PDF 或 BPMN，或用 draw.io 打開後存成 .drawio 再讀進來。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不了 Visio 文件（.vsdx）。请在 Visio 另存成 PDF 或 BPMN，或用 draw.io 打开后存成 .drawio 再读进来。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t read Visio files (.vsdx). Save it as PDF or BPMN in Visio, or open it in draw.io and save it as .drawio, then upload that."
+          }
+        }
+      }
+    },
     "讀不到「%@」": {
       "extractionState": "manual",
       "localizations": {
@@ -32089,6 +32659,23 @@
         }
       }
     },
+    "讀你畫的流程圖": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读你画的流程图"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading your drawn process"
+          }
+        }
+      }
+    },
     "讀取中斷": {
       "extractionState": "manual",
       "localizations": {
@@ -32187,6 +32774,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "读懂他"
+          }
+        }
+      }
+    },
+    "讀進了 %lld 個框。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读进了 %lld 个框。"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Read %lld box. "
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Read %lld boxes. "
+                }
+              }
+            }
           }
         }
       }
@@ -33633,6 +34249,23 @@
         }
       }
     },
+    "這個檔案看不到圖，請換成 PDF、PNG 或 JPEG": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件看不到图，请换成 PDF、PNG 或 JPEG"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No picture found in this file. Use a PDF, PNG or JPEG"
+          }
+        }
+      }
+    },
     "這個檔案裡沒有聲音": {
       "extractionState": "manual",
       "localizations": {
@@ -34973,6 +35606,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "选一场会议来还原或永久删除。"
+          }
+        }
+      }
+    },
+    "選你畫好的流程圖：draw.io、BPMN、PDF 或圖片": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选你画好的流程图：draw.io、BPMN、PDF 或图片"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your drawn process: draw.io, BPMN, PDF or an image"
           }
         }
       }

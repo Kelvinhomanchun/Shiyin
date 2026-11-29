@@ -111,7 +111,7 @@ struct MeetingDetail: Equatable {
     var workshop: WorkshopRecord?
     var workshopJobs: [WorkshopJob] = []
     var analysingWorkshop: Bool { workshopJobs.contains { $0.mode == .analyze } }
-    var draftingWorkshop: Bool { workshopJobs.contains { $0.mode == .draftFromText } }
+    var draftingWorkshop: Bool { workshopJobs.contains { $0.mode == .draftFromText || $0.mode == .draftFromDrawing } }
     var isWorkshop: Bool { meeting.templateId == "workshop" || workshop != nil }
     var suggestingDiagrams: Bool { diagramJobs.contains { $0.mode == .suggest } }
     /// 正在畫的建議（建議的 id）、正在重新畫的圖（圖的 id）
@@ -1953,9 +1953,9 @@ final class AppModel {
         }
     }
 
-    private func reviseIfPossible(_ r: WorkshopRecord) -> MeetingDiagrams.Diagram? {
-        guard let draft = r.plan.draft, r.plan.hasDraft, let steps = r.analysis?.steps else { return nil }
-        return Workshop.revise(draft, with: steps)?.diagram
+    private func reviseIfPossible(_ r: WorkshopRecord) -> [MeetingDiagrams.Diagram] {
+        guard r.plan.hasDraft, let steps = r.analysis?.steps else { return [] }
+        return Workshop.reviseAll(r.plan, with: steps)
     }
 
     func togglePurpose(_ purpose: WorkshopPurpose, id: Int64? = nil) {
@@ -1994,25 +1994,156 @@ final class AppModel {
         }
     }
 
-    /// 草稿流程：貼上文字或讀進檔案 → 整理工具整理成流程圖；或直接用一張畫好的圖（會議裡已經畫過的）
-    func draftFromText(_ text: String, source: String? = nil, comment: String? = nil) -> Bool {
+    /// 草稿流程：貼上文字或讀進檔案 → 整理工具整理成流程圖。draftId：換掉（或提意見重新畫）那一張；nil 是加一張新的
+    func draftFromText(_ text: String, source: String? = nil, comment: String? = nil, draftId: String? = nil) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let id = workshopReady(analysis: false) else { return false }
-        updateWorkshopPlan { $0.draftText = trimmed }
-        perform(.detail(.meeting)) { _ = try db.enqueue(id, kind: .workshop, payload: WorkshopJob(mode: .draftFromText, text: trimmed, source: source, comment: comment).json) }
+        guard !trimmed.isEmpty, let id = workshopReady(analysis: false), canAddDraft(replacing: draftId) else { return false }
+        perform(.detail(.meeting)) {
+            _ = try db.enqueue(id, kind: .workshop, payload: WorkshopJob(mode: .draftFromText, text: trimmed, source: source, comment: comment, draftId: draftId).json)
+        }
         runner.wake()
         return true
     }
 
-    /// 草稿換成這場會議裡已經畫好的圖（版本 1）
-    func useDiagramAsDraft(_ diagram: MeetingDiagrams.Diagram) {
+    /// 草稿最多 8 張
+    private func canAddDraft(replacing draftId: String?) -> Bool {
+        guard draftId == nil, (detail?.workshop?.plan.drafts.count ?? 0) >= WorkshopPlan.maxDrafts else { return true }
+        errorMessage = String(localized: "草稿最多 \(WorkshopPlan.maxDrafts) 張。先移除一張再加。")
+        return false
+    }
+
+    /// 這場會議裡已經畫好的圖加成一張草稿（版本 1）
+    func useDiagramAsDraft(_ diagram: MeetingDiagrams.Diagram, replacing draftId: String? = nil) {
+        guard canAddDraft(replacing: draftId) else { return }
+        var draft = WorkshopDraft(diagram: diagram)
+        draft.source = String(localized: "會議裡的圖「\(diagram.title)」")
+        putDraft(draft, replacing: draftId)
+    }
+
+    /// 放進一張草稿：換掉 draftId 那一張（原檔換了就刪掉舊的），或加在最後
+    private func putDraft(_ draft: WorkshopDraft, replacing draftId: String?, meetingId: Int64? = nil) {
+        updateWorkshopPlan(id: meetingId) { p in JobRunner.putDraft(&p, draft, replacing: draftId) }
+    }
+
+    /// 移除一張草稿（和它的原檔）
+    func removeDraft(_ draftId: String) {
         updateWorkshopPlan { p in
-            var d = diagram
-            d.comments = []; d.request = nil; d.notesKey = ""; d.id = "draft"
-            d.nodes = d.nodes.map { var n = $0; n.time = ""; n.focal = false; return n }
-            p.draft = d
-            p.draftSource = String(localized: "會議裡的圖「\(diagram.title)」")
+            guard let d = p.drafts.first(where: { $0.id == draftId }) else { return }
+            p.drafts.removeAll { $0.id == draftId }
+            p.deleteFileIfUnused(d.file)
         }
+    }
+
+    /// 草稿換順序（第一張是主要的）
+    func moveDraft(_ draftId: String, by offset: Int) {
+        updateWorkshopPlan { p in
+            guard let k = p.drafts.firstIndex(where: { $0.id == draftId }), p.drafts.indices.contains(k + offset) else { return }
+            p.drafts.swapAt(k, k + offset)
+        }
+    }
+
+    /// 讀進來的流程圖有好幾頁：使用者選要哪幾頁（選了才放進草稿）
+    var draftPagesChoice: DraftPagesChoice?
+    struct DraftPagesChoice: Identifiable {
+        var meetingId: Int64
+        var file: String
+        var fileName: String
+        var format: String
+        var pages: [DiagramImport.Page]
+        var replacing: String?
+        var id: String { file }
+    }
+
+    /// 上傳已經畫好的流程圖當草稿（版本 1）：draw.io、BPMN 照原樣讀（名稱、泳道、判斷一個字都不改，不經過整理工具）；
+    /// 讀不出結構的 PDF、圖片交給整理工具看圖照抄。原檔留著（打開、會前資料用）。可以一次選好幾個檔，每個檔一張（或好幾頁）
+    func uploadDraftDiagrams(_ urls: [URL], replacing draftId: String? = nil) {
+        for (k, url) in urls.enumerated() { uploadDraftDiagram(url, replacing: k == 0 ? draftId : nil) }
+    }
+
+    func uploadDraftDiagram(_ url: URL, replacing draftId: String? = nil) {
+        guard let id = selection, readyForAction(id), canAddDraft(replacing: draftId) else { return }
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        let language = detail?.meeting.meetingLanguage ?? .zh
+        let name = url.lastPathComponent
+        do {
+            let result = try DiagramImport.read(url, language: language)
+            switch result {
+            case .exact(let pages, let format):
+                let file = try keepDraftFile(url, meetingId: id)
+                if pages.count == 1 { setUploadedDrafts([pages[0]], file: file, fileName: name, format: format, meetingId: id, replacing: draftId) }
+                else { draftPagesChoice = DraftPagesChoice(meetingId: id, file: file, fileName: name, format: format, pages: pages, replacing: draftId) }
+            case .drawing:
+                guard workshopReady(analysis: false) != nil else { return }
+                let file = try keepDraftFile(url, meetingId: id)
+                // 檔裡的文字一起給整理工具，名稱才不會抄錯
+                let text = String(((try? DocumentReader.read(url, language: language))?.pages.joined(separator: "\n\n") ?? "").prefix(30_000))
+                perform(.detail(.meeting)) {
+                    _ = try db.enqueue(id, kind: .workshop, payload: WorkshopJob(mode: .draftFromDrawing, text: text,
+                                                                                source: String(localized: "檔案「\(name)」"), file: file, draftId: draftId).json)
+                }
+                runner.wake()
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// 多頁的流程圖選了哪幾頁：每一頁一張草稿（換掉的那張用第一頁）
+    func chooseDraftPages(_ choice: DraftPagesChoice, _ pages: [Int]) {
+        draftPagesChoice = nil
+        let chosen = pages.sorted().filter { choice.pages.indices.contains($0) }.map { choice.pages[$0] }
+        guard !chosen.isEmpty else {
+            if !choice.file.isEmpty, detail?.workshop?.plan.drafts.contains(where: { $0.file == choice.file }) != true {
+                try? FileManager.default.removeItem(at: Paths.documentsDir.appendingPathComponent(choice.file))
+            }
+            return
+        }
+        setUploadedDrafts(chosen, file: choice.file, fileName: choice.fileName, format: choice.format, meetingId: choice.meetingId,
+                          replacing: choice.replacing, named: choice.pages.count > 1)
+    }
+
+    private func setUploadedDrafts(_ pages: [DiagramImport.Page], file: String, fileName: String, format: String, meetingId: Int64,
+                                   replacing draftId: String?, named: Bool = false) {
+        let room = WorkshopPlan.maxDrafts - (detail?.workshop?.plan.drafts.count ?? 0) + (draftId == nil ? 0 : 1)
+        let pages = Array(pages.prefix(max(1, room)))
+        for (k, page) in pages.enumerated() {
+            var draft = WorkshopDraft(diagram: page.diagram)
+            draft.source = named ? String(localized: "你畫的圖：\(format) 檔「\(fileName)」的「\(page.name)」")
+                                 : String(localized: "你畫的圖：\(format) 檔「\(fileName)」")
+            draft.text = Workshop.draftText(page.diagram)
+            draft.dropped = page.skipped
+            draft.file = file
+            draft.exact = true
+            putDraft(draft, replacing: k == 0 ? draftId : nil, meetingId: meetingId)
+        }
+        let boxes = pages.reduce(0) { $0 + $1.diagram.nodes.count }
+        let numbered = pages.contains { $0.numbered }
+        noticeMessage = (pages.count > 1 ? String(localized: "加了 \(pages.count) 張草稿，共 \(boxes) 個框。") : String(localized: "讀進了 \(boxes) 個框。"))
+            + (numbered ? String(localized: "原本的步驟沒有編號，KelNote 依流程的順序補上了。") : String(localized: "名稱和編號照你的圖。"))
+    }
+
+    /// 原檔複製到 documents/workshop/<會議>/：同名的加上編號
+    private func keepDraftFile(_ url: URL, meetingId: Int64) throws -> String {
+        let folder = "workshop/\(meetingId)"
+        let dir = Paths.documentsDir.appendingPathComponent(folder, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let safe = DocumentStore.safeName(url.lastPathComponent)
+        var name = safe, k = 2
+        let base = (safe as NSString).deletingPathExtension, ext = (safe as NSString).pathExtension
+        while FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path) {
+            name = "\(base) \(k)" + (ext.isEmpty ? "" : ".\(ext)"); k += 1
+        }
+        try FileManager.default.copyItem(at: url, to: dir.appendingPathComponent(name))
+        return folder + "/" + name
+    }
+
+    /// 打開讀進來的原檔（draw.io、PDF…用系統預設的 app）
+    func openDraftFile(_ draftId: String) {
+        guard let file = detail?.workshop?.plan.drafts.first(where: { $0.id == draftId })?.file, !file.isEmpty else { return }
+        let url = Paths.documentsDir.appendingPathComponent(file)
+        guard FileManager.default.fileExists(atPath: url.path) else { errorMessage = String(localized: "找不到原檔了"); return }
+        NSWorkspace.shared.open(url)
     }
 
     /// 客戶說的流程畫成泳道圖（走原本的畫圖流程，畫好放在「圖」）
@@ -2026,12 +2157,10 @@ final class AppModel {
         _ = drawDescribed("Draw the client's walkthrough as a BPMN-style swimlane: one lane per role, show hand-offs, exceptions as labelled branches. Steps:\n" + lines.joined(separator: "\n"))  // l10n-skip
     }
 
-    func importDraftFile(_ url: URL) { importDraftFileImpl(url) }
-
-    func removeDraft() { updateWorkshopPlan { $0.draft = nil; $0.draftSource = ""; $0.draftText = ""; $0.draftComments = [] } }
+    func importDraftFile(_ url: URL, replacing draftId: String? = nil) { importDraftFileImpl(url, replacing: draftId) }
 
     /// 讀進一個檔案當草稿來源（Word、PDF、文字、簡報…）：讀出文字，整理成流程
-    private func importDraftFileImpl(_ url: URL) {
+    private func importDraftFileImpl(_ url: URL, replacing draftId: String?) {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         let language = detail?.meeting.meetingLanguage ?? .zh
@@ -2039,7 +2168,7 @@ final class AppModel {
             let result = try DocumentReader.read(url, language: language)
             let text = result.pages.joined(separator: "\n\n")
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DocumentReader.DocumentError.empty(url.lastPathComponent) }
-            _ = draftFromText(String(text.prefix(30_000)), source: String(localized: "檔案「\(url.lastPathComponent)」"))
+            _ = draftFromText(String(text.prefix(30_000)), source: String(localized: "檔案「\(url.lastPathComponent)」"), draftId: draftId)
         } catch {
             errorMessage = error.localizedDescription
         }

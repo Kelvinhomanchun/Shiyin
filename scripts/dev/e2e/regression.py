@@ -806,7 +806,99 @@ def r_30():
             f"long {long_ok} {a['draftNodes']}/{a['draftDropped']} cut {cut_ok} {b['draftNodes']}/{b['draftDropped']} coverage {coverage_ok} {i1['omitted']!r} pdf {len(pdf)} pre-read {pre_ok} {text[:200]!r}")
 
 
-CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30]
+FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
+DRAWN = ["|start|AMS|Start", "1|step|AMS|Send claim files by email", "2|step|Claims analyst|Rename files",
+         "|decision|Claims analyst|Files complete?", "|step|Claims analyst|Refresh Power BI", "|step|Finance manager|Approve release", "|end|Finance manager|End"]
+
+
+def r_31():
+    """Workshop: drawn processes upload as drafts as drawn (draw.io, compressed draw.io, draw.io PDF/PNG/SVG, BPMN) without the AI; several drafts per workshop (pages picked from a multi-page file, add, replace, reorder, remove); a plain PDF is copied from its picture; the originals are kept; the analysis and the pre-read cover every draft."""
+    if os.path.exists("/tmp/kn-workshop-id.txt"): os.remove("/tmp/kn-workshop-id.txt")
+    e.ctl("workshopplan", "Uploaded draft workshop", wait=2)
+    wid = int(open("/tmp/kn-workshop-id.txt").read())
+    e.ctl("select", wid, wait=1)
+    def ai_n(): return len(e.ai_calls("workshop-draft")) + len(e.ai_calls("workshop-drawing"))
+    n_ai = ai_n()
+    def exact(a):
+        # labels as drawn (HTML line break → space, "2. Rename files" keeps its number), lanes, the decision, Yes / "No, ask again" (dashed), the note left out
+        refs = [l.split("|")[0] for l in a["draftLabels"]]
+        labels = [l.split("|", 1)[1].split("|", 2) for l in a["draftLabels"]]
+        want = [d.split("|", 1)[1].split("|", 2) for d in DRAWN]
+        return (len(labels) == 7 and labels[:6] == want[:6] and labels[6][0] == "end" and a["draftKind"] == "swimlane" and a["draftDirection"] == "across"
+                and "Files complete?>Refresh Power BI|Yes|false" in a["draftEdges"]
+                and "Files complete?>Send claim files by email|No, ask again|true" in a["draftEdges"]
+                and refs[2] == "2" and a["draftExact"] and a["draftDropped"] == 1 and a["draftFile"].startswith(f"workshop/{wid}/")
+                and not any("month-end" in l for l in a["draftLabels"]))
+    # each format replaces draft 1 (one draft at a time); multi-page draw.io asks which pages
+    results = {}
+    for name in ("lanes.drawio", "lanes-compressed.drawio", "lanes-embed.pdf", "lanes-embed.png", "lanes-embed.svg"):
+        e.ctl("workshopuploadreplace" if ws(wid)["drafts"] else "workshopupload", wid, *( [0] if ws(wid)["drafts"] else [] ), f"{FIX}/{name}", wait=1.5)
+        a = ws(wid)
+        if a["pagesChoice"]:
+            results[name + ":pages"] = a["pagesChoice"]
+            e.ctl("workshoppage", "0", wait=1.5)
+            a = ws(wid)
+        results[name] = a
+    one_ok = all(len(results[n]["drafts"]) == 1 for n in results if ":" not in n)
+    drawio_ok = all(exact(results[n]) and results.get(n + ":pages") == ["As-is", "To-be"] for n in ("lanes.drawio", "lanes-compressed.drawio"))
+    embed_ok = all(exact(results[n]) for n in ("lanes-embed.pdf", "lanes-embed.png", "lanes-embed.svg"))
+    # several drafts: both pages of a file at once, then a BPMN added → 3 drafts with separate node ids
+    e.ctl("workshopremovedraft", wid, wait=1)
+    e.ctl("workshopupload", wid, f"{FIX}/lanes.drawio", wait=1.5); e.ctl("workshoppage", "0,1", wait=1.5)
+    e.ctl("workshopupload", wid, f"{FIX}/claims.bpmn", wait=1.5)
+    m = ws(wid)
+    ds = [x.split("|") for x in m["drafts"]]
+    b = m   # draftLabels / draftEdges show the last draft (the BPMN)
+    bl = [l.split("|") for l in b["draftLabels"]]
+    bpmn_ok = ([x[3] for x in bl] == ["Month end", "Send claim files", "Rename files", "Files complete?", "Refresh Power BI", "Approve release", "Report issued"]
+               and [x[1] for x in bl] == ["start", "step", "step", "decision", "step", "step", "end"]
+               and [x[0] for x in bl] == ["", "1", "2", "3", "4", "5", ""]
+               and bl[1][2] == "AMS" and bl[5][2] == "Finance manager" and b["draftKind"] == "swimlane"
+               and "Files complete?>Send claim files|No|false" in b["draftEdges"] and b["draftExact"])
+    many_ok = ([x[0] for x in ds] == ["draft", "draft2", "draft3"] and [x[1] for x in ds] == ["As-is", "To-be", "Monthly claims report"]
+               and ds[0][4] == ds[1][4] and ds[2][4].endswith("claims.bpmn"))
+    no_ai = ai_n() == n_ai
+    # reorder, then analyse: the AI sees all three drafts, the steps of every draft get a finding
+    e.ctl("workshopmovedraft", wid, 2, -1, wait=1)
+    order = [x.split("|")[1] for x in ws(wid)["drafts"]]
+    order_ok = order == ["As-is", "Monthly claims report", "To-be"]
+    folder = f"{HOME}/documents/workshop/{wid}"
+    kept = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+    keep_ok = kept == ["claims.bpmn", "lanes.drawio"]
+    # the pre-read shows every draft
+    d = f"{OUT}/preread31"; shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    e.ctl("workshopexport", wid, "preread", "docx", f"{d}/p.docx", wait=1); wait_file(f"{d}/p.docx", 60)
+    xml = ""
+    if os.path.exists(f"{d}/p.docx"):
+        with zipfile.ZipFile(f"{d}/p.docx") as z: xml = z.read("word/document.xml").decode("utf-8", "ignore")
+    pre_ok = xml.count("<w:drawing>") == 3 and "To-be" in xml and "Monthly claims report" in xml
+    # remove one draft: its file stays while another draft still uses it
+    e.ctl("workshopremovedraft", wid, 2, wait=1)   # To-be (shares lanes.drawio with As-is)
+    after = [x.split("|")[1] for x in ws(wid)["drafts"]]
+    shared_ok = sorted(os.listdir(folder)) == ["claims.bpmn", "lanes.drawio"]   # As-is still uses lanes.drawio
+    # a plain PDF (no diagram inside) → the AI copies it from the page picture; it is added as another draft
+    e.ctl("workshopupload", wid, f"{FIX}/lanes-plain.pdf", wait=1); idle(); time.sleep(1.5)
+    c = ws(wid)
+    calls = e.ai_calls("workshop-drawing")
+    plain_ok = (len(calls) == 1 and calls[0]["kind"] in ("workshop-drawing:1", "workshop-drawing:2") and "Send claim files" in calls[0]["prompt"]
+                and len(c["drafts"]) == 3 and c["drafts"][2].split("|")[2] == "7" and not c["draftExact"] and c["draftFile"].endswith("lanes-plain.pdf"))
+    # remove all: the drafts and their files go
+    e.ctl("workshopremovedraft", wid, wait=1)
+    r = ws(wid)
+    remove_ok = r["drafts"] == [] and os.listdir(folder) == [] and after == ["As-is", "Monthly claims report"] and shared_ok
+    # Visio: a clear message, nothing changed
+    open(HOME + "/x.vsdx", "wb").write(b"PK\x03\x04")
+    e.ctl("workshopupload", wid, HOME + "/x.vsdx", wait=1)
+    v = ws(wid)
+    visio_ok = "Visio" in v["error"] and v["drafts"] == []
+    e.ctl("dismisserror", wait=0.3)
+    e.check("R-31", "Workshop: drawn processes upload as drafts as drawn (draw.io, compressed, draw.io PDF/PNG/SVG, BPMN) without the AI; several drafts (pick pages, add, replace, reorder, remove); a plain PDF is copied from its picture; originals kept; pre-read has every draft",
+            one_ok and drawio_ok and embed_ok and bpmn_ok and many_ok and no_ai and order_ok and keep_ok and pre_ok and plain_ok and remove_ok and visio_ok,
+            f"one {one_ok} drawio {drawio_ok} embed {embed_ok} bpmn {bpmn_ok} many {many_ok} {ds} noAI {no_ai} order {order} kept {kept} preread {pre_ok} {xml.count('<w:drawing>')} plain {plain_ok} remove {remove_ok} {after} visio {visio_ok}\n"
+            f"      lanes {results['lanes.drawio']['draftLabels']} {results['lanes.drawio']['draftEdges']}\n      bpmn {bl}\n      plain {[x['kind'] for x in calls]} {c['drafts']} err {c['error']} {v['error']}")
+
+
+CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31]
 
 
 def main():
