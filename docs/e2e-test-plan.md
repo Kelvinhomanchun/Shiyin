@@ -74,6 +74,9 @@ background job in the TC-2 group is checked for that.
 | R-30 | Workshop | A 20-step draft keeps all 20 steps, a 40-step draft keeps 24 and says 16 were left out; a long recording tells which range the AI did not read (first and last parts are always sent); the pre-read (Word and PDF) has time, place, scope, questions and the draft diagram, with no analysis and no "to confirm" |
 | R-31 | Workshop | Uploading drawn processes: .drawio (plain and compressed), draw.io PDF/PNG/SVG with the diagram inside and BPMN 2.0 become drafts exactly as drawn (labels, numbers, lanes, decision, Yes / dashed No, start/end, the note left out) with no AI call; a 2-page draw.io asks which pages and both can be added; several drafts per workshop (add, replace, reorder, remove; a file shared by two pages stays until neither uses it); a plain PDF is copied from its page picture by the AI; the pre-read has every draft; Visio says to save as PDF or BPMN |
 | R-32 | Workshop | A draw.io drawn with decorated boxes (step number, channel badge and system box inside each step; a legend group; a dashed "optional, any order" box; a link circle named by the text under it; an end labelled with a page number) imports as drawn: number = step ID, system = detail, no badge/legend/box becomes a step |
+| R-33 | Upstream 5.5 | While recording, ⌃⌥⌘M pauses and resumes the microphone; the paused time is saved with the meeting (mic_pauses, migration fork-mic-pauses); the hotkey is released after recording |
+| R-34 | Upstream 5.4 | Echo removal: a stereo recording whose mic channel has a delayed copy of the computer audio is found to have echo and a cleaned mic track is written; without echo nothing is written |
+| R-35 | Upstream 5.4 | Transcribe first: on a scratch database, the chosen queued transcription is taken next and the others keep their order (jobs.priority, migration fork-job-priority) |
 
 ## Last run (2026-11-26)
 
@@ -129,4 +132,4 @@ New meeting type for requirements workshops (design in the conversation of 2026-
 meeting (purpose, scope, owner, question list, draft diagram from text or a file), a question checklist beside the
 recording, then an analysis where every item is "unconfirmed (AI)" until the user confirms it, with the speaker, time
 and quote behind it. Deliverables: Word/PDF workshop summary and an Excel workbook with CBAF IDs and columns.
-Cases R-24 to R-32 cover the new parts; R-1 to R-23 cover everything that existed before.
+Cases R-24 to R-32 cover the new parts, R-33 to R-35 the upstream batch of 2026-11-30; R-1 to R-23 cover everything that existed before.

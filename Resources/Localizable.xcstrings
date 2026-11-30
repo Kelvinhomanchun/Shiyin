@@ -37798,7 +37798,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When you record “Microphone + computer audio” and take the call on speakers, the microphone also picks up the other side. Before transcribing, Shiyin uses the computer audio to remove that echo so their words are recognized more accurately. With headphones, or when there’s no echo, nothing changes. The recording keeps the original sound."
+            "value": "When you record “Microphone + computer audio” and take the call on speakers, the microphone also picks up the other side. Before transcribing, KelNote uses the computer audio to remove that echo so their words are recognized more accurately. With headphones, or when there’s no echo, nothing changes. The recording keeps the original sound."
           }
         }
       }

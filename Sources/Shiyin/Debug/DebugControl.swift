@@ -704,6 +704,26 @@ enum DebugControl {
         case "noteslanguage": model.selection = id; model.setNotesLanguage(MeetingLanguage(rawValue: args.count > 2 ? args[2] : ""))   // noteslanguage <id> [en|…]；沒給是跟著預設
         case "transcribe-eval": transcribeEval(audio: args[1], options: args[2], output: args[3])   // design §17.1
         case "echo-eval": echoEval(audio: args[1], output: args[2], report: args[3])   // design §97.5
+        case "prioritycheck":   // prioritycheck <輸出.json>：在暫存資料庫排三場轉錄、把第三場排到最前面，寫出拿工作的順序（design §96，regression R-35）
+            let out = args[1]
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("kn-priority-\(UUID().uuidString)")
+            var result: [String: Any] = [:]
+            do {
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                let db = try AppDatabase(path: dir.appendingPathComponent("p.sqlite").path)
+                var ids: [Int64] = []
+                for n in 1...3 {
+                    let m = try db.insertMeeting(Meeting(title: "P\(n)", meetingDate: "2026-11-30", sourceFilename: "p\(n).m4a"), audioExtension: nil)
+                    ids.append(m.id!)
+                    _ = try db.enqueue(m.id!, kind: .transcribe)
+                }
+                let moved = try db.prioritizeTranscription([ids[2]])
+                var order: [Int64] = []
+                while let job = try db.claimNext(lane: .transcribe) { order.append(job.meetingId) }
+                result = ["meetings": ids, "moved": moved, "order": order]
+            } catch { result = ["error": error.localizedDescription] }
+            try? FileManager.default.removeItem(at: dir)
+            write(result, to: out)
         case "dump-golden": GoldenDump.run(fixtures: args[1], output: args[2])   // design-windows §4.1
         case "seedfixtures": GoldenDump.seed(fixtures: args[1], keys: Array(args.dropFirst(2)), into: model)   // 本地 MCP 的示範會議（design §44.6）
         case "mcpsetup":   // mcpsetup claudecode|codex|desktop <輸出.json>：等於按設定頁的「加到…」（design §44.6）

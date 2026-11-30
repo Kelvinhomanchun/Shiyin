@@ -920,7 +920,69 @@ def r_32():
             ok, f"labels {a['draftLabels']} details {a['draftDetails']} edges {a['draftEdges']} dropped {a['draftDropped']}")
 
 
-CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32]
+def r_33():
+    """Mic pause hotkey ⌃⌥⌘M (upstream 5.5): while recording the hotkey pauses the microphone, the paused time is kept on the meeting (mic_pauses) and shown in its transcript."""
+    clip = HOME + "/clip.m4a"
+    e.ctl("record-sim", clip, "4", "1", wait=3)
+    reg = state()["micPauses"]["hotkey"]
+    e.ctl("hotkey", "mic", wait=2); on = state()["recorder"]["micPaused"]
+    e.ctl("hotkey", "mic", wait=1); off = state()["recorder"]["micPaused"]
+    live = state()["micPauses"]["live"]
+    e.ctl("record", "stop", wait=3)
+    mid = e.q("SELECT max(id) FROM meetings")[0][0]
+    rows = e.q("SELECT start, end FROM mic_pauses WHERE meeting_id = ?", mid)
+    after = state()["micPauses"]["hotkey"]
+    e.check("R-33", "⌃⌥⌘M pauses and resumes the microphone while recording; the paused time is saved with the meeting; the hotkey is off after recording",
+            reg and on and not off and len(live) == 1 and len(rows) == 1 and rows[0][1] > rows[0][0] and not after,
+            f"registered {reg} on {on} off {off} live {live} saved {rows} after {after}")
+
+
+def r_34():
+    """Echo removal before transcription (upstream 5.4): a stereo recording whose mic channel carries a delayed copy of the computer audio is found to have echo and a cleaned mic track is written; a recording without echo writes nothing."""
+    import math, struct, wave, random
+    rate = 16000; n = rate * 20
+    random.seed(4)
+    # computer audio: bursts of noise-like "speech"; mic: own quiet voice + the computer audio 120 ms later, softer
+    remote = [0.0] * n; local = [0.0] * n
+    for k in range(0, 20, 2):
+        for i in range(k * rate, k * rate + rate):
+            remote[i] = 0.4 * math.sin(i * 0.07 + math.sin(i * 0.003) * 9) * random.uniform(0.6, 1.0)
+    for k in range(1, 20, 4):
+        for i in range(k * rate, k * rate + rate // 2):
+            local[i] = 0.3 * math.sin(i * 0.11 + math.sin(i * 0.002) * 7)
+    lag = int(0.12 * rate)
+    os.makedirs(OUT, exist_ok=True)
+    def write(path, mic, ref):
+        with wave.open(path, "wb") as w:
+            w.setnchannels(2); w.setsampwidth(2); w.setframerate(rate)
+            w.writeframes(b"".join(struct.pack("<hh", int(max(-1, min(1, a)) * 32000), int(max(-1, min(1, b)) * 32000)) for a, b in zip(mic, ref)))
+    echoed = [local[i] + (0.5 * remote[i - lag] if i >= lag else 0) for i in range(n)]
+    write(HOME + "/echo.wav", echoed, remote)
+    write(HOME + "/noecho.wav", local, remote)
+    results = {}
+    for name in ("echo", "noecho"):
+        rep, out = f"{OUT}/{name}-report.json", f"{OUT}/{name}-clean.wav"
+        if os.path.exists(rep): os.remove(rep)
+        e.ctl("echo-eval", f"{HOME}/{name}.wav", out, rep, wait=1)
+        wait_file(rep, timeout=60)
+        r = json.load(open(rep)) if os.path.exists(rep) else {}
+        results[name] = (r.get("echoFound"), os.path.exists(out), r.get("error"))
+    e.check("R-34", "Echo removal finds the speaker echo in the mic channel and writes a cleaned track; no echo, no change",
+            results["echo"][:2] == (True, True) and results["noecho"][:2] == (False, False), f"{results}")
+
+
+def r_35():
+    """Transcribe first (upstream 5.4): on a scratch database, three queued transcriptions; moving the third to the front makes it the next one taken, the others keep their order."""
+    os.makedirs(OUT, exist_ok=True)
+    out = f"{OUT}/priority.json"
+    if os.path.exists(out): os.remove(out)
+    e.ctl("prioritycheck", out, wait=1); wait_file(out, timeout=20)
+    r = json.load(open(out)) if os.path.exists(out) else {}
+    m = r.get("meetings", [])
+    e.check("R-35", "“Transcribe this one first” moves that meeting to the front of the transcription queue; the rest keep their order",
+            len(m) == 3 and r.get("order") == [m[2], m[0], m[1]], f"{r}")
+
+CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35]
 
 
 def main():
