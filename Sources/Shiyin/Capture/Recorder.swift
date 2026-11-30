@@ -519,7 +519,7 @@ final class Recorder {
             let next = try RecordingWriter(url: url, channels: 2, offset: writer.recordedSeconds)
             let system = SystemAudioSource()
             system.onSamples = { [weak next] samples in next?.append(channel: 1, samples) }
-            system.onInterruption = { [weak self] _ in Task { @MainActor in self?.scheduleRestart(1) } }
+            system.onInterruption = { [weak self] in Task { @MainActor in self?.scheduleRestart(1) } }
             try system.start()
             mic.onSamples = { [weak next] samples in next?.append(channel: 0, samples) }
             next.onMix = tap.handler
