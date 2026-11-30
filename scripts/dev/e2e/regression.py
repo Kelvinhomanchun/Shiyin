@@ -982,7 +982,30 @@ def r_35():
     e.check("R-35", "“Transcribe this one first” moves that meeting to the front of the transcription queue; the rest keep their order",
             len(m) == 3 and r.get("order") == [m[2], m[0], m[1]], f"{r}")
 
-CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35]
+def r_36():
+    """Hide from screen sharing, only while recording (KelNote): with "only while recording" on, the main window can be captured when not recording and is hidden while recording; with it off, it is hidden all the time; with the main switch off, never. The user's own setting overrides in-memory defaults, so each mode is a relaunch with launch arguments."""
+    def main_sharing():
+        wins = [w for w in state()["windows"] if w["visible"] and w["width"] > 600]
+        return wins[0]["sharing"] if wins else None
+    clip = HOME + "/clip.m4a"
+    got = {}
+    saved = list(e.EXTRA_ARGS)
+    try:
+        for mode, hide, only in (("recOnly", "YES", "YES"), ("always", "YES", "NO"), ("off", "NO", "YES")):
+            e.EXTRA_ARGS[:] = saved + ["-hideFromScreenSharing", hide, "-hideFromScreenSharingOnlyRecording", only]
+            e.restart(); time.sleep(2)
+            got[mode + " idle"] = main_sharing()
+            e.ctl("record-sim", clip, "4", "1", wait=3); got[mode + " recording"] = main_sharing()
+            e.ctl("record", "stop", wait=3); got[mode + " after"] = main_sharing()
+    finally:
+        e.EXTRA_ARGS[:] = saved
+        e.restart()
+    want = {"recOnly idle": 1, "recOnly recording": 0, "recOnly after": 1, "always idle": 0, "always recording": 0, "always after": 0,
+            "off idle": 1, "off recording": 1, "off after": 1}
+    e.check("R-36", "Hide from screen sharing “only while recording”: capturable when not recording, hidden while recording; “always” hides it all the time; off never hides",
+            got == want, f"got {got} (0 hidden, 1 capturable)")
+
+CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36]
 
 
 def main():

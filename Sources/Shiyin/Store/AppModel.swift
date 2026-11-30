@@ -594,6 +594,7 @@ final class AppModel {
             GlobalHotKey.shared.setBookmarkEnabled(AppSettings.bookmarkHotKey)
             GlobalHotKey.shared.setScreenshotEnabled(AppSettings.screenshotHotKey)
             GlobalHotKey.shared.setMicEnabled(AppSettings.micHotKey)
+            WindowSharing.recording = true
         }
         recorder.onLevelHint = { [weak self] hint in self?.levelHintAppeared(hint) }
         recorder.microphoneUser = { [weak self] in self?.meetingDetector.microphoneUser() }
@@ -1168,6 +1169,7 @@ final class AppModel {
         GlobalHotKey.shared.setBookmarkEnabled(false)   // 不錄音時不佔用 ⌃⌥⌘B、⌃⌥⌘S
         GlobalHotKey.shared.setScreenshotEnabled(false)
         GlobalHotKey.shared.setMicEnabled(false)
+        WindowSharing.recording = false
         // 麥克風暫停的時段（R116.7）：逐字稿標示用
         if !result.micPauses.isEmpty { try? db.setMicPauses(result.meetingId, result.micPauses) }
         do {

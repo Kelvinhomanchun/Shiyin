@@ -1202,7 +1202,10 @@ enum DebugControl {
             model.reloadPeopleOverview()
             model.selectedPerson = id
         case "hidesharing":   // hidesharing on|off：改預設值（只在記憶體，不寫進共用設定；共用設定裡有值時以它為準），套用到所有視窗（design §53）
-            UserDefaults.standard.register(defaults: [AppSettings.hideFromScreenSharingKey: args[1] == "on"])
+            // hidesharing on|off [always|recording]：後面是「只在錄音中藏起來」
+            var defaults: [String: Any] = [AppSettings.hideFromScreenSharingKey: args[1] == "on"]
+            if args.count > 2 { defaults[AppSettings.hideOnlyWhileRecordingKey] = args[2] == "recording" }
+            UserDefaults.standard.register(defaults: defaults)
             WindowSharing.applyAll()
         case "systempermission":   // systempermission <denied|granted|notDetermined|real>：蓋掉查到的「錄製系統音訊」權限（design §51.1）
             SystemAudioPermission.debugOverride = SystemAudioPermission(rawValue: args[1])

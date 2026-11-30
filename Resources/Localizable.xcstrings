@@ -10910,6 +10910,29 @@
         }
       }
     },
+    "只在錄音中藏起來": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only while recording"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在錄音中藏起來"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在录音中藏起来"
+          }
+        }
+      }
+    },
     "只影響中文會議的逐字稿、會議紀錄和匯出，介面文字不變。已經做好的會議不會變，重新轉錄或重新整理後才會換。": {
       "extractionState": "manual",
       "localizations": {
@@ -26025,6 +26048,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not asked"
+          }
+        }
+      }
+    },
+    "沒在錄音時，截圖、分享畫面照常看得到拾音，可以截會議紀錄給別人。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you're not recording, screenshots and screen sharing show KelNote as usual, so you can capture meeting notes to send to others."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒在錄音時，截圖、分享畫面照常看得到 KelNote，可以截會議紀錄給別人。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没在录音时，截图、分享画面照常看得到 KelNote，可以截会议纪录给别人。"
           }
         }
       }

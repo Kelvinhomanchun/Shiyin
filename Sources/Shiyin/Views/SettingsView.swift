@@ -84,7 +84,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .speakers: [String(localized: "記住說話者的聲音，之後的會議自動帶入名字"), String(localized: "我的聲音"), String(localized: "認識的人")]
         case .glossary: [String(localized: "新增詞彙")]
         case .general:
-            [String(localized: "KelNote 的語言"), "Language", "English", "中文", String(localized: "會議內容的文字大小"), String(localized: "分享畫面時藏起拾音的視窗"),  // l10n-skip String(localized: "重新顯示首次使用引導"),
+            [String(localized: "KelNote 的語言"), "Language", "English", "中文", String(localized: "會議內容的文字大小"), String(localized: "分享畫面時藏起拾音的視窗"),  // l10n-skip
+             String(localized: "只在錄音中藏起來"), String(localized: "重新顯示首次使用引導"),
              String(localized: "重建搜尋索引"), String(localized: "匿名使用統計")]
         case .ai: [String(localized: "讓 AI 工具讀取會議"), "MCP", "Claude Code", "Claude Desktop", "Codex"]
         case .enterprise: [String(localized: "網址"), String(localized: "登入")]
@@ -1678,6 +1679,7 @@ struct AdvancedSettings: View {
     @Environment(AppModel.self) private var model
     @AppStorage(AppSettings.textSizeKey) private var textSize = 0
     @AppStorage(AppSettings.hideFromScreenSharingKey) private var hideFromScreenSharing = false
+    @AppStorage(AppSettings.hideOnlyWhileRecordingKey) private var hideOnlyWhileRecording = true
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
     @AppStorage(Updater.urlKey) private var updateURL = ""
     @State private var showingUsageStats = false
@@ -1699,6 +1701,13 @@ struct AdvancedSettings: View {
                     Toggle("分享畫面時藏起拾音的視窗", isOn: $hideFromScreenSharing)
                     Text("打開後，用 Zoom、Teams、Google Meet 分享整個螢幕時，別人看不到拾音（例如其他會議的紀錄）。截圖、螢幕錄影也拍不到拾音。")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    // 只在錄音中藏起來（fork）：沒在錄音時照常截得到，可以截會議紀錄傳給別人
+                    Toggle("只在錄音中藏起來", isOn: $hideOnlyWhileRecording)
+                        .disabled(!hideFromScreenSharing)
+                        .padding(.leading, 20)
+                    Text("沒在錄音時，截圖、分享畫面照常看得到拾音，可以截會議紀錄給別人。")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, 20)
                 }
                 Section {
                     Button("重新顯示首次使用引導") {

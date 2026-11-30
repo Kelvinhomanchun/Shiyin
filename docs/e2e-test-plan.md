@@ -77,6 +77,7 @@ background job in the TC-2 group is checked for that.
 | R-33 | Upstream 5.5 | While recording, ⌃⌥⌘M pauses and resumes the microphone; the paused time is saved with the meeting (mic_pauses, migration fork-mic-pauses); the hotkey is released after recording |
 | R-34 | Upstream 5.4 | Echo removal: a stereo recording whose mic channel has a delayed copy of the computer audio is found to have echo and a cleaned mic track is written; without echo nothing is written |
 | R-35 | Upstream 5.4 | Transcribe first: on a scratch database, the chosen queued transcription is taken next and the others keep their order (jobs.priority, migration fork-job-priority) |
+| R-36 | General | Hide from screen sharing “Only while recording”: when not recording KelNote can be captured (screenshots, screen sharing); while recording it is hidden; with “only while recording” off it is hidden all the time; with the main switch off never |
 
 ## Last run (2026-11-26)
 
