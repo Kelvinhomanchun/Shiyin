@@ -543,7 +543,8 @@ final class AppModel {
         recorder.onLanguageChange = { [weak self] id, language in
             guard let self else { return }
             self.perform { try self.db.setLanguage(id, language) }
-            Task { await self.liveTranslator.start(language: language, enabled: AppSettings.liveTranslation) }
+            // 換了會議語言（R16）：已經翻好的句子留著
+            Task { await self.liveTranslator.start(language: language, enabled: AppSettings.liveTranslation, keepTranslations: true) }
         }
         notifier.onOpen = { [weak self] id in self?.reveal(id) }
     }
