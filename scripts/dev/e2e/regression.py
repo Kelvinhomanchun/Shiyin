@@ -1027,12 +1027,19 @@ def r_37():
             f"group {gid} members {members} renamed {renamed} sidebar {mode} gone {gone}")
 
 
+def clear_translation_defaults():
+    """The debug build shares the user's defaults domain: turning translation or the caption window on writes there, so undo it."""
+    for key in ("liveTranslation", "liveTranslationAsked", "subtitleWindow", "NSWindow Frame SubtitlePanel", "translationDisplay", "emailShareItems"):
+        subprocess.run(["defaults", "delete", "com.weiwei.shiyin", key], capture_output=True)
+
+
 def r_38():
     """Live translation while recording (upstream 5.5, fake translator): turn on Translate in a Cantonese recording, finished lines get a translation, the caption window opens and closes with ⌃⌥⌘T and closes when recording stops."""
     clip = HOME + "/clip.m4a"
     saved = list(e.EXTRA_ARGS)
     try:
         e.EXTRA_ARGS[:] = saved + ["-debugFakeTranslation", "YES", "-defaultMeetingLanguage", "yue"]
+        clear_translation_defaults()
         e.restart(); time.sleep(2)
         e.ctl("record-sim", clip, "8", "1", wait=3)
         avail = state()["liveTranslation"]["available"]
@@ -1048,6 +1055,7 @@ def r_38():
     finally:
         e.EXTRA_ARGS[:] = saved
         e.restart()
+        clear_translation_defaults()
     lines = shown.get("lines", [])
     e.check("R-38", "Live translation: a Cantonese recording can be translated, lines get translations, the caption window toggles with ⌃⌥⌘T and closes after recording",
             avail and lt["enabled"] and lt["translated"] > 0 and shown["visible"] and shown["hotkey"] and not hidden and not after["visible"] and not after["hotkey"]
@@ -1105,6 +1113,7 @@ def r_40():
     wait_file(sheet, timeout=60)
     s2 = json.load(open(sheet)) if os.path.exists(sheet) else {}
     e.ctl("exportsheet", "0", wait=0.5)
+    clear_translation_defaults()
     e.check("R-40", "Email out: notes PDF, Word and .shiyin are made as attachments, subject and text filled in; the export sheet's Email page hands them over",
             ok_files and pdf_ok and r.get("subject") and "Attached" in r.get("body", "") and len(s2.get("files", [])) >= 1 and "Attached" in s2.get("body", ""),
             f"files {names} subject {r.get('subject')!r} body {r.get('body', '')[:80]!r} sheet {[(f['name']) for f in s2.get('files', [])]} {r.get('error')}")
