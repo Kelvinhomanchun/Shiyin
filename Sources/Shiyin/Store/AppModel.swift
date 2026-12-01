@@ -850,7 +850,7 @@ final class AppModel {
         loaded.workshopJobs = (try? db.activeWorkshopJobs(id)) ?? []
         loaded.micPauses = (try? db.micPauses(id)) ?? []
         loaded.speakerCandidates = (try? db.voiceprintCandidates(id)) ?? [:]
-        loaded.cleanLines = TranscriptCleanup.stripEchoes((try? db.cleanLines(id)) ?? [:], segments: segments, names: loaded.speakers,
+        loaded.cleanLines = TranscriptCleanup.stripEchoes((try? db.cleanLines(id)) ?? [:], segments: loaded.segments, names: loaded.speakers,
                                                           language: meeting.meetingLanguage)
         loaded.cleanFailure = ((try? db.lastJob(id, kind: .clean)) ?? nil).flatMap { $0.status == .failed ? ($0.error ?? "") : nil }
         // 「我」（R80）：連到有 enroll 聲紋的那個人的說話者，頭像加一圈青瓷綠（design §58.2）
