@@ -1493,10 +1493,37 @@ enum DebugControl {
         case "opennotification": if let id { model.notifier.onOpen?(id) }
         // exportsheet 1 [<項目> <格式> [<存檔路徑>]]：打開匯出對話框、選好項目和格式；給了存檔路徑時「存檔…」不開存檔面板、
         // 直接寫到那裡（截匯出中的對話框、驗 ✕ 和 Esc 取消，design §94）。exportsheet 0：關掉（同按 ✕）
+        // shareemail <會議 id> <pdf,docx,workshopPreRead,workshopSummary,shiyin> <輸出.json>：做好「用 email 寄出」的附件、不開郵件 app（R125.11）
+        case "shareemail":
+            guard let id, args.count > 3, let meeting = try? model.db.meeting(id) else { break }
+            let items = Set(args[2].split(separator: ",").compactMap { EmailAttachment(rawValue: String($0)) })
+            Task {
+                do {
+                    let files = try await model.emailAttachments(id, items: items)
+                    write(["subject": EmailDraft.subject(meeting), "body": EmailDraft.body(meeting, items: items),
+                           "files": files.map { ["name": $0.lastPathComponent, "path": $0.path, "bytes": AppModel.totalBytes([$0])] }], to: args[3])
+                } catch {
+                    write(["error": error.localizedDescription], to: args[3])
+                }
+            }
         case "exportsheet":
             if args.count < 2 || args[1] == "1" {
                 ExportSheet.debugChoice = args.count > 3 ? (ExportItem(rawValue: args[2]) ?? .notes, args[3]) : nil
                 ExportSheet.debugSaveURL = args.count > 4 ? URL(fileURLWithPath: args[4]) : nil
+                ExportSheet.debugEmailPage = false
+                model.openExportSheet()
+            } else if args[1] == "email" {
+                // exportsheet email [<輸出.json>]：打開「用 email 寄出」那一頁；給了輸出時「寫 email…」不開郵件 app、把附件寫進 JSON
+                ExportSheet.debugChoice = nil
+                ExportSheet.debugSaveURL = nil
+                ExportSheet.debugEmailPage = true
+                if args.count > 2 {
+                    let out = args[2]
+                    ExportSheet.debugEmailHandler = { meeting, files, items in
+                        write(["subject": EmailDraft.subject(meeting), "body": EmailDraft.body(meeting, items: items),
+                               "files": files.map { ["name": $0.lastPathComponent, "path": $0.path, "bytes": AppModel.totalBytes([$0])] }], to: out)
+                    }
+                } else { ExportSheet.debugEmailHandler = nil }
                 model.openExportSheet()
             } else { model.showExportSheet = false }
         // quit：照正常流程結束拾音（錄音中、有工作時等於在確認對話框按「結束」）

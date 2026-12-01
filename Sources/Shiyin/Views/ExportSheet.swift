@@ -28,76 +28,17 @@ struct ExportSheet: View {
     @State private var bundle: ExportBundle?
     /// 分享選單的 delegate（郵件預先填好，R134）：picker 的 delegate 是 weak，要留著
     @State private var mailPrefill: MailPrefillDelegate?
+    /// 「用 email 寄出」那一頁（R125.11）
+    @State private var emailPage = false
+    @State private var emailItems = EmailAttachment.saved
 
     var body: some View {
         // 同其他彈窗的樣子（R106、design §80）
         VStack(alignment: .leading, spacing: 16) {
-            SheetHeader(title: bundle.map { String(localized: "匯出「\($0.meeting.displayTitle)」") } ?? String(localized: "匯出"))
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    SheetFieldLabel(String(localized: "項目"))
-                    SheetMenuField(options: availableItems.map { ($0, $0.label) }, selection: $item) { item in
-                        item == .audio && bundle?.meeting.hasAudio != true || item == .mindMap && !hasMindMap
-                    }
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    SheetFieldLabel(String(localized: "格式"))
-                    SheetMenuField(options: item.formats.map { ($0, formatLabel($0)) }, selection: $format)
-                        .disabled(item.formats.count == 1)
-                }
-            }
-            .disabled(working)
-            if item == .notes {
-                // 會議紀錄（fork）：預設不放時間點，給客戶的檔案看不到 12:34 這種錄音的位置；圖裡一律不放
-                Toggle("包含錄音的時間點", isOn: $notesTimes)
-                    .toggleStyle(.checkbox)
-                    .help("每一條後面的 mm:ss。要分享給客戶時建議不要勾")
-                    .disabled(working)
-            }
-            if item == .transcript {
-                HStack(spacing: 18) {
-                    Toggle("包含時間點", isOn: $times).disabled(format == "srt" || format == "vtt")
-                    Toggle("包含說話者", isOn: $speakers)
-                    if canTranslate {
-                        Toggle("附上翻譯", isOn: $withTranslation)
-                            .help("每段後面接\(LiveTranslator.targetName)的翻譯（在這台 Mac 上翻）；字幕檔是雙語字幕")
-                    }
-                }
-                .toggleStyle(.checkbox)
-                .disabled(working)
-            }
-            // 匯出中：說明這一行換成進度（自己一行，在按鈕上面）。說明照樣排版、只是看不到，進度疊在上面（overlay 不佔位置），
-            // 對話框不會變高、跳動
-            Text(hint)
-                .font(.callout)
-                .foregroundStyle(item == .notes && !hasNotes ? Color.signal : .secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .opacity(working ? 0 : 1)
-                .accessibilityHidden(working)
-                .overlay(alignment: .leading) { if working { progressRow } }
-            HStack {
-                Button("分享…") { exportTask = Task { await share() } }
-                    .buttonStyle(SheetPillButtonStyle(.secondary))
-                    .background(MenuAnchor(box: shareAnchor))
-                    .disabled(working)
-                Spacer()
-                // 匯出中只有一個取消：停下來、刪掉寫到一半的檔案，留在對話框裡可以重來（R120.2）
-                if working {
-                    Button("取消匯出") { cancelExport() }
-                        .buttonStyle(SheetPillButtonStyle(.secondary))
-                        .keyboardShortcut(.cancelAction)
-                        .disabled(cancelling)
-                } else {
-                    Button("取消") { dismiss() }
-                        .buttonStyle(SheetPillButtonStyle(.secondary))
-                        .keyboardShortcut(.cancelAction)
-                }
-                Button("存檔…") { exportTask = Task { await save() } }
-                    .buttonStyle(SheetPillButtonStyle(.primary))
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(working)
-            }
+            SheetHeader(title: emailPage
+                        ? bundle.map { String(localized: "用 email 寄出「\($0.meeting.displayTitle)」") } ?? String(localized: "用 email 寄出")
+                        : bundle.map { String(localized: "匯出「\($0.meeting.displayTitle)」") } ?? String(localized: "匯出"))
+            if emailPage { emailView } else { exportView }
         }
         .sheetChrome(width: 480)
         .onChange(of: item) { _, newValue in
@@ -114,10 +55,188 @@ struct ExportSheet: View {
             else if !hasNotes { item = .transcript }
             #if DEBUG
             if let (debugItem, debugFormat) = Self.debugChoice { item = debugItem; format = debugFormat }
+            if Self.debugEmailPage { emailPage = true }
             #endif
         }
         // 匯出中關掉對話框（✕ 或其他方式，design §94）：先取消，不在看不到的地方繼續寫
         .onDisappear { exportTask?.cancel() }
+    }
+
+    /// 匯出那一頁：項目、格式、選項，存檔或分享
+    @ViewBuilder private var exportView: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                SheetFieldLabel(String(localized: "項目"))
+                SheetMenuField(options: availableItems.map { ($0, $0.label) }, selection: $item) { item in
+                    item == .audio && bundle?.meeting.hasAudio != true || item == .mindMap && !hasMindMap
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                SheetFieldLabel(String(localized: "格式"))
+                SheetMenuField(options: item.formats.map { ($0, formatLabel($0)) }, selection: $format)
+                    .disabled(item.formats.count == 1)
+            }
+        }
+        .disabled(working)
+        if item == .notes {
+            // 會議紀錄（fork）：預設不放時間點，給客戶的檔案看不到 12:34 這種錄音的位置；圖裡一律不放
+            Toggle("包含錄音的時間點", isOn: $notesTimes)
+                .toggleStyle(.checkbox)
+                .help("每一條後面的 mm:ss。要分享給客戶時建議不要勾")
+                .disabled(working)
+        }
+        if item == .transcript {
+            HStack(spacing: 18) {
+                Toggle("包含時間點", isOn: $times).disabled(format == "srt" || format == "vtt")
+                Toggle("包含說話者", isOn: $speakers)
+                if canTranslate {
+                    Toggle("附上翻譯", isOn: $withTranslation)
+                        .help("每段後面接\(LiveTranslator.targetName)的翻譯（在這台 Mac 上翻）；字幕檔是雙語字幕")
+                }
+            }
+            .toggleStyle(.checkbox)
+            .disabled(working)
+        }
+        // 匯出中：說明這一行換成進度（自己一行，在按鈕上面）。說明照樣排版、只是看不到，進度疊在上面（overlay 不佔位置），
+        // 對話框不會變高、跳動
+        Text(hint)
+            .font(.callout)
+            .foregroundStyle(item == .notes && !hasNotes ? Color.signal : .secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .opacity(working ? 0 : 1)
+            .accessibilityHidden(working)
+            .overlay(alignment: .leading) { if working { progressRow } }
+        HStack {
+            Button("分享…") { exportTask = Task { await share() } }
+                .buttonStyle(SheetPillButtonStyle(.secondary))
+                .background(MenuAnchor(box: shareAnchor))
+                .disabled(working)
+            // 用 email 寄出（R125.11）：勾附件，KelNote 做好、打開郵件 app 的新郵件
+            Button("用 email 寄出…") { emailPage = true }
+                .buttonStyle(SheetPillButtonStyle(.secondary))
+                .disabled(working)
+            Spacer()
+            // 匯出中只有一個取消：停下來、刪掉寫到一半的檔案，留在對話框裡可以重來（R120.2）
+            if working {
+                Button("取消匯出") { cancelExport() }
+                    .buttonStyle(SheetPillButtonStyle(.secondary))
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(cancelling)
+            } else {
+                Button("取消") { dismiss() }
+                    .buttonStyle(SheetPillButtonStyle(.secondary))
+                    .keyboardShortcut(.cancelAction)
+            }
+            Button("存檔…") { exportTask = Task { await save() } }
+                .buttonStyle(SheetPillButtonStyle(.primary))
+                .keyboardShortcut(.defaultAction)
+                .disabled(working)
+        }
+    }
+
+    // MARK: 用 email 寄出（R125.11、design §99.4；KelNote 放在匯出對話框）
+
+    private func available(_ item: EmailAttachment) -> Bool {
+        switch item {
+        case .pdf, .docx: hasNotes
+        case .workshopPreRead: hasWorkshopPlan
+        case .workshopSummary: hasWorkshop
+        case .shiyin: true
+        }
+    }
+    /// 工作坊的附件只在工作坊出現
+    private var emailChoices: [EmailAttachment] {
+        EmailAttachment.allCases.filter { item in
+            switch item {
+            case .workshopPreRead: hasWorkshopPlan
+            case .workshopSummary: hasWorkshop
+            default: true
+            }
+        }
+    }
+    private var chosenAttachments: Set<EmailAttachment> { emailItems.filter { available($0) && emailChoices.contains($0) } }
+
+    @ViewBuilder private var emailView: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SheetFieldLabel(String(localized: "要附上的檔案"))
+            ForEach(emailChoices) { item in
+                Toggle(emailLabel(item), isOn: Binding(
+                    get: { emailItems.contains(item) && available(item) },
+                    set: { on in
+                        if on { emailItems.insert(item) } else { emailItems.remove(item) }
+                        EmailAttachment.saved = emailItems
+                    }))
+                    .toggleStyle(.checkbox).disabled(!available(item) || working)
+            }
+            if chosenAttachments.contains(.pdf) || chosenAttachments.contains(.docx) {
+                Toggle("會議紀錄包含錄音的時間點", isOn: $notesTimes)
+                    .toggleStyle(.checkbox)
+                    .help("每一條後面的 mm:ss。要寄給客戶時建議不要勾")
+                    .disabled(working)
+            }
+        }
+        Text(hasNotes ? String(localized: "KelNote 做好附件、打開你的郵件 app 的新郵件，主旨和內文填好，收件人自己填、自己按寄出。")
+                      : String(localized: "這場會議還沒有會議紀錄（還在整理或整理失敗），只能附整場會議。"))
+            .font(.callout)
+            .foregroundStyle(hasNotes ? .secondary : Color.signal)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .opacity(working ? 0 : 1)
+            .accessibilityHidden(working)
+            .overlay(alignment: .leading) { if working { progressRow } }
+        HStack {
+            Button("返回") { emailPage = false }
+                .buttonStyle(SheetPillButtonStyle(.secondary))
+                .disabled(working)
+            Spacer()
+            if working {
+                Button("取消") { cancelExport() }
+                    .buttonStyle(SheetPillButtonStyle(.secondary))
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(cancelling)
+            } else {
+                Button("取消") { dismiss() }
+                    .buttonStyle(SheetPillButtonStyle(.secondary))
+                    .keyboardShortcut(.cancelAction)
+            }
+            Button("寫 email…") { exportTask = Task { await writeEmail() } }
+                .buttonStyle(SheetPillButtonStyle(.primary))
+                .keyboardShortcut(.defaultAction)
+                .disabled(working || chosenAttachments.isEmpty)
+        }
+    }
+
+    private func emailLabel(_ item: EmailAttachment) -> String {
+        switch item {
+        case .pdf: return String(localized: "會議紀錄（PDF）")
+        case .docx: return String(localized: "會議紀錄（Word）")
+        case .workshopPreRead: return String(localized: "工作坊會前資料（PDF）")
+        case .workshopSummary: return String(localized: "工作坊摘要（PDF）")
+        case .shiyin:
+            guard let meeting = bundle?.meeting, meeting.hasAudio,
+                  let size = (try? FileManager.default.attributesOfItem(atPath: meeting.audioURL.path))?[.size] as? NSNumber
+            else { return String(localized: "整場會議（.shiyin，對方要有 KelNote 才能打開）") }
+            return String(localized: "整場會議（.shiyin，約 \(ByteCountFormatter.string(fromByteCount: size.int64Value, countStyle: .file))，對方要有 KelNote 才能打開）")
+        }
+    }
+
+    private func writeEmail() async {
+        let items = chosenAttachments
+        guard let meeting = bundle?.meeting, !items.isEmpty else { return }
+        working = true
+        defer { working = false; cancelling = false; exportTask = nil }
+        do {
+            let files = try await model.emailAttachments(try meetingId(), items: items, notesTimes: notesTimes, progress: meter.start())
+            try Task.checkCancellation()
+            #if DEBUG
+            if let handler = Self.debugEmailHandler { handler(meeting, files, items); dismiss(); return }
+            #endif
+            if model.composeEmail(meeting, files: files, items: items) { dismiss() }
+        } catch is CancellationError {
+        } catch {
+            model.errorMessage = error.localizedDescription
+        }
     }
 
     /// 工作坊的項目只在有分析結果的工作坊才給（其他會議不出現）
@@ -305,6 +424,10 @@ extension ExportSheet {
     /// DEBUG（exportsheet）：打開時選好的項目、格式；存檔不開存檔面板、直接寫到這裡（截匯出中的畫面、驗 ✕ 取消用）
     nonisolated(unsafe) static var debugChoice: (ExportItem, String)?
     nonisolated(unsafe) static var debugSaveURL: URL?
+    /// DEBUG（exportsheet … email）：打開「用 email 寄出」那一頁
+    nonisolated(unsafe) static var debugEmailPage = false
+    /// DEBUG：按「寫 email…」時不開郵件 app，把附件交給這裡（驗附件、主旨、內文）
+    nonisolated(unsafe) static var debugEmailHandler: ((Meeting, [URL], Set<EmailAttachment>) -> Void)?
 }
 #endif
 

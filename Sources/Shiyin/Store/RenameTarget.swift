@@ -56,7 +56,6 @@ extension AppModel {
             return personGroups.first { $0.caseInsensitiveCompare(name) == .orderedSame }
         case .personGroup(let old):
             return personGroups.first { $0.caseInsensitiveCompare(name) == .orderedSame && $0.caseInsensitiveCompare(old) != .orderedSame }
-            return folders.contains { $0.name == name } ? name : nil
         case .glossaryGroup(let id):
             return glossaryGroups.first { $0.id != id && $0.name.caseInsensitiveCompare(name) == .orderedSame }?.name
         case .newGlossaryGroup:

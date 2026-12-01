@@ -41979,6 +41979,431 @@
           }
         }
       }
+    },
+    "KelNote 做好附件、打開你的郵件 app 的新郵件，主旨和內文填好，收件人自己填、自己按寄出。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KelNote 做好附件、打开你的邮件 app 的新邮件，主旨和内文填好，收件人自己填、自己按寄出。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KelNote makes the attachments and opens a new email in your mail app with the subject and text filled in. You add the recipients and send it."
+          }
+        }
+      }
+    },
+    "可以不附 .shiyin（錄音在裡面）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以不附 .shiyin（录音在里面）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can leave out the .shiyin file (it holds the recording)."
+          }
+        }
+      }
+    },
+    "寫 email…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写 email…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write Email…"
+          }
+        }
+      }
+    },
+    "工作坊摘要（PDF）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作坊摘要（PDF）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workshop summary (PDF)"
+          }
+        }
+      }
+    },
+    "工作坊會前資料（PDF）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作坊会前资料（PDF）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workshop pre-read (PDF)"
+          }
+        }
+      }
+    },
+    "找不到郵件 app，附件在這個資料夾，可以拖進郵件裡": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到邮件 app，附件在这个文件夹，可以拖进邮件里"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No mail app found. The attachments are in this folder; drag them into an email."
+          }
+        }
+      }
+    },
+    "整場會議（.shiyin，對方要有 KelNote 才能打開）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整场会议（.shiyin，对方要有 KelNote 才能打开）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole meeting (.shiyin, needs KelNote to open)"
+          }
+        }
+      }
+    },
+    "整場會議（.shiyin，約 %@，對方要有 KelNote 才能打開）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整场会议（.shiyin，约 %@，对方要有 KelNote 才能打开）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole meeting (.shiyin, about %@, needs KelNote to open)"
+          }
+        }
+      }
+    },
+    "會議紀錄包含錄音的時間點": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议记录包含录音的时间点"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include recording times in the notes"
+          }
+        }
+      }
+    },
+    "會議紀錄（PDF）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议记录（PDF）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting notes (PDF)"
+          }
+        }
+      }
+    },
+    "會議紀錄（Word）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议记录（Word）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting notes (Word)"
+          }
+        }
+      }
+    },
+    "每一條後面的 mm:ss。要寄給客戶時建議不要勾": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每一条后面的 mm:ss。要寄给客户时建议不要勾"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The mm:ss after each point. Leave this off when sending to a client."
+          }
+        }
+      }
+    },
+    "照樣寫 email": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照样写 email"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write Email Anyway"
+          }
+        }
+      }
+    },
+    "用 email 寄出": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 email 寄出"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        }
+      }
+    },
+    "用 email 寄出…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 email 寄出…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email…"
+          }
+        }
+      }
+    },
+    "用 email 寄出「%@」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 email 寄出“%@”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email “%@”"
+          }
+        }
+      }
+    },
+    "要附上的檔案": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要附上的文件"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach"
+          }
+        }
+      }
+    },
+    "返回": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "這場會議還沒有會議紀錄（還在整理或整理失敗），只能附整場會議。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这场会议还没有会议记录（还在整理或整理失败），只能附整场会议。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting has no notes yet (still being written, or it failed), so only the whole meeting can be attached."
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）工作坊的工作簿。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）工作坊的工作簿。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached is the workbook for the “%1$@” workshop (%2$@)."
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）工作坊的摘要，請確認。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）工作坊的摘要，请确认。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached is the summary of the “%1$@” workshop (%2$@). Please review it."
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）工作坊的會前資料，請在工作坊前先看。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）工作坊的会前资料，请在工作坊前先看。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached is the pre-read for the “%1$@” workshop (%2$@). Please read it before the workshop."
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）的 KelNote 會議檔。用 KelNote 打開，%@都會匯入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）的 KelNote 会议文件。用 KelNote 打开，%@都会导入。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached is the KelNote meeting file for “%1$@” (%2$@). Open it in KelNote to import the %3$@."
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）的會議紀錄。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）的会议记录。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached are the meeting notes for “%1$@” (%2$@)."
+          }
+        }
+      }
+    },
+    "附件有 %@，很多信箱收不了超過 20 MB 的信": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件有 %@，很多信箱收不了超过 20 MB 的信"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The attachments are %@. Many mailboxes don't accept emails over 20 MB"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
