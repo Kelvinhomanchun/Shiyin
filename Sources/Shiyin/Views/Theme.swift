@@ -35,6 +35,9 @@ enum TextSize {
 /// 視覺 token（design §9.3）
 extension Color {
     /// 主題色：主要動作、連結、目前播放的段落。KelNote 用 IBM Blue 60（#0f62fe），深色模式用 Blue 40（#78a9ff），
+    /// 卡片（詞彙頁等，from upstream design §101.1）：IBM White / Gray 20 框；深色 Gray 90 / Gray 80
+    static let cardFill = Color(nsColor: .dynamic(light: 0xFFFFFF, dark: 0x262626))
+    static let cardStroke = Color(nsColor: .dynamic(light: 0xE0E0E0, dark: 0x393939))
     /// 深底上 Blue 60 太暗看不清楚。名字沿用 celadon（原本的青瓷綠），全 app 都用這個
     static let celadon = Color(nsColor: .dynamic(light: 0x0F62FE, dark: 0x78A9FF))
     /// 警示（低信心、待確認、進行中）：IBM Orange 60／40（淺色在白底 5.0:1，深色 6.8:1）。
