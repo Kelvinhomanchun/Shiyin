@@ -78,6 +78,10 @@ background job in the TC-2 group is checked for that.
 | R-34 | Upstream 5.4 | Echo removal: a stereo recording whose mic channel has a delayed copy of the computer audio is found to have echo and a cleaned mic track is written; without echo nothing is written |
 | R-35 | Upstream 5.4 | Transcribe first: on a scratch database, the chosen queued transcription is taken next and the others keep their order (jobs.priority, migration fork-job-priority) |
 | R-36 | General | Hide from screen sharing “Only while recording”: when not recording KelNote can be captured (screenshots, screen sharing); while recording it is hidden; with “only while recording” off it is hidden all the time; with the main switch off never |
+| R-37 | Glossary groups: add terms into a group, rename and delete it (terms stay); the sidebar opens the Glossary page | glossarygroup, addterm, sidebar glossary |
+| R-38 | Live translation of a Cantonese recording (fake translator); caption window toggles with ⌃⌥⌘T and closes after recording | -debugFakeTranslation, translationoffer, subtitle |
+| R-39 | Transcript export with translation: every segment gets its translation; without the option nothing is added | exporttranscript … translate |
+| R-40 | Email out: notes PDF, Word and .shiyin made as attachments, subject and text filled in; the export sheet's Email page hands them over | shareemail, exportsheet email / emailsend |
 
 ## Last run (2026-11-26)
 
