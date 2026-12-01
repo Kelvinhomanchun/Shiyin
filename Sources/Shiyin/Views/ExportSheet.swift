@@ -60,6 +60,12 @@ struct ExportSheet: View {
         }
         // 匯出中關掉對話框（✕ 或其他方式，design §94）：先取消，不在看不到的地方繼續寫
         .onDisappear { exportTask?.cancel() }
+        #if DEBUG
+        // exportsheet emailsend：等於按「寫 email…」
+        .onReceive(NotificationCenter.default.publisher(for: Self.debugEmailSend)) { _ in
+            if emailPage && !working && !chosenAttachments.isEmpty { exportTask = Task { await writeEmail() } }
+        }
+        #endif
     }
 
     /// 匯出那一頁：項目、格式、選項，存檔或分享
@@ -427,6 +433,7 @@ extension ExportSheet {
     /// DEBUG（exportsheet … email）：打開「用 email 寄出」那一頁
     nonisolated(unsafe) static var debugEmailPage = false
     /// DEBUG：按「寫 email…」時不開郵件 app，把附件交給這裡（驗附件、主旨、內文）
+    static let debugEmailSend = Notification.Name("debugEmailSend")
     nonisolated(unsafe) static var debugEmailHandler: ((Meeting, [URL], Set<EmailAttachment>) -> Void)?
 }
 #endif

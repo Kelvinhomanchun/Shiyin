@@ -224,6 +224,7 @@
     "windows": "yue",
     "windowsConvert": "s2tw"
    },
+   "translation": "yue",
    "transcription": {
     "model": "qwen",
     "engineSetting": false,

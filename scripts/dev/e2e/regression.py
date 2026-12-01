@@ -1005,7 +1005,111 @@ def r_36():
     e.check("R-36", "Hide from screen sharing “only while recording”: capturable when not recording, hidden while recording; “always” hides it all the time; off never hides",
             got == want, f"got {got} (0 hidden, 1 capturable)")
 
-CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36]
+
+# ---------------- upstream batch 2: glossary groups, translation, email ----------------
+
+def r_37():
+    """Glossary groups (upstream 5.5): make a group, add terms into it, rename it, delete it (the terms stay); the Glossary page is in the main sidebar."""
+    e.ctl("glossarygroup", "add", "RegGroup", wait=1)
+    g = [x for x in state()["glossaryGroups"] if x["name"] == "RegGroup"]
+    gid = g[0]["id"] if g else 0
+    e.ctl("addterm", "GroupTermA\\nGroupTermB", str(gid), wait=1)
+    members = e.q("SELECT count(*) FROM glossary_group_terms WHERE group_id = ?", gid)[0][0]
+    e.ctl("glossarygroup", "rename", str(gid), "RegGroup2", wait=1)
+    renamed = e.q("SELECT name FROM glossary_groups WHERE id = ?", gid)
+    e.ctl("sidebar", "glossary", wait=1); mode = state()["sidebarMode"]
+    e.ctl("glossarygroup", "delete", str(gid), wait=1)
+    gone = not e.q("SELECT 1 FROM glossary_groups WHERE id = ?", gid)
+    terms = [r[0] for r in e.q("SELECT term FROM glossary")]
+    e.ctl("sidebar", "meetings", wait=0.5)
+    e.check("R-37", "Glossary groups: add terms into a group, rename and delete it (terms stay); the sidebar opens the Glossary page",
+            gid and members == 2 and renamed and renamed[0][0] == "RegGroup2" and mode == "glossary" and gone and "GroupTermA" in terms,
+            f"group {gid} members {members} renamed {renamed} sidebar {mode} gone {gone}")
+
+
+def r_38():
+    """Live translation while recording (upstream 5.5, fake translator): turn on Translate in a Cantonese recording, finished lines get a translation, the caption window opens and closes with ⌃⌥⌘T and closes when recording stops."""
+    clip = HOME + "/clip.m4a"
+    saved = list(e.EXTRA_ARGS)
+    try:
+        e.EXTRA_ARGS[:] = saved + ["-debugFakeTranslation", "YES", "-defaultMeetingLanguage", "yue"]
+        e.restart(); time.sleep(2)
+        e.ctl("record-sim", clip, "8", "1", wait=3)
+        avail = state()["liveTranslation"]["available"]
+        e.ctl("translationoffer", "yes", wait=1)
+        end = time.time() + 60
+        while time.time() < end and state()["liveTranslation"]["translated"] == 0: time.sleep(1)
+        lt = state()["liveTranslation"]
+        e.ctl("subtitle", "hotkey", wait=1); shown = state()["subtitle"]
+        e.ctl("subtitle", "hotkey", wait=1); hidden = state()["subtitle"]["visible"]
+        e.ctl("subtitle", "on", wait=1)
+        e.ctl("record", "stop", wait=3)
+        after = state()["subtitle"]
+    finally:
+        e.EXTRA_ARGS[:] = saved
+        e.restart()
+    lines = shown.get("lines", [])
+    e.check("R-38", "Live translation: a Cantonese recording can be translated, lines get translations, the caption window toggles with ⌃⌥⌘T and closes after recording",
+            avail and lt["enabled"] and lt["translated"] > 0 and shown["visible"] and shown["hotkey"] and not hidden and not after["visible"] and not after["hotkey"]
+            and any(l["secondary"].startswith("[譯]") or l["primary"].startswith("[譯]") for l in lines),
+            f"available {avail} live {lt} caption {shown.get('visible')} lines {lines[:1]} hidden {hidden} after {after.get('visible')}")
+
+
+def r_39():
+    """Transcript translation in export (upstream 5.5, fake translator): a Cantonese meeting's transcript exports with each segment followed by its translation; without the option it stays as it was."""
+    m = e.q("SELECT m.id FROM meetings m WHERE deleted_at IS NULL AND language = 'yue' AND (SELECT count(*) FROM segments s WHERE s.meeting_id = m.id) >= 20 ORDER BY id DESC LIMIT 1")
+    if not m: return e.check("R-39", "Transcript translation in export", False, "no Cantonese meeting with a transcript")
+    m = m[0][0]
+    saved = list(e.EXTRA_ARGS)
+    os.makedirs(OUT, exist_ok=True)
+    res = {}
+    try:
+        e.EXTRA_ARGS[:] = saved + ["-debugFakeTranslation", "YES"]
+        e.restart(); time.sleep(2)
+        for name, extra in (("plain", []), ("translated", ["translate"])):
+            out = f"{OUT}/tr-{name}.txt"
+            for f in (out, out + ".result.json"):
+                if os.path.exists(f): os.remove(f)
+            e.ctl("exporttranscript", m, "txt", out, *extra, wait=1)
+            wait_file(out + ".result.json", timeout=120)
+            text = open(out).read() if os.path.exists(out) else ""
+            res[name] = (text.count("[譯]"), len(text), json.load(open(out + ".result.json")) if os.path.exists(out + ".result.json") else {})
+    finally:
+        e.EXTRA_ARGS[:] = saved
+        e.restart()
+    segs = e.q("SELECT count(*) FROM segments WHERE meeting_id = ?", m)[0][0]
+    e.check("R-39", "Transcript export with translation: every segment of a Cantonese meeting gets its translation; without the option nothing is added",
+            res["plain"][0] == 0 and res["translated"][0] >= segs * 0.9 and res["translated"][1] > res["plain"][1],
+            f"meeting {m} segments {segs} plain {res['plain'][:2]} translated {res['translated'][:2]} {res['translated'][2]}")
+
+
+def r_40():
+    """Email out (upstream 5.5, in KelNote's export sheet): the notes PDF, Word and the whole meeting are made as attachments with the meeting's name, the subject and text are filled in; from the sheet, Write Email hands the same files over (the mail app is not opened in the test)."""
+    m = meeting_with_notes()
+    os.makedirs(OUT, exist_ok=True)
+    out = f"{OUT}/email.json"
+    if os.path.exists(out): os.remove(out)
+    e.ctl("shareemail", m, "pdf,docx,shiyin", out, wait=1); wait_file(out, timeout=120)
+    r = json.load(open(out)) if os.path.exists(out) else {}
+    names = [f["name"] for f in r.get("files", [])]
+    ok_files = [n.rsplit(".", 1)[-1] for n in names] == ["pdf", "docx", "shiyin"] and all(f["bytes"] > 1000 for f in r.get("files", []))
+    pdf = next((f["path"] for f in r.get("files", []) if f["name"].endswith(".pdf")), None)
+    pdf_ok = pdf and open(pdf, "rb").read(5) == b"%PDF-"
+    # from the sheet
+    sheet = f"{OUT}/email-sheet.json"
+    if os.path.exists(sheet): os.remove(sheet)
+    e.ctl("select", m, wait=1)
+    e.ctl("exportsheet", "email", sheet, wait=2)
+    e.ctl("windowshot", "sheet", f"{OUT}/email-sheet.png", wait=1)
+    e.ctl("exportsheet", "emailsend", wait=1)
+    wait_file(sheet, timeout=60)
+    s2 = json.load(open(sheet)) if os.path.exists(sheet) else {}
+    e.ctl("exportsheet", "0", wait=0.5)
+    e.check("R-40", "Email out: notes PDF, Word and .shiyin are made as attachments, subject and text filled in; the export sheet's Email page hands them over",
+            ok_files and pdf_ok and r.get("subject") and "Attached" in r.get("body", "") and len(s2.get("files", [])) >= 1 and "Attached" in s2.get("body", ""),
+            f"files {names} subject {r.get('subject')!r} body {r.get('body', '')[:80]!r} sheet {[(f['name']) for f in s2.get('files', [])]} {r.get('error')}")
+
+CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40]
 
 
 def main():

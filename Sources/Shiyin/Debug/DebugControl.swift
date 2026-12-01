@@ -1512,6 +1512,8 @@ enum DebugControl {
                 ExportSheet.debugSaveURL = args.count > 4 ? URL(fileURLWithPath: args[4]) : nil
                 ExportSheet.debugEmailPage = false
                 model.openExportSheet()
+            } else if args[1] == "emailsend" {
+                NotificationCenter.default.post(name: ExportSheet.debugEmailSend, object: nil)
             } else if args[1] == "email" {
                 // exportsheet email [<輸出.json>]：打開「用 email 寄出」那一頁；給了輸出時「寫 email…」不開郵件 app、把附件寫進 JSON
                 ExportSheet.debugChoice = nil
