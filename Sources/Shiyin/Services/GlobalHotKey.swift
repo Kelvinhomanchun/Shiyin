@@ -56,6 +56,7 @@ final class GlobalHotKey {
     }
     func setMicEnabled(_ enabled: Bool) {
         if enabled { _ = register(Self.micID, key: kVK_ANSI_M) } else { unregister(Self.micID) }
+    }
     func setSubtitleEnabled(_ enabled: Bool) {
         if enabled { _ = register(Self.subtitleID, key: kVK_ANSI_T) } else { unregister(Self.subtitleID) }
     }
