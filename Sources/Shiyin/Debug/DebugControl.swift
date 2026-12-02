@@ -66,6 +66,34 @@ enum DebugControl {
         case "peoplenotes": model.selection = id; model.generatePeopleNotes()   // 「人物」的「產生每個人的重點」（design §66）
         case "cleantranscript": model.selection = id; model.generateCleanTranscript()   // 逐字稿「精簡」的「產生精簡版」（design §70）
         case "transcriptview": UserDefaults.standard.set(args[1] == "clean" ? "clean" : "original", forKey: AppSettings.transcriptViewKey)
+        case "cleaneval":
+            // cleaneval <會議 id> <輸出.json>：用目前的整理工具跑精簡，不存；寫出模型回的每一句、加了幾個原文沒有的字、驗證過不過
+            // （量 maxAdded 會退回多少句，design §70）
+            guard let id, args.count > 2, let meeting = try? model.db.meeting(id), let segments = try? model.db.segments(id) else { break }
+            let output = args[2]
+            let context = TranscriptCleanup.Context(language: meeting.meetingLanguage, segments: segments.map(\.text))
+            Task {
+                var rows: [[String: Any]] = [], failure = ""
+                var start = 0
+                while start < segments.count, failure.isEmpty {
+                    let range = start..<min(start + TranscriptCleanup.chunkSize, segments.count)
+                    do {
+                        let data = try await LLMClient.generateJSON(provider: AppSettings.provider, model: AppSettings.model, system: TranscriptCleanup.system(context.language),
+                                                                    prompt: TranscriptCleanup.prompt(context, range: range), format: TranscriptCleanup.format, onStart: { _ in })
+                        struct Output: Decodable { var lines: [TranscriptCleanup.Line] }
+                        let raw = try JSONDecoder().decode(Output.self, from: data).lines
+                        let kept = Set(TranscriptCleanup.validate(raw, context: context, range: range).map(\.segment))
+                        for line in raw where range.contains(line.segment) {
+                            let original = context.segments[line.segment]
+                            let text = TranscriptCleanup.stripEcho(line.text.trimmingCharacters(in: .whitespacesAndNewlines), speaker: nil, original: original)
+                            rows.append(["segment": line.segment, "original": original, "raw": line.text, "added": TranscriptCleanup.addedCount(text, original: original),
+                                         "kept": kept.contains(line.segment)])
+                        }
+                    } catch { failure = error.localizedDescription }
+                    start = range.upperBound
+                }
+                write(["segments": segments.count, "lines": rows, "error": failure], to: output)
+            }
         case "reload": model.reloadPeopleOverview(); model.reload()   // 直接改資料庫之後重讀
         // 資料夾自動歸類（design §72）
         case "folderrule":   // folderrule <資料夾> <JSON|-> [apply]：JSON 是 {"keywords":[…],"people":[id…],"templateId":…}
@@ -1354,6 +1382,7 @@ enum DebugControl {
             if args.count > 1 && args[1] == "mindmap" { model.copyMindMap() }
             else { model.copyNotes(args.count > 1 && args[1] == "plain" ? .plain : args.count > 1 && args[1] == "md" ? .markdown : .rich) }
         case "search": model.searchQuery = args.count > 1 ? args[1] : ""
+        case "rebuildsearch": model.rebuildSearchIndex()   // 等於設定「進階」的「重建搜尋索引」（在背景做，design §118.3）
         case "openhit": if let index = Int(args[1]), model.searchResults.indices.contains(index) { model.openSearchHit(model.searchResults[index]) }
         case "model" where args.count > 2 && args[2] == "nemotron":   // model start|delete nemotron（R87，FluidAudio 下載）
             args[1] == "start" ? model.models.prepareNemotron() : args[1] == "delete" ? model.models.deleteNemotron() : ()
@@ -1867,7 +1896,7 @@ enum DebugControl {
                        "nemotron": "\(model.models.nemotronState)", "diarizationModel": AppSettings.diarizationModel.rawValue],
             "exportMeeting": model.exportMeetingId as Any,
             "searchPeople": model.peopleMatching(model.searchQuery).map { "\($0.name) | \(model.personRoleLine($0.id) ?? "")" },
-            "search": ["query": model.searchQuery, "results": model.searchResults.map { ["meeting": $0.meetingId, "kind": $0.kind.rawValue, "ref": $0.ref, "snippet": $0.snippet] }],
+            "search": ["query": model.searchQuery, "searched": model.searchedQuery, "rebuilding": model.rebuildingSearch, "results": model.searchResults.map { ["meeting": $0.meetingId, "kind": $0.kind.rawValue, "ref": $0.ref, "snippet": $0.snippet] }],
             "trash": model.trash.map { $0.id },
             "templates": model.templates.map { $0.id },
             "folders": model.folders.map { ["name": $0.name, "count": $0.count] },
@@ -1894,6 +1923,8 @@ enum DebugControl {
                  "time": e.time ?? "", "title": e.notes.title]
             } } ?? [],
             "viewingNotesVersion": model.viewingNotes?.versionId ?? -1,   // 紀錄頂部可以顯示「待確認都處理完了」的會議（design §88）
+            // 提問分頁上列著的問答是哪幾場的（整個 app 只有一份，換會議時不能被別場的回答蓋掉）
+            "meetingQuestions": model.meetingQuestions.map { ["meeting": $0.meetingId ?? -1, "question": $0.question] },
             // 視窗的最小尺寸（SwiftUI 依內容算的）：錄音中卡住的調查用；sharing 是分享畫面時藏不藏（0 none、1 readOnly，design §53）
             "windows": NSApp.windows.map { ["id": $0.identifier?.rawValue ?? "", "title": $0.title, "visible": $0.isVisible,
                                             "minWidth": $0.contentMinSize.width, "minHeight": $0.contentMinSize.height,

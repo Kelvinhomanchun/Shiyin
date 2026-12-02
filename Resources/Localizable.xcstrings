@@ -1309,6 +1309,23 @@
         }
       }
     },
+    "%lld 個詞": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个词"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld terms"
+          }
+        }
+      }
+    },
     "%lld 分鐘": {
       "extractionState": "manual",
       "localizations": {
@@ -2634,6 +2651,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "JPEG (for email)"
+          }
+        }
+      }
+    },
+    "KelNote 做好附件、打開你的郵件 app 的新郵件，主旨和內文填好，收件人自己填、自己按寄出。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KelNote 做好附件、打开你的邮件 app 的新邮件，主旨和内文填好，收件人自己填、自己按寄出。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KelNote makes the attachments and opens a new email in your mail app with the subject and text filled in. You add the recipients and send it."
           }
         }
       }
@@ -6323,6 +6357,23 @@
         }
       }
     },
+    "例如專案、客戶或部門。一個詞可以在好幾個群組。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如项目、客户或部门。一个词可以在好几个群组。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For example, a project, client or team. A term can be in several groups."
+          }
+        }
+      }
+    },
     "例如專案名稱或客戶名稱。這 %lld 場會議會移進新資料夾。": {
       "extractionState": "manual",
       "localizations": {
@@ -6984,23 +7035,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trust"
-          }
-        }
-      }
-    },
-    "修改「%@」": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "修改“%@”"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit “%@”"
           }
         }
       }
@@ -7727,52 +7761,6 @@
         }
       }
     },
-    "全選": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全选"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select All"
-          }
-        }
-      }
-    },
-    "全選搜到的 %lld 個": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全选搜到的 %lld 个"
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Select the %lld Match"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Select All %lld Matches"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "全部": {
       "extractionState": "manual",
       "localizations": {
@@ -8246,6 +8234,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "The average of your six skills over your last %lld meetings, compared with the ones before."
+          }
+        }
+      }
+    },
+    "共 %lld 個詞": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %lld 个词"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld terms"
           }
         }
       }
@@ -9011,6 +9016,23 @@
         }
       }
     },
+    "刪掉的詞不能復原，之後的轉錄、整理不會再用到它們。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删掉的词不能撤销，之后的转录、整理不会再用到它们。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted terms can't be restored, and future transcriptions and notes won't use them."
+          }
+        }
+      }
+    },
     "刪掉這 %lld 句": {
       "extractionState": "manual",
       "localizations": {
@@ -9125,6 +9147,40 @@
         }
       }
     },
+    "刪除 %lld 個…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除 %lld 个…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %lld…"
+          }
+        }
+      }
+    },
+    "刪除 %lld 個詞彙？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除 %lld 个词汇？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %lld terms?"
+          }
+        }
+      }
+    },
     "刪除 key": {
       "extractionState": "manual",
       "localizations": {
@@ -9159,23 +9215,6 @@
         }
       }
     },
-    "刪除「%@」": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete “%@”"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除“%@”"
-          }
-        }
-      }
-    },
     "刪除「%@」？": {
       "extractionState": "manual",
       "localizations": {
@@ -9206,64 +9245,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete line “%@”"
-          }
-        }
-      }
-    },
-    "刪除勾選的 %lld 個…": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除勾选的 %lld 个…"
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Delete %lld Selected…"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Delete %lld Selected…"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "刪除勾選的 %lld 個詞彙？": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除勾选的 %lld 个词汇？"
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Delete %lld selected term?"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Delete %lld selected terms?"
-                }
-              }
-            }
           }
         }
       }
@@ -9332,6 +9313,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除群组"
+          }
+        }
+      }
+    },
+    "刪除群組…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除群组…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Group…"
+          }
+        }
+      }
+    },
+    "刪除群組「%@」？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除群组“%@”？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the group “%@”?"
           }
         }
       }
@@ -9967,6 +9982,23 @@
         }
       }
     },
+    "加入順序": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入顺序"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Order Added"
+          }
+        }
+      }
+    },
     "加到 Claude Code": {
       "extractionState": "manual",
       "localizations": {
@@ -10031,6 +10063,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add to Reminders"
+          }
+        }
+      }
+    },
+    "加到群組": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加到群组"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Group"
           }
         }
       }
@@ -10105,23 +10154,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Added %lld questions"
-          }
-        }
-      }
-    },
-    "加進文字檔裡的詞（.txt、.csv），已經有的跳過，原本的詞不會被刪掉": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "加进文本文件里的词（.txt、.csv），已经有的跳过，原本的词不会被删掉"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adds the terms in a text file (.txt, .csv). Terms you already have are skipped, and none of your existing terms are removed"
           }
         }
       }
@@ -10280,6 +10312,23 @@
         }
       }
     },
+    "匯入、匯出、群組": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入、导出、群组"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import, export and groups"
+          }
+        }
+      }
+    },
     "匯入並開始轉錄": {
       "extractionState": "manual",
       "localizations": {
@@ -10416,6 +10465,23 @@
         }
       }
     },
+    "匯出「%@」…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出“%@”…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export “%@”…"
+          }
+        }
+      }
+    },
     "匯出失敗：%@": {
       "extractionState": "manual",
       "localizations": {
@@ -10480,6 +10546,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "匿名使用统计"
+          }
+        }
+      }
+    },
+    "即時翻譯成%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时翻译成%@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live translation into %@"
+          }
+        }
+      }
+    },
+    "即時逐字稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时逐字稿"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live transcript"
           }
         }
       }
@@ -10571,6 +10671,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Original"
+          }
+        }
+      }
+    },
+    "原文在上": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文在上"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original on top"
           }
         }
       }
@@ -10791,23 +10908,6 @@
         }
       }
     },
-    "取消勾選": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消勾选"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deselect All"
-          }
-        }
-      }
-    },
     "取消匯出": {
       "extractionState": "manual",
       "localizations": {
@@ -11018,6 +11118,23 @@
         }
       }
     },
+    "只看翻譯": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只看翻译"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation only"
+          }
+        }
+      }
+    },
     "只能匯入錄音、影片、逐字稿（srt、vtt、txt）、Markdown 或 .shiyin 檔": {
       "extractionState": "manual",
       "localizations": {
@@ -11156,6 +11273,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "可以不填（本地的 Ollama、LM Studio 不需要）"
+          }
+        }
+      }
+    },
+    "可以不附 .shiyin（錄音在裡面）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以不附 .shiyin（录音在里面）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can leave out the .shiyin file (it holds the recording)."
           }
         }
       }
@@ -12322,19 +12456,19 @@
         }
       }
     },
-    "在這台 Mac 上用系統的翻譯，每一句定稿後在下面加一行翻譯；翻譯不會存起來": {
+    "在這台 Mac 上用系統的翻譯，把逐字稿翻成%@；翻譯不會送出去": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在这台 Mac 上用系统的翻译，每一句定稿后在下面加一行翻译；翻译不会存起来"
+            "value": "在这台 Mac 上用系统的翻译，把逐字稿翻成%@；翻译不会送出去"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Translates on this Mac with the system's translation. Each finished line gets a translation below it. Translations aren't saved"
+            "value": "Translates the transcript into %@ with the system translation on this Mac; nothing is sent anywhere"
           }
         }
       }
@@ -12595,6 +12729,23 @@
         }
       }
     },
+    "外語會議翻譯成%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外语会议翻译成%@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate foreign-language meetings into %@"
+          }
+        }
+      }
+    },
     "多找到 %lld 個不確定的地方": {
       "extractionState": "manual",
       "localizations": {
@@ -12845,6 +12996,74 @@
         }
       }
     },
+    "字大一點": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字大一点"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Larger text"
+          }
+        }
+      }
+    },
+    "字小一點": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字小一点"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smaller text"
+          }
+        }
+      }
+    },
+    "字幕": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字幕"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captions"
+          }
+        }
+      }
+    },
+    "字幕視窗（%@）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字幕窗口（%@）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captions window (%@)"
+          }
+        }
+      }
+    },
     "字幕（srt）": {
       "extractionState": "manual",
       "localizations": {
@@ -12879,6 +13098,23 @@
         }
       }
     },
+    "字母順序": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字母顺序"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alphabetical"
+          }
+        }
+      }
+    },
     "存": {
       "extractionState": "manual",
       "localizations": {
@@ -12909,23 +13145,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save as an image, a PDF or an editable draw.io file"
-          }
-        }
-      }
-    },
-    "存成文字檔，一行一個詞": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "存成文本文件，一行一个词"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save as a text file, one term per line"
           }
         }
       }
@@ -13270,6 +13489,23 @@
         }
       }
     },
+    "寫 email…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写 email…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write Email…"
+          }
+        }
+      }
+    },
     "寫下要畫什麼、畫成哪一種圖。整理工具會對照會議紀錄和逐字稿來畫。": {
       "extractionState": "manual",
       "localizations": {
@@ -13576,6 +13812,23 @@
         }
       }
     },
+    "工作坊摘要（PDF）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作坊摘要（PDF）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workshop summary (PDF)"
+          }
+        }
+      }
+    },
     "工作坊摘要（給客戶）": {
       "extractionState": "manual",
       "localizations": {
@@ -13589,6 +13842,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Workshop summary"
+          }
+        }
+      }
+    },
+    "工作坊會前資料（PDF）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作坊会前资料（PDF）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workshop pre-read (PDF)"
           }
         }
       }
@@ -14066,6 +14336,23 @@
         }
       }
     },
+    "已加入 %lld 個詞彙到「%@」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加入 %lld 个词汇到“%@”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %lld terms to “%@”"
+          }
+        }
+      }
+    },
     "已加入 %lld 個詞彙，%lld 個已經有了": {
       "extractionState": "manual",
       "localizations": {
@@ -14503,6 +14790,23 @@
         }
       }
     },
+    "已從檔案加入 %lld 個詞彙到「%@」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已从文件加入 %lld 个词汇到“%@”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %lld terms from the file to “%@”"
+          }
+        }
+      }
+    },
     "已從檔案加入 %lld 個詞彙，%lld 個已經有了": {
       "extractionState": "manual",
       "localizations": {
@@ -14516,6 +14820,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Added %lld terms from the file; %lld were already in the glossary"
+          }
+        }
+      }
+    },
+    "已從檔案把 %lld 個詞彙放進「%@」，其中 %lld 個是新加的": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已从文件把 %lld 个词汇放进“%@”，其中 %lld 个是新加的"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put %lld terms from the file into “%@”; %lld of them are new"
           }
         }
       }
@@ -14550,6 +14871,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Captured"
+          }
+        }
+      }
+    },
+    "已把 %lld 個詞彙放進「%@」，其中 %lld 個是新加的": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已把 %lld 个词汇放进“%@”，其中 %lld 个是新加的"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put %lld terms into “%@”; %lld of them are new"
           }
         }
       }
@@ -15231,6 +15569,23 @@
         }
       }
     },
+    "已經有「%@」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经有“%@”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is already in the glossary"
+          }
+        }
+      }
+    },
     "已經有「%@」。": {
       "extractionState": "manual",
       "localizations": {
@@ -15265,6 +15620,23 @@
         }
       }
     },
+    "已經有「%@」，按 Return 選到它": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经有“%@”，按 Return 选到它"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is already in the glossary. Press Return to select it"
+          }
+        }
+      }
+    },
     "已經有「%@」，會放進那個群組。": {
       "extractionState": "manual",
       "localizations": {
@@ -15295,6 +15667,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” already exists. The meetings will be moved into that folder."
+          }
+        }
+      }
+    },
+    "已經有「%@」，詞彙會加進那一組。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经有“%@”，词汇会加进那一组。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” already exists. The terms will be added to that group."
           }
         }
       }
@@ -15414,6 +15803,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "KelNote now knows your voice. When it hears a voice like yours in later meetings, it fills in “%@” or asks you in the questions to confirm."
+          }
+        }
+      }
+    },
+    "已選 %lld 個": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选 %lld 个"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld selected"
           }
         }
       }
@@ -15612,6 +16018,23 @@
         }
       }
     },
+    "建立並加入": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建立并加入"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create and Add"
+          }
+        }
+      }
+    },
     "建立並移入": {
       "extractionState": "manual",
       "localizations": {
@@ -15714,19 +16137,19 @@
         }
       }
     },
-    "建議加入：從參加者、說話者名字、校正過的字、會議標題找到的": {
+    "建議加入": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suggested terms, from participants, speaker names, corrected words and meeting titles"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "建议加入：从参加者、说话者名字、校正过的字、会议标题找到的"
+            "value": "建议加入"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestions"
           }
         }
       }
@@ -16242,6 +16665,23 @@
         }
       }
     },
+    "從「%@」移出": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从“%@”移出"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from “%@”"
+          }
+        }
+      }
+    },
     "從什麼事件開始": {
       "extractionState": "manual",
       "localizations": {
@@ -16289,6 +16729,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "earned from evidence in your meetings"
+          }
+        }
+      }
+    },
+    "從參加者、說話者名字、校正過的字、會議標題找到的": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从参加者、说话者名字、校正过的字、会议标题找到的"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found in participants, speaker names, corrected words and meeting titles"
           }
         }
       }
@@ -17349,6 +17806,23 @@
         }
       }
     },
+    "打開詞彙表": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开词汇表"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Glossary"
+          }
+        }
+      }
+    },
     "打開這份說明": {
       "extractionState": "manual",
       "localizations": {
@@ -17678,6 +18152,23 @@
         }
       }
     },
+    "找不到郵件 app，附件在這個資料夾，可以拖進郵件裡": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到邮件 app，附件在这个文件夹，可以拖进邮件里"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No mail app found. The attachments are in this folder; drag them into an email."
+          }
+        }
+      }
+    },
     "找不到音訊資料區段": {
       "extractionState": "manual",
       "localizations": {
@@ -17776,6 +18267,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "找会议、播放"
+          }
+        }
+      }
+    },
+    "找詞或新增": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找词或添加"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find or add a term"
+          }
+        }
+      }
+    },
+    "找詞，或打新的詞按 Return 加入": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找词，或打新的词按 Return 加入"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find a term, or type a new one and press Return to add it"
           }
         }
       }
@@ -18671,6 +19196,23 @@
         }
       }
     },
+    "拾音詞彙表 - %@.txt": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拾音词汇表 - %@.txt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shiyin Glossary - %@.txt"
+          }
+        }
+      }
+    },
     "拾音詞彙表.txt": {
       "extractionState": "manual",
       "localizations": {
@@ -19008,6 +19550,40 @@
         }
       }
     },
+    "按 Return 加入 %lld 個詞": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 Return 加入 %lld 个词"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Return to add %lld terms"
+          }
+        }
+      }
+    },
+    "按 Return 加入「%@」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 Return 加入“%@”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Return to add “%@”"
+          }
+        }
+      }
+    },
     "按「停止並轉錄」後，拾音會在這台 Mac 上重新轉錄（中文、英文用 Breeze ASR 25，%@用 Whisper large-v3-turbo，%@用 Qwen3-ASR），並分辨不同的說話者。等待的時候，會議紀錄會先用即時逐字稿整理一份草稿，正式版好了會自動換掉。逐字稿上點「說話者 1」可以改成人名，整場都會跟著改；拾音會記住這個人的聲音，之後的會議自動帶入名字（標「自動」，認錯了點一下就能改）。": {
       "extractionState": "manual",
       "localizations": {
@@ -19192,6 +19768,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "扫描的 PDF、图片用 macOS 的文字识别读出文字。一场会议的文档合计最多 4 万字，太长的只送前面的部分。Keynote、Pages 请先导出成 PDF。"
+          }
+        }
+      }
+    },
+    "排序": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排序"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort"
           }
         }
       }
@@ -19657,23 +20250,6 @@
         }
       }
     },
-    "搜尋詞彙": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "搜索词汇"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search terms"
-          }
-        }
-      }
-    },
     "搜尋逐字稿": {
       "extractionState": "manual",
       "localizations": {
@@ -19755,6 +20331,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "摘要写得更详细"
+          }
+        }
+      }
+    },
+    "摘要：": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "摘要："
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summary:"
           }
         }
       }
@@ -20350,6 +20943,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "整场会议（.shiyin）"
+          }
+        }
+      }
+    },
+    "整場會議（.shiyin，對方要有 KelNote 才能打開）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整场会议（.shiyin，对方要有 KelNote 才能打开）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole meeting (.shiyin, needs KelNote to open)"
+          }
+        }
+      }
+    },
+    "整場會議（.shiyin，約 %@，對方要有 KelNote 才能打開）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整场会议（.shiyin，约 %@，对方要有 KelNote 才能打开）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole meeting (.shiyin, about %@, needs KelNote to open)"
           }
         }
       }
@@ -21533,6 +22160,40 @@
         }
       }
     },
+    "新增群組": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加群组"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Group"
+          }
+        }
+      }
+    },
+    "新增群組…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加群组…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Group…"
+          }
+        }
+      }
+    },
     "新增自訂段落": {
       "extractionState": "manual",
       "localizations": {
@@ -22441,6 +23102,23 @@
         }
       }
     },
+    "最近加入": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近加入"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently Added"
+          }
+        }
+      }
+    },
     "最近的中位數 · 目標 %@": {
       "extractionState": "manual",
       "localizations": {
@@ -22946,6 +23624,23 @@
         }
       }
     },
+    "會議紀錄、逐字稿和錄音": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议记录、逐字稿和录音"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the notes, transcript and recording"
+          }
+        }
+      }
+    },
     "會議紀錄、逐字稿和錄音都會刪掉，沒辦法還原。": {
       "extractionState": "manual",
       "localizations": {
@@ -22976,6 +23671,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "会议记录也一起改了（按“编辑”旁的“恢复上一版”可以还原）"
+          }
+        }
+      }
+    },
+    "會議紀錄包含錄音的時間點": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议记录包含录音的时间点"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include recording times in the notes"
+          }
+        }
+      }
+    },
+    "會議紀錄和逐字稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议记录和逐字稿"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the notes and transcript"
           }
         }
       }
@@ -23184,6 +23913,40 @@
         }
       }
     },
+    "會議紀錄（PDF）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议记录（PDF）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting notes (PDF)"
+          }
+        }
+      }
+    },
+    "會議紀錄（Word）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议记录（Word）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting notes (Word)"
+          }
+        }
+      }
+    },
     "會議紀錄（摘要、決議、待辦、心智圖）用這個語言寫；逐字稿仍然照會議語言。每場會議也可以在會議頁的範本選單另外選。": {
       "extractionState": "manual",
       "localizations": {
@@ -23299,6 +24062,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "会议语言改成 %@，要重新转录或整理的话，从“更多 → 重新处理”选"
+          }
+        }
+      }
+    },
+    "會議語言跟介面語言不同時，錄音中的即時逐字稿、字幕視窗和會議頁的逐字稿都翻成%@。用這台 Mac 內建的翻譯，不會送出去；粵語沒有系統翻譯。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议语言跟界面语言不同时，录音中的实时逐字稿、字幕窗口和会议页的逐字稿都翻成%@。用这台 Mac 内建的翻译，不会送出去；粤语没有系统翻译。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When the meeting language differs from the app language, the live transcript, the captions window and the meeting transcript are translated into %@. Uses the translation built into this Mac, so nothing is sent anywhere. Cantonese has no system translation."
           }
         }
       }
@@ -23698,6 +24478,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "未分组"
+          }
+        }
+      }
+    },
+    "未分類": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未分类"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungrouped"
           }
         }
       }
@@ -25166,6 +25963,40 @@
         }
       }
     },
+    "正在翻譯 %lld%%": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在翻译 %lld%%"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating %lld%%"
+          }
+        }
+      }
+    },
+    "正在翻譯… %lld%%": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在翻译… %lld%%"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating… %lld%%"
+          }
+        }
+      }
+    },
     "正在處理這場會議，完成後才能修改逐字稿": {
       "extractionState": "manual",
       "localizations": {
@@ -25648,6 +26479,23 @@
         }
       }
     },
+    "每一條後面的 mm:ss。要寄給客戶時建議不要勾": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每一条后面的 mm:ss。要寄给客户时建议不要勾"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The mm:ss after each point. Leave this off when sending to a client."
+          }
+        }
+      }
+    },
     "每一種東西都可以直接改：側欄的會議、資料夾、人物按右鍵，或滑鼠移上去時右邊的「⋯」；選到時按 Return 重新命名、按 Delete 刪除。會議紀錄的每一條雙擊就能改，按右鍵可以刪掉那一條（改錯了用「會議 → 復原上一版會議紀錄」）。會議頁上方的說話者點名字就能重新命名。": {
       "extractionState": "manual",
       "localizations": {
@@ -25820,6 +26668,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "每换一行会自动加上当下的录音时间；整理时会优先纳入这些内容。"
+          }
+        }
+      }
+    },
+    "每段後面接%@的翻譯（在這台 Mac 上翻）；字幕檔是雙語字幕": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每段后面接%@的翻译（在这台 Mac 上翻）；字幕文件是双语字幕"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds the %@ translation after each line (translated on this Mac). Subtitle files become bilingual."
           }
         }
       }
@@ -26104,7 +26969,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没在录音时，截图、分享画面照常看得到 KelNote，可以截会议纪录给别人。"
+            "value": "没在录音时，截图、分享画面照常看得到拾音，可以截会议记录给别人。"
           }
         }
       }
@@ -26863,6 +27728,23 @@
         }
       }
     },
+    "浮動的字幕視窗，開其他 app、全螢幕時也看得到（%@）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浮动的字幕窗口，开其他 app、全屏时也看得到（%@）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A floating captions window you can see over other apps, even in full screen (%@)"
+          }
+        }
+      }
+    },
     "消除回音": {
       "extractionState": "manual",
       "localizations": {
@@ -26944,6 +27826,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empty Trash…"
+          }
+        }
+      }
+    },
+    "清除": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
           }
         }
       }
@@ -27322,6 +28221,23 @@
         }
       }
     },
+    "照樣寫 email": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照样写 email"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write Email Anyway"
+          }
+        }
+      }
+    },
     "版本": {
       "extractionState": "manual",
       "localizations": {
@@ -27618,23 +28534,6 @@
         }
       }
     },
-    "產品名、人名；可以一次貼上好幾個": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "产品名、人名；可以一次粘贴好几个"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Product or person’s name; you can paste several"
-          }
-        }
-      }
-    },
     "產生每個人的重點": {
       "extractionState": "manual",
       "localizations": {
@@ -27767,6 +28666,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "用 AI 修正这一条…"
+          }
+        }
+      }
+    },
+    "用 email 寄出": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 email 寄出"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        }
+      }
+    },
+    "用 email 寄出…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 email 寄出…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email…"
+          }
+        }
+      }
+    },
+    "用 email 寄出「%@」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 email 寄出“%@”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email “%@”"
           }
         }
       }
@@ -29462,6 +30412,23 @@
         }
       }
     },
+    "等有人說話…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等有人说话…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for someone to speak…"
+          }
+        }
+      }
+    },
     "範圍": {
       "extractionState": "manual",
       "localizations": {
@@ -29774,19 +30741,19 @@
         }
       }
     },
-    "系統名、產品名、人名的正確寫法。轉錄時會當成提示（最多約 150 字），整理時也會參考。實驗顯示，有沒有詞彙提示，專有名詞的正確率差很多。": {
+    "系統名、產品名、人名的正確寫法。轉錄時當成提示，整理時也會參考。": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Correct spellings of system, product and people's names. They're given to transcription as a hint (up to about 150 characters) and used when summarizing. In tests, the glossary made a big difference for proper nouns."
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "系统名、产品名、人名的正确写法。转录时会当成提示（最多约 150 字），整理时也会参考。实验显示，有没有词汇提示，专有名词的正确率差很多。"
+            "value": "系统名、产品名、人名的正确写法。转录时当成提示，整理时也会参考。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The correct spelling of system, product and people's names. Used as hints for transcription and when writing notes."
           }
         }
       }
@@ -30698,6 +31665,40 @@
         }
       }
     },
+    "翻譯": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate"
+          }
+        }
+      }
+    },
+    "翻譯在上": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译在上"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation on top"
+          }
+        }
+      }
+    },
     "翻譯成%@": {
       "extractionState": "manual",
       "localizations": {
@@ -31316,6 +32317,23 @@
         }
       }
     },
+    "裡面的 %lld 個詞彙不會被刪除。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "里面的 %lld 个词汇不会被删除。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The %lld terms in it won't be deleted."
+          }
+        }
+      }
+    },
     "裡面的 %lld 場會議會留著，移到「不在資料夾」。自動加入的條件也會刪掉。": {
       "extractionState": "manual",
       "localizations": {
@@ -31651,6 +32669,23 @@
         }
       }
     },
+    "要先下載翻譯用的語言：在逐字稿上方的「翻譯」打開一次，照系統的提示下載": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要先下载翻译用的语言：在逐字稿上方的“翻译”打开一次，照系统的提示下载"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The translation language isn't downloaded yet. Turn on Translate above the transcript once and follow the system prompt to download it."
+          }
+        }
+      }
+    },
     "要問的": {
       "extractionState": "manual",
       "localizations": {
@@ -31868,6 +32903,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "要开始录音吗？"
+          }
+        }
+      }
+    },
+    "要附上的檔案": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要附上的文件"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach"
           }
         }
       }
@@ -32157,6 +33209,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "词汇表"
+          }
+        }
+      }
+    },
+    "詞彙表在主視窗側欄的「詞彙」，可以新增、分群組、匯入匯出。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词汇表在主窗口侧边栏的“词汇”，可以添加、分群组、导入导出。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The glossary is under “Glossary” in the main window’s sidebar, where you can add terms, group them, and import or export."
           }
         }
       }
@@ -33677,23 +34746,6 @@
         }
       }
     },
-    "輸入要找的字": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "输入要找的字"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Type to search"
-          }
-        }
-      }
-    },
     "轉成逐字稿：在這台 Mac 上轉錄、分辨說話者，不會上傳。": {
       "extractionState": "manual",
       "localizations": {
@@ -34136,6 +35188,23 @@
         }
       }
     },
+    "返回": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
     "退步": {
       "extractionState": "manual",
       "localizations": {
@@ -34347,6 +35416,23 @@
         }
       }
     },
+    "這 %lld 個都已經有了，按 Return 選到它們": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这 %lld 个都已经有了，按 Return 选到它们"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All %lld are already in the glossary. Press Return to select them"
+          }
+        }
+      }
+    },
     "這 %lld 場排到最前面，接著轉錄": {
       "extractionState": "manual",
       "localizations": {
@@ -34457,6 +35543,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Make this the current notes. The current notes are kept in Version History, so you can switch back."
+          }
+        }
+      }
+    },
+    "這一組還沒有詞彙": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一组还没有词汇"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No terms in this group yet"
           }
         }
       }
@@ -35029,6 +36132,23 @@
         }
       }
     },
+    "這場是%@會議，要即時翻譯成%@嗎？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这场是%@会议，要实时翻译成%@吗？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting is in %@. Translate it into %@ as you go?"
+          }
+        }
+      }
+    },
     "這場會議不再提示": {
       "extractionState": "manual",
       "localizations": {
@@ -35352,6 +36472,23 @@
         }
       }
     },
+    "這場會議的語言沒辦法翻譯": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这场会议的语言没办法翻译"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting's language can't be translated"
+          }
+        }
+      }
+    },
     "這場會議還在處理中，完成後再試一次": {
       "extractionState": "manual",
       "localizations": {
@@ -35450,6 +36587,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "这场会议还没有会议记录（还在整理或整理失败），导出的会议记录只会有标题和基本资料。要留下内容，请改导出逐字稿。"
+          }
+        }
+      }
+    },
+    "這場會議還沒有會議紀錄（還在整理或整理失敗），只能附整場會議。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这场会议还没有会议记录（还在整理或整理失败），只能附整场会议。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting has no notes yet (still being written, or it failed), so only the whole meeting can be attached."
           }
         }
       }
@@ -36908,36 +38062,36 @@
         }
       }
     },
-    "還沒有詞彙。用詞修正時勾選「加進詞彙表」也會加到這裡。": {
+    "還沒有詞彙": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No terms yet. Terms are also added here when you choose “Add to glossary” in Fix Wording."
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "还没有词汇。用词修正时勾选“加进词汇表”也会加到这里。"
+            "value": "还没有词汇"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No terms yet"
           }
         }
       }
     },
-    "還沒有詞彙可以匯出": {
+    "還沒有詞彙。在上面的框打字按 Return 加入；用詞修正時勾選「加進詞彙表」也會加到這裡。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "还没有词汇可以导出"
+            "value": "还没有词汇。在上面的框打字按 Return 加入；用词修正时勾选“加进词汇表”也会加到这里。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There are no terms to export yet"
+            "value": "No terms yet. Type in the box above and press Return to add one. Terms you check “Add to glossary” for when fixing wording also show up here."
           }
         }
       }
@@ -38348,6 +39502,23 @@
         }
       }
     },
+    "錄音中按 %@ 打開或收起字幕視窗（在其他 app 裡也能用）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录音中按 %@ 打开或收起字幕窗口（在其他 app 里也能用）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press %@ while recording to show or hide the captions window (works in other apps too)"
+          }
+        }
+      }
+    },
     "錄音中按 %@ 暫停或繼續錄麥克風（在其他 app 裡也能用）": {
       "extractionState": "manual",
       "localizations": {
@@ -39256,6 +40427,23 @@
         }
       }
     },
+    "關掉字幕視窗（%@）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关掉字幕窗口（%@）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close the captions window (%@)"
+          }
+        }
+      }
+    },
     "關掉時只送畫面上辨識出的文字。模型不能看圖時拾音會自動改成只送文字。": {
       "extractionState": "manual",
       "localizations": {
@@ -39286,6 +40474,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭"
+          }
+        }
+      }
+    },
+    "附上翻譯": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附上翻译"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include translation"
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）工作坊的工作簿。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）工作坊的工作簿。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached is the workbook for the “%1$@” workshop (%2$@)."
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）工作坊的摘要，請確認。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）工作坊的摘要，请确认。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached is the summary of the “%1$@” workshop (%2$@). Please review it."
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）工作坊的會前資料，請在工作坊前先看。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）工作坊的会前资料，请在工作坊前先看。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached is the pre-read for the “%1$@” workshop (%2$@). Please read it before the workshop."
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）的 KelNote 會議檔。用 KelNote 打開，%@都會匯入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）的 KelNote 会议文件。用 KelNote 打开，%@都会导入。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached is the KelNote meeting file for “%1$@” (%2$@). Open it in KelNote to import the %3$@."
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）的心智圖。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）的心智图。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached is the mind map of “%1$@” (%2$@)."
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）的會議紀錄。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）的会议记录。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached are the meeting notes for “%1$@” (%2$@)."
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）的逐字稿。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）的逐字稿。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached is the transcript of “%1$@” (%2$@)."
+          }
+        }
+      }
+    },
+    "附件是「%@」（%@）的錄音。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件是“%@”（%@）的录音。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached is the recording of “%1$@” (%2$@)."
+          }
+        }
+      }
+    },
+    "附件有 %@，很多信箱收不了超過 20 MB 的信": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附件有 %@，很多信箱收不了超过 20 MB 的信"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The attachments are %@. Many mailboxes don't accept emails over 20 MB"
           }
         }
       }
@@ -40295,6 +41653,23 @@
         }
       }
     },
+    "（已經有 %lld 個，會跳過）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（已经有 %lld 个，会跳过）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (%lld already there, will be skipped)"
+          }
+        }
+      }
+    },
     "（帳戶沒有額度，要到服務的網站加值）": {
       "extractionState": "manual",
       "localizations": {
@@ -40633,1774 +42008,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "；"
-          }
-        }
-      }
-    },
-    "%@・%lld 個詞": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@・%lld 个词"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$lld terms"
-          }
-        }
-      }
-    },
-    "例如專案、客戶或部門。一個詞可以在好幾個群組。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "例如项目、客户或部门。一个词可以在好几个群组。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For example, a project, client or team. A term can be in several groups."
-          }
-        }
-      }
-    },
-    "刪除群組…": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除群组…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete Group…"
-          }
-        }
-      }
-    },
-    "刪除群組「%@」？": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除群组“%@”？"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete the group “%@”?"
-          }
-        }
-      }
-    },
-    "加入順序": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "加入顺序"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Order Added"
-          }
-        }
-      }
-    },
-    "加到群組": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "加到群组"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add to Group"
-          }
-        }
-      }
-    },
-    "字母順序": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "字母顺序"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alphabetical"
-          }
-        }
-      }
-    },
-    "已加入 %lld 個詞彙到「%@」": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已加入 %lld 个词汇到“%@”"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Added %lld terms to “%@”"
-          }
-        }
-      }
-    },
-    "已從檔案加入 %lld 個詞彙到「%@」": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已从文件加入 %lld 个词汇到“%@”"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Added %lld terms from the file to “%@”"
-          }
-        }
-      }
-    },
-    "已從檔案把 %lld 個詞彙放進「%@」，其中 %lld 個是新加的": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已从文件把 %lld 个词汇放进“%@”，其中 %lld 个是新加的"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Put %lld terms from the file into “%@”; %lld of them are new"
-          }
-        }
-      }
-    },
-    "已把 %lld 個詞彙放進「%@」，其中 %lld 個是新加的": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已把 %lld 个词汇放进“%@”，其中 %lld 个是新加的"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Put %lld terms into “%@”; %lld of them are new"
-          }
-        }
-      }
-    },
-    "已經有「%@」，詞彙會加進那一組。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已经有“%@”，词汇会加进那一组。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” already exists. The terms will be added to that group."
-          }
-        }
-      }
-    },
-    "建立並加入": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "建立并加入"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create and Add"
-          }
-        }
-      }
-    },
-    "從「%@」移出": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从“%@”移出"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove from “%@”"
-          }
-        }
-      }
-    },
-    "拾音詞彙表 - %@.txt": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拾音词汇表 - %@.txt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shiyin Glossary - %@.txt"
-          }
-        }
-      }
-    },
-    "排序": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "排序"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sort"
-          }
-        }
-      }
-    },
-    "新增群組": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加群组"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New Group"
-          }
-        }
-      }
-    },
-    "新增群組…": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加群组…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New Group…"
-          }
-        }
-      }
-    },
-    "最近加入": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最近加入"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recently Added"
-          }
-        }
-      }
-    },
-    "未分類": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未分类"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ungrouped"
-          }
-        }
-      }
-    },
-    "裡面的 %lld 個詞彙不會被刪除。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "里面的 %lld 个词汇不会被删除。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The %lld terms in it won't be deleted."
-          }
-        }
-      }
-    },
-    "這一組還沒有詞彙": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这一组还没有词汇"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No terms in this group yet"
-          }
-        }
-      }
-    },
-    "%lld 個詞": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 个词"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld terms"
-          }
-        }
-      }
-    },
-    "共 %lld 個詞": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共 %lld 个词"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld terms"
-          }
-        }
-      }
-    },
-    "打開詞彙表": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开词汇表"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Glossary"
-          }
-        }
-      }
-    },
-    "詞彙表在主視窗側欄的「詞彙」，可以新增、分群組、匯入匯出。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "词汇表在主窗口侧边栏的“词汇”，可以添加、分群组、导入导出。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The glossary is under “Glossary” in the main window’s sidebar, where you can add terms, group them, and import or export."
-          }
-        }
-      }
-    },
-    "還沒有詞彙": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有词汇"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No terms yet"
-          }
-        }
-      }
-    },
-    "即時翻譯成%@": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "实时翻译成%@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Live translation into %@"
-          }
-        }
-      }
-    },
-    "即時逐字稿": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "实时逐字稿"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Live transcript"
-          }
-        }
-      }
-    },
-    "原文在上": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "原文在上"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Original on top"
-          }
-        }
-      }
-    },
-    "只看翻譯": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只看翻译"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translation only"
-          }
-        }
-      }
-    },
-    "在這台 Mac 上用系統的翻譯，把逐字稿翻成%@；翻譯不會送出去": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在这台 Mac 上用系统的翻译，把逐字稿翻成%@；翻译不会送出去"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translates the transcript into %@ with the system translation on this Mac; nothing is sent anywhere"
-          }
-        }
-      }
-    },
-    "字大一點": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "字大一点"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Larger text"
-          }
-        }
-      }
-    },
-    "字小一點": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "字小一点"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Smaller text"
-          }
-        }
-      }
-    },
-    "字幕": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "字幕"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Captions"
-          }
-        }
-      }
-    },
-    "字幕視窗（%@）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "字幕窗口（%@）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Captions window (%@)"
-          }
-        }
-      }
-    },
-    "浮動的字幕視窗，開其他 app、全螢幕時也看得到（%@）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "浮动的字幕窗口，开其他 app、全屏时也看得到（%@）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A floating captions window you can see over other apps, even in full screen (%@)"
-          }
-        }
-      }
-    },
-    "等有人說話…": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "等有人说话…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting for someone to speak…"
-          }
-        }
-      }
-    },
-    "翻譯": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "翻译"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translate"
-          }
-        }
-      }
-    },
-    "翻譯在上": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "翻译在上"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translation on top"
-          }
-        }
-      }
-    },
-    "這場是%@會議，要即時翻譯成%@嗎？": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这场是%@会议，要实时翻译成%@吗？"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This meeting is in %@. Translate it into %@ as you go?"
-          }
-        }
-      }
-    },
-    "錄音中按 %@ 打開或收起字幕視窗（在其他 app 裡也能用）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "录音中按 %@ 打开或收起字幕窗口（在其他 app 里也能用）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Press %@ while recording to show or hide the captions window (works in other apps too)"
-          }
-        }
-      }
-    },
-    "關掉字幕視窗（%@）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "关掉字幕窗口（%@）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Close the captions window (%@)"
-          }
-        }
-      }
-    },
-    "正在翻譯 %lld%%": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在翻译 %lld%%"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translating %lld%%"
-          }
-        }
-      }
-    },
-    "正在翻譯… %lld%%": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在翻译… %lld%%"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translating… %lld%%"
-          }
-        }
-      }
-    },
-    "每段後面接%@的翻譯（在這台 Mac 上翻）；字幕檔是雙語字幕": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每段后面接%@的翻译（在这台 Mac 上翻）；字幕文件是双语字幕"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adds the %@ translation after each line (translated on this Mac). Subtitle files become bilingual."
-          }
-        }
-      }
-    },
-    "要先下載翻譯用的語言：在逐字稿上方的「翻譯」打開一次，照系統的提示下載": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要先下载翻译用的语言：在逐字稿上方的“翻译”打开一次，照系统的提示下载"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The translation language isn't downloaded yet. Turn on Translate above the transcript once and follow the system prompt to download it."
-          }
-        }
-      }
-    },
-    "這場會議的語言沒辦法翻譯": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这场会议的语言没办法翻译"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This meeting's language can't be translated"
-          }
-        }
-      }
-    },
-    "附上翻譯": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "附上翻译"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Include translation"
-          }
-        }
-      }
-    },
-    "外語會議翻譯成%@": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "外语会议翻译成%@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translate foreign-language meetings into %@"
-          }
-        }
-      }
-    },
-    "會議語言跟介面語言不同時，錄音中的即時逐字稿、字幕視窗和會議頁的逐字稿都翻成%@。用這台 Mac 內建的翻譯，不會送出去；粵語沒有系統翻譯。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会议语言跟界面语言不同时，录音中的实时逐字稿、字幕窗口和会议页的逐字稿都翻成%@。用这台 Mac 内建的翻译，不会送出去；粤语没有系统翻译。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When the meeting language differs from the app language, the live transcript, the captions window and the meeting transcript are translated into %@. Uses the translation built into this Mac, so nothing is sent anywhere. Cantonese has no system translation."
-          }
-        }
-      }
-    },
-    "更多匯入方式": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "更多导入方式"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More ways to import"
-          }
-        }
-      }
-    },
-    "刪掉的詞不能復原，之後的轉錄、整理不會再用到它們。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删掉的词不能撤销，之后的转录、整理不会再用到它们。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deleted terms can't be restored, and future transcriptions and notes won't use them."
-          }
-        }
-      }
-    },
-    "刪除 %lld 個…": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除 %lld 个…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete %lld…"
-          }
-        }
-      }
-    },
-    "刪除 %lld 個詞彙？": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除 %lld 个词汇？"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete %lld terms?"
-          }
-        }
-      }
-    },
-    "匯入、匯出、群組": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入、导出、群组"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import, export and groups"
-          }
-        }
-      }
-    },
-    "匯出「%@」…": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导出“%@”…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Export “%@”…"
-          }
-        }
-      }
-    },
-    "已經有「%@」": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已经有“%@”"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” is already in the glossary"
-          }
-        }
-      }
-    },
-    "已經有「%@」，按 Return 選到它": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已经有“%@”，按 Return 选到它"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” is already in the glossary. Press Return to select it"
-          }
-        }
-      }
-    },
-    "已選 %lld 個": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已选 %lld 个"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld selected"
-          }
-        }
-      }
-    },
-    "建議加入": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "建议加入"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suggestions"
-          }
-        }
-      }
-    },
-    "從參加者、說話者名字、校正過的字、會議標題找到的": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从参加者、说话者名字、校正过的字、会议标题找到的"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Found in participants, speaker names, corrected words and meeting titles"
-          }
-        }
-      }
-    },
-    "找詞或新增": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "找词或添加"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Find or add a term"
-          }
-        }
-      }
-    },
-    "找詞，或打新的詞按 Return 加入": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "找词，或打新的词按 Return 加入"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Find a term, or type a new one and press Return to add it"
-          }
-        }
-      }
-    },
-    "按 Return 加入 %lld 個詞": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按 Return 加入 %lld 个词"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Press Return to add %lld terms"
-          }
-        }
-      }
-    },
-    "按 Return 加入「%@」": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按 Return 加入“%@”"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Press Return to add “%@”"
-          }
-        }
-      }
-    },
-    "清除": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "清除"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear"
-          }
-        }
-      }
-    },
-    "系統名、產品名、人名的正確寫法。轉錄時當成提示，整理時也會參考。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "系统名、产品名、人名的正确写法。转录时当成提示，整理时也会参考。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The correct spelling of system, product and people's names. Used as hints for transcription and when writing notes."
-          }
-        }
-      }
-    },
-    "這 %lld 個都已經有了，按 Return 選到它們": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这 %lld 个都已经有了，按 Return 选到它们"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All %lld are already in the glossary. Press Return to select them"
-          }
-        }
-      }
-    },
-    "還沒有詞彙。在上面的框打字按 Return 加入；用詞修正時勾選「加進詞彙表」也會加到這裡。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有词汇。在上面的框打字按 Return 加入；用词修正时勾选“加进词汇表”也会加到这里。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No terms yet. Type in the box above and press Return to add one. Terms you check “Add to glossary” for when fixing wording also show up here."
-          }
-        }
-      }
-    },
-    "（已經有 %lld 個，會跳過）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "（已经有 %lld 个，会跳过）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " (%lld already there, will be skipped)"
-          }
-        }
-      }
-    },
-    "摘要：": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "摘要："
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Summary:"
-          }
-        }
-      }
-    },
-    "會議紀錄、逐字稿和錄音": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会议记录、逐字稿和录音"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the notes, transcript and recording"
-          }
-        }
-      }
-    },
-    "會議紀錄和逐字稿": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会议记录和逐字稿"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the notes and transcript"
-          }
-        }
-      }
-    },
-    "還沒有拾音：%@": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有拾音：%@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Don't have Shiyin yet? %@"
-          }
-        }
-      }
-    },
-    "附件是「%@」（%@）的心智圖。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "附件是“%@”（%@）的心智图。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attached is the mind map of “%1$@” (%2$@)."
-          }
-        }
-      }
-    },
-    "附件是「%@」（%@）的拾音會議檔。裝了拾音的話直接打開，%@都會匯入。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "附件是“%@”（%@）的拾音会议文件。装了拾音的话直接打开，%@都会导入。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attached is the Shiyin meeting file for “%1$@” (%2$@). Open it with Shiyin and %3$@ are imported."
-          }
-        }
-      }
-    },
-    "附件是「%@」（%@）的逐字稿。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "附件是“%@”（%@）的逐字稿。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attached is the transcript of “%1$@” (%2$@)."
-          }
-        }
-      }
-    },
-    "附件是「%@」（%@）的錄音。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "附件是“%@”（%@）的录音。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attached is the recording of “%1$@” (%2$@)."
-          }
-        }
-      }
-    },
-    "KelNote 做好附件、打開你的郵件 app 的新郵件，主旨和內文填好，收件人自己填、自己按寄出。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "KelNote 做好附件、打开你的邮件 app 的新邮件，主旨和内文填好，收件人自己填、自己按寄出。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "KelNote makes the attachments and opens a new email in your mail app with the subject and text filled in. You add the recipients and send it."
-          }
-        }
-      }
-    },
-    "可以不附 .shiyin（錄音在裡面）。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "可以不附 .shiyin（录音在里面）。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You can leave out the .shiyin file (it holds the recording)."
-          }
-        }
-      }
-    },
-    "寫 email…": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "写 email…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Write Email…"
-          }
-        }
-      }
-    },
-    "工作坊摘要（PDF）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "工作坊摘要（PDF）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Workshop summary (PDF)"
-          }
-        }
-      }
-    },
-    "工作坊會前資料（PDF）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "工作坊会前资料（PDF）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Workshop pre-read (PDF)"
-          }
-        }
-      }
-    },
-    "找不到郵件 app，附件在這個資料夾，可以拖進郵件裡": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "找不到邮件 app，附件在这个文件夹，可以拖进邮件里"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No mail app found. The attachments are in this folder; drag them into an email."
-          }
-        }
-      }
-    },
-    "整場會議（.shiyin，對方要有 KelNote 才能打開）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "整场会议（.shiyin，对方要有 KelNote 才能打开）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whole meeting (.shiyin, needs KelNote to open)"
-          }
-        }
-      }
-    },
-    "整場會議（.shiyin，約 %@，對方要有 KelNote 才能打開）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "整场会议（.shiyin，约 %@，对方要有 KelNote 才能打开）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whole meeting (.shiyin, about %@, needs KelNote to open)"
-          }
-        }
-      }
-    },
-    "會議紀錄包含錄音的時間點": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会议记录包含录音的时间点"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Include recording times in the notes"
-          }
-        }
-      }
-    },
-    "會議紀錄（PDF）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会议记录（PDF）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meeting notes (PDF)"
-          }
-        }
-      }
-    },
-    "會議紀錄（Word）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会议记录（Word）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meeting notes (Word)"
-          }
-        }
-      }
-    },
-    "每一條後面的 mm:ss。要寄給客戶時建議不要勾": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每一条后面的 mm:ss。要寄给客户时建议不要勾"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The mm:ss after each point. Leave this off when sending to a client."
-          }
-        }
-      }
-    },
-    "照樣寫 email": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "照样写 email"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Write Email Anyway"
-          }
-        }
-      }
-    },
-    "用 email 寄出": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 email 寄出"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Email"
-          }
-        }
-      }
-    },
-    "用 email 寄出…": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 email 寄出…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Email…"
-          }
-        }
-      }
-    },
-    "用 email 寄出「%@」": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 email 寄出“%@”"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Email “%@”"
-          }
-        }
-      }
-    },
-    "要附上的檔案": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要附上的文件"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attach"
-          }
-        }
-      }
-    },
-    "返回": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "返回"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back"
-          }
-        }
-      }
-    },
-    "這場會議還沒有會議紀錄（還在整理或整理失敗），只能附整場會議。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这场会议还没有会议记录（还在整理或整理失败），只能附整场会议。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This meeting has no notes yet (still being written, or it failed), so only the whole meeting can be attached."
-          }
-        }
-      }
-    },
-    "附件是「%@」（%@）工作坊的工作簿。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "附件是“%@”（%@）工作坊的工作簿。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attached is the workbook for the “%1$@” workshop (%2$@)."
-          }
-        }
-      }
-    },
-    "附件是「%@」（%@）工作坊的摘要，請確認。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "附件是“%@”（%@）工作坊的摘要，请确认。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attached is the summary of the “%1$@” workshop (%2$@). Please review it."
-          }
-        }
-      }
-    },
-    "附件是「%@」（%@）工作坊的會前資料，請在工作坊前先看。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "附件是“%@”（%@）工作坊的会前资料，请在工作坊前先看。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attached is the pre-read for the “%1$@” workshop (%2$@). Please read it before the workshop."
-          }
-        }
-      }
-    },
-    "附件是「%@」（%@）的 KelNote 會議檔。用 KelNote 打開，%@都會匯入。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "附件是“%@”（%@）的 KelNote 会议文件。用 KelNote 打开，%@都会导入。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attached is the KelNote meeting file for “%1$@” (%2$@). Open it in KelNote to import the %3$@."
-          }
-        }
-      }
-    },
-    "附件是「%@」（%@）的會議紀錄。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "附件是“%@”（%@）的会议记录。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attached are the meeting notes for “%1$@” (%2$@)."
-          }
-        }
-      }
-    },
-    "附件有 %@，很多信箱收不了超過 20 MB 的信": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "附件有 %@，很多信箱收不了超过 20 MB 的信"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The attachments are %@. Many mailboxes don't accept emails over 20 MB"
           }
         }
       }

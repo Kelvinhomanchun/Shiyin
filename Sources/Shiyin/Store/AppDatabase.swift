@@ -52,8 +52,22 @@ final class AppDatabase: @unchecked Sendable {
             let backup = Paths.backupsDir.appendingPathComponent("shiyin-\(stamp)-before-\(pending[0]).sqlite")
             try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: backup)
             log.info("database backed up before migration \(pending[0])")
+            Self.pruneBackups(in: Paths.backupsDir)
         }
         try migrator.migrate(pool)
+    }
+
+    /// 升級前的備份只留最近幾份（design §118.4）：每一份都是整個資料庫，每次有新 migration 的更新就多一份，一直留著會越佔越多。
+    /// 檔名開頭是時間（`shiyin-<ISO 時間>-before-…`），照檔名排就是照時間排；不是這個樣子的檔案不動
+    static let backupsKept = 3
+
+    static func pruneBackups(in folder: URL) {
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+            .filter { $0.hasPrefix("shiyin-") && $0.contains("-before-") && $0.hasSuffix(".sqlite") }.sorted()
+        for name in names.dropLast(backupsKept) {
+            do { try FileManager.default.removeItem(at: folder.appendingPathComponent(name)) }
+            catch { log.error("remove old backup failed: \(error.logSummary, privacy: .public)") }
+        }
     }
 
     enum ReadOnlyError: Error {
@@ -603,6 +617,28 @@ final class AppDatabase: @unchecked Sendable {
                            reviewCount: (m.decodedNotes?.reviewItems.count ?? 0) + (speakerQuestions[m.id ?? 0] ?? 0),
                            planned: planned[m.id ?? 0])
             }
+        }
+    }
+
+    /// 清單上的一列（同 meetingRows 的算法）：只改了一場的說話者、紀錄時換掉那一列，不用整份重讀
+    func meetingRow(_ id: Int64) throws -> MeetingRow? {
+        try pool.read { db in
+            guard let meeting = try Meeting.fetchOne(db, key: id) else { return nil }
+            let auxiliary = JobKind.allCases.filter(\.isAuxiliary).map { "'\($0.rawValue)'" }.joined(separator: ", ")
+            let latest = try Job.fetchOne(db, sql: "SELECT * FROM jobs WHERE meeting_id = ? AND kind NOT IN (\(auxiliary)) ORDER BY id DESC LIMIT 1",
+                                          arguments: [id])
+            let speakerQuestions = try Int.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM speakers WHERE meeting_id = ? AND name_source = 'default' AND suggested_name IS NOT NULL
+                """, arguments: [id]) ?? 0
+            // 工作坊（fork）：還沒錄音的，帶上開始時間、準備好了沒（同 meetingRows）
+            var planned: PlannedWorkshopInfo?
+            if meeting.templateId == "workshop", meeting.audioFile.isEmpty, meeting.source == "recording",
+               let json = try String.fetchOne(db, sql: "SELECT plan FROM workshop_plans WHERE meeting_id = ?", arguments: [id]) {
+                let plan = WorkshopPlan.decode(json) ?? WorkshopPlan()
+                planned = PlannedWorkshopInfo(startTime: plan.startTime, ready: plan.ready)
+            }
+            return MeetingRow(meeting: meeting, latestJob: latest,
+                              reviewCount: (meeting.decodedNotes?.reviewItems.count ?? 0) + speakerQuestions, planned: planned)
         }
     }
 
@@ -1576,6 +1612,9 @@ final class AppDatabase: @unchecked Sendable {
 
     func claimNext(lane: JobLane) throws -> Job? {
         let kinds = JobKind.allCases.filter { $0.lane == lane }.map(\.rawValue)
+        // 先用讀的看有沒有排隊的（design §118.3）：閒著的時候每條線每 2 秒來問一次，不用每次都開寫入交易；
+        // 背景有長的寫入（重建搜尋索引、存逐字稿）時讀不會被擋，主執行緒不會卡在這裡等它寫完
+        guard try pool.read({ try Self.queued(lane).fetchCount($0) > 0 }) else { return nil }
         return try pool.write { db in
             // 會議整理完自動排的與會者分析（沒有 payload）：等會議紀錄定下來再做（fork，2026-11-25 使用者回答待確認、
             // 再用 AI 修正，一場會議連分析三次、每次都把四場會議送給大模型）。排進來滿一分鐘、
@@ -1857,7 +1896,9 @@ final class AppDatabase: @unchecked Sendable {
                 let key = term.lowercased()
                 if let existing = found[key] { found[key]?.count = existing.count + 1 } else { found[key] = (term, source, 1) }
             }
-            let meetings = try Meeting.filter(Column("deleted_at") == nil).fetchAll(db)
+            // 只讀用得到的三欄：整筆的 Meeting 帶著會議紀錄的 JSON，清單每次重讀都會算一次建議（design §118.1）
+            let meetings = try Row.fetchAll(db, sql: "SELECT title, participants, language FROM meetings WHERE deleted_at IS NULL")
+                .map { Meeting(title: $0["title"], meetingDate: "", participants: $0["participants"], sourceFilename: "", language: $0["language"]) }
             for meeting in meetings { meeting.participantList.forEach { add($0, .participant) } }
             let names = try String.fetchAll(db, sql: """
                 SELECT s.name FROM speakers s JOIN meetings m ON m.id = s.meeting_id WHERE m.deleted_at IS NULL

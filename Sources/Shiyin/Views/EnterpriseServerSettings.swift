@@ -69,7 +69,7 @@ struct EnterpriseServerSettings: View {
             HStack {
                 Button(busy ? "登入中…" : "登入") { Task { await signIn(url) } }
                     .disabled(url.trimmingCharacters(in: .whitespaces).isEmpty || busy)
-                    .buttonStyle(.borderedProminent)
+                    .primaryActionStyle()
             }
             if let error {
                 Text(error).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)

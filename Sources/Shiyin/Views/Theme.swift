@@ -341,3 +341,9 @@ struct FlowLayout: Layout {
         }
     }
 }
+
+extension View {
+    /// 填色的主要按鈕：一律主題色（IBM Blue 60），不看外面的 tint（from upstream fe69130，GitHub #39）。
+    /// 外面是 `.tint(.primary)` 時直接用 `.borderedProminent`，視窗在最前面會變黑底、字看不見；停止錄音的紅色不要用這個
+    func primaryActionStyle() -> some View { buttonStyle(.borderedProminent).tint(.celadon) }
+}
