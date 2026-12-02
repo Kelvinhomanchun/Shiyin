@@ -630,8 +630,15 @@ final class AppDatabase: @unchecked Sendable {
             let speakerQuestions = try Int.fetchOne(db, sql: """
                 SELECT COUNT(*) FROM speakers WHERE meeting_id = ? AND name_source = 'default' AND suggested_name IS NOT NULL
                 """, arguments: [id]) ?? 0
+            // 工作坊（fork）：還沒錄音的，帶上開始時間、準備好了沒（同 meetingRows）
+            var planned: PlannedWorkshopInfo?
+            if meeting.templateId == "workshop", meeting.audioFile.isEmpty, meeting.source == "recording",
+               let json = try String.fetchOne(db, sql: "SELECT plan FROM workshop_plans WHERE meeting_id = ?", arguments: [id]) {
+                let plan = WorkshopPlan.decode(json) ?? WorkshopPlan()
+                planned = PlannedWorkshopInfo(startTime: plan.startTime, ready: plan.ready)
+            }
             return MeetingRow(meeting: meeting, latestJob: latest,
-                              reviewCount: (meeting.decodedNotes?.reviewItems.count ?? 0) + speakerQuestions)
+                              reviewCount: (meeting.decodedNotes?.reviewItems.count ?? 0) + speakerQuestions, planned: planned)
         }
     }
 
