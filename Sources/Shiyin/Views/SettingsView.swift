@@ -877,7 +877,7 @@ struct TemplateSettings: View {
                             model.saveTemplate(TemplateRecord(id: template.id, name: draftName.isEmpty ? String(localized: "未命名範本") : draftName,
                                                               builtin: false, definition: binding.wrappedValue.jsonString()))
                         }
-                        .buttonStyle(.borderedProminent)
+                        .primaryActionStyle()
                     }
                 }
             }
@@ -943,6 +943,8 @@ struct SpeakerSettings: View {
             Button("全部刪除…") { confirmDeleteAll = true }
                 .disabled(model.people.isEmpty)
         }
+        // 掛在一定會出現的這一列：掛在 ForEach 上時名單是空的就不會跑，一直顯示「還沒有認識的人」（from upstream 18b8ccd，GitHub #40）
+        .onAppear { model.reloadPeople() }
         if model.people.isEmpty {
             Text("還沒有認識的人。在逐字稿點「說話者 1」改成名字，拾音就會記住這個人。")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -978,7 +980,6 @@ struct SpeakerSettings: View {
         } message: {
             Text("會從「人物」拿掉，也會刪掉他的聲音特徵。會議裡已經帶入的名字會留著，之後的會議不會再自動認出他。")
         }
-        .onAppear { model.reloadPeople() }
         .confirmationDialog("刪除所有認識的人的聲音特徵？", isPresented: $confirmDeleteAll) {
             Button("全部刪除", role: .destructive) { model.deleteAllPeople() }
         } message: {
@@ -1484,7 +1485,7 @@ struct ModelRow: View {
                         }
                 }
             case .paused, .failed: Button("繼續下載", action: start)
-            case .missing: Button("下載", action: start).buttonStyle(.borderedProminent)
+            case .missing: Button("下載", action: start).primaryActionStyle()
             }
         }
     }
@@ -1560,7 +1561,7 @@ struct AdvancedSettings: View {
                             .disabled(model.updater.state == .checking || model.updater.state == .downloading || model.updater.state == .installing)
                         if case .available(let manifest) = model.updater.state {
                             Button("下載並更新到 \(manifest.version)") { Task { await model.updater.install(manifest, model: model) } }
-                                .buttonStyle(.borderedProminent)
+                                .primaryActionStyle()
                         }
                         Text(model.updater.progress?.text ?? model.updater.state.label)
                             .font(.callout)
@@ -1676,7 +1677,7 @@ struct AppLanguageSection: View {
                 HStack {
                     Text("重新開啟 KelNote 後換成新的語言。").foregroundStyle(.secondary)
                     Spacer()
-                    Button("重新開啟") { Self.relaunch() }.buttonStyle(.borderedProminent)
+                    Button("重新開啟") { Self.relaunch() }.primaryActionStyle()
                 }
             } else {
                 Text("選單、按鈕、設定的語言。會議紀錄的語言在每場會議裡設定。")

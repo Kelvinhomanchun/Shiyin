@@ -115,7 +115,7 @@ enum Importer {
             if moved {
                 // 復原的錄音是唯一的一份：搬回原處，下次開啟再試（design §20.6、R18.6）
                 try? FileManager.default.moveItem(at: meeting.audioURL, to: url)
-            } else {
+            } else if !meeting.audioFile.isEmpty {   // 空的話 audioURL 是整個錄音資料夾
                 try? FileManager.default.removeItem(at: meeting.audioURL)
             }
             throw ImportError.copyFailed(url.lastPathComponent, error.localizedDescription)

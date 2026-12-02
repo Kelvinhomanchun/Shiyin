@@ -192,7 +192,8 @@ enum MeetingPackage {
             meeting = try db.meeting(id) ?? meeting
         } catch {
             try? db.deleteMeeting(meeting.id!)
-            try? FileManager.default.removeItem(at: meeting.audioURL)
+            // 沒帶錄音的封包 audioFile 是空的，audioURL 就是整個錄音資料夾：不能刪（from upstream ae7d3f0）
+            if audioName != nil && !meeting.audioFile.isEmpty { try? FileManager.default.removeItem(at: meeting.audioURL) }
             throw error
         }
         return meeting

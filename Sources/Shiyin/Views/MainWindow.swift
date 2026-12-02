@@ -941,7 +941,7 @@ struct EmptyDetailView: View {
             } actions: {
                 HStack {
                     Button("開始錄音") { model.startRecording() }
-                        .buttonStyle(.borderedProminent)
+                        .primaryActionStyle()
                     Button("匯入錄音…") { model.showFileImporter = true }
                     Button("新工作坊…") { model.planWorkshop() }
                     Button("看使用說明") { openWindow(id: "guide") }
