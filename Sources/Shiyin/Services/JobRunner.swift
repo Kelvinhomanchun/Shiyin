@@ -555,9 +555,13 @@ final class JobRunner {
             Segment(meetingId: job.meetingId, seq: i, start: s.start, end: s.end, text: simplified ? ChineseScript.toSimplified(s.text) : s.text,
                     lowConfidence: s.lowConfidence, speaker: speakers[i], kind: "final", channel: result.channels[i])
         }
-        try db.saveTranscript(job.meetingId, segments: segments, duration: Int(savedDuration.rounded()),
-                              speakerCount: speakers.compactMap { $0 }.max() ?? 0, voices: result.voices,
-                              transcribedWith: transcribedWith)
+        // 幾千段的逐字稿連搜尋索引一起寫要幾十到上百毫秒，在背景寫（design §118.3）
+        let db = self.db
+        try await Task.detached(priority: .userInitiated) {
+            try db.saveTranscript(job.meetingId, segments: segments, duration: Int(savedDuration.rounded()),
+                                  speakerCount: speakers.compactMap { $0 }.max() ?? 0, voices: result.voices,
+                                  transcribedWith: transcribedWith)
+        }.value
         // 匿名使用統計（design §30.1）：語音長度、實際花的時間、引擎；說話者辨識跟 pipeline 的條件一樣
         UsageStats.shared.transcribed(seconds: duration, wallSeconds: Date().timeIntervalSince(startedAt),
                                       engine: pipeline.options.engine == .server ? "server" : transcribedWith, language: meeting.meetingLanguage,
