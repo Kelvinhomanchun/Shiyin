@@ -1008,7 +1008,7 @@ final class Recorder {
         let original = mic.deviceUID
         let name = AudioDevices.inputDevices().first { $0.uid == original }?.name ?? AudioDevices.defaultInput()?.name ?? ""
         var candidates: [String] = []
-        if !original.isEmpty, AudioDevices.defaultInput().map({ $0.uid != original && !$0.isEngineAggregate }) ?? false { candidates.append("") }
+        if !original.isEmpty, AudioDevices.defaultInput().map({ $0.uid != original }) ?? false { candidates.append("") }
         if let builtIn = AudioDevices.inputDevices().first(where: \.isBuiltIn), builtIn.uid != original { candidates.append(builtIn.uid) }
         for uid in candidates {
             mic.deviceUID = uid
