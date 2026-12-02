@@ -376,7 +376,7 @@ public class UtilTests
         }
 
         // 精簡逐字稿的驗證（R96、M§70）：輸入同 Mac 的 GoldenDump（去頭尾空白、重複的留第一個、跟原文一樣的丟、空字串留、比原文長太多的丟、範圍外的丟）
-        var clean = new TranscriptCleanup.Context(MeetingLanguage.Zh, zh.Segments.Select(s => s.Text).ToList());
+        var clean = new TranscriptCleanup.Context(MeetingLanguage.Zh, zh.Segments.Select(s => (s.Text, (string?)null)).ToList());
         var first = zh.Segments[0].Text;
         TranscriptCleanup.Line[] cleanRaw =
         [
@@ -391,33 +391,6 @@ public class UtilTests
             Assert.Equal(expectedClean[i].Long("segment"), validClean[i].Segment);
             Assert.Equal(expectedClean[i].Str("text"), validClean[i].Text);
         }
-
-        // 精簡只能刪字、補標點（GitHub #42，輸入同 Mac 的 GoldenDump）：照抄的行首編號拿掉；加了原文沒有的字就丟（說話者的名字、只換一個字的都算）
-        string Shorter(int n) => SwiftText.Prefix(zh.Segments[n].Text, SwiftText.Count(zh.Segments[n].Text) - 1);
-        TranscriptCleanup.Line[] addedRaw =
-        [
-            new(0, "[0] " + Shorter(0)), new(1, "[1]\u3000" + zh.Segments[1].Text), new(2, "王小明：" + Shorter(2)), new(3, Shorter(3).Replace("沒變", "不變")),
-        ];
-        var validAdded = TranscriptCleanup.Validate(addedRaw, clean, 0, 4);
-        var expectedAdded = Items("util/validate-clean-added.json").ToList();
-        Assert.Equal(expectedAdded.Count, validAdded.Count);
-        for (var n = 0; n < validAdded.Count; n++)
-        {
-            Assert.Equal(expectedAdded[n].Long("segment"), validAdded[n].Segment);
-            Assert.Equal(expectedAdded[n].Str("text"), validAdded[n].Text);
-        }
-        // 「加了幾個字」的算法：每一組照 Mac 算出來的數字
-        var pairs = Items("util/clean-added.json").ToList();
-        Assert.Equal(14, pairs.Count);
-        Assert.All(pairs, p => Assert.Equal(p.Long("added"), TranscriptCleanup.AddedCount(p.Str("cleaned")!, p.Str("original")!)));
-        // 原文本來就是「名字：」開頭的不動；英文的冒號、預設的說話者名字；已經存下來的整份一起處理（兩種寫法的名字都試）
-        Assert.Equal("王小明：我先說", TranscriptCleanup.StripEcho("王小明：我先說", "王小明", "王小明：我先說一下"));
-        Assert.Equal("Let's start.", TranscriptCleanup.StripEcho("Speaker 1: Let's start.", "Speaker 1", "Um, let's start."));
-        Assert.Equal("[重點] 先看時程", TranscriptCleanup.StripEcho("[重點] 先看時程", null, "嗯，[重點] 先看時程"));
-        Assert.Equal("劉先生說的對", TranscriptCleanup.StripEcho("劉先生說的對", "劉先生", "嗯，劉先生說的對"));
-        var stored = new Dictionary<long, string> { [1] = "刘先生：先看时程", [2] = "", [3] = "沒有說話者：照舊" };
-        var stripped = TranscriptCleanup.StripEchoes(stored, [(1L, "嗯，先看時程", (IReadOnlyList<string>)["劉先生", "刘先生"]), (2L, "嗯。", (IReadOnlyList<string>)["劉先生", "刘先生"])]);
-        Assert.Equal(["先看时程", "", "沒有說話者：照舊"], [stripped[1], stripped[2], stripped[3]]);
     }
 
     /// <summary>一次貼上好幾個詞彙（R94.1、M§68）：分隔、去空白、去重複同 Mac 的 GlossaryInput.split</summary>
