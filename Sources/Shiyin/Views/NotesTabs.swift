@@ -646,6 +646,14 @@ struct ActionItemsTable: View {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 let ref = ref(index)
                 let done = model.isActionDone(detail?.meeting.id, item.task)
+                if let ref, let detail, model.editingNoteItem == ref {
+                    // 改待辦（fork）：負責人、事項、期限一起改，佔整列
+                    GridRow {
+                        ActionItemEditor(index: index, detail: detail)
+                            .gridCellColumns(3)
+                            .padding(.vertical, 4)
+                    }
+                } else {
                 GridRow {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         // 完成了打勾（UX 檢查 B1）：存在會議紀錄外面，重新整理後照樣記得
@@ -675,9 +683,6 @@ struct ActionItemsTable: View {
                         }
                     }
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        if let ref, detail != nil, model.editingNoteItem == ref {
-                            NoteItemEditor(ref: ref)
-                        } else {
                         Text(NotesSearch.highlight(item.task, model.notesQuery)).meetingText()
                             .strikethrough(done, color: .secondary)
                             .foregroundStyle(done ? Color.secondary : Color.primary)
@@ -692,13 +697,16 @@ struct ActionItemsTable: View {
                                 .contentFont(.caption)
                                 .help("已加到提醒事項（在提醒事項打勾，這裡也會顯示完成）")
                         }
-                        }
                     }
-                    .noteItemActions(ref: detail == nil || model.editingNoteItem == ref ? nil : ref, text: item.task, time: item.time)
+                    .noteItemActions(ref: detail == nil ? nil : ref, text: item.task, time: item.time)
                     .gridColumnAlignment(.leading)
                     Text(item.due.isEmpty ? "—" : item.due)
                         .monospacedDigit()
                         .foregroundStyle(item.due.isEmpty ? .secondary : .primary)
+                        // 雙擊期限：直接改期限（fork）
+                        .contentShape(Rectangle())
+                        .onTapGesture(count: 2) { if detail != nil, ref != nil { model.beginEditActionItem(index, field: .due) } }
+                }
                 }
                 if let ref, let detail, model.reviewDraft?.expanded == ref {
                     GridRow {

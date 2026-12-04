@@ -295,6 +295,23 @@ enum Diagrams {
         static let workshop = Limits(nodes: 24, edges: 34, lanes: 6)
     }
 
+    /// 重點框（藍色）只在使用者要的時候畫（fork）：描述或意見裡講到要標出、強調、上色
+    static func asksForHighlight(_ texts: [String]) -> Bool {
+        let words = ["highlight", "emphasi", "focal", "colour", "color", "blue", "stand out",
+                     "重點", "強調", "標出", "標示", "標記", "突出", "高亮", "醒目", "顏色", "上色", "藍", "重点", "强调", "标出", "标示", "标记", "颜色", "蓝"]  // l10n-skip
+        return texts.contains { t in
+            let lower = t.lowercased()
+            return words.contains { lower.contains($0) }
+        }
+    }
+
+    /// 使用者沒要求重點時，把整理工具標的重點拿掉
+    static func dropUnaskedFocal(_ d: inout MeetingDiagrams.Diagram) {
+        let asked = d.comments + [d.request?.userRequest ?? ""]
+        guard !asksForHighlight(asked) else { return }
+        for i in d.nodes.indices { d.nodes[i].focal = false }
+    }
+
     static func clean(_ s: String) -> String {
         s.replacingOccurrences(of: "\r\n", with: " ").replacingOccurrences(of: "\n", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -413,7 +430,8 @@ enum Diagrams {
            repeat the ID inside the label.
         6. detail: one short line of specifics from the meeting (file names, systems, who, how long, how often), or "". Never \
            invent detail; anything unclear stays out.
-        7. Mark focal true on at most 2 nodes: the bottleneck, the riskiest manual step, or what the meeting decided to change.
+        7. focal is false on every node, unless the user's request or a comment asks to highlight, emphasise or colour \
+           something; then mark only what they asked for, at most 2 nodes.
         8. Edge labels are optional, at most 14 characters (Yes, No, Monthly, Excel file). Every exit of a decision is labelled. \
            dashed true for optional, later, return or asynchronous paths.
         9. time: when this step is discussed in the transcript, mm:ss (or h:mm:ss over an hour), else "". Times are shown on \
@@ -502,6 +520,8 @@ extension AppDatabase {
                   var diagrams = MeetingDiagrams.decode(row["diagrams"]) else { return nil }
             // 第一版自動畫的圖沒有 id：依順序給一個固定的（每次讀都一樣）
             for k in diagrams.diagrams.indices where diagrams.diagrams[k].id.isEmpty { diagrams.diagrams[k].id = "auto\(k)" }
+            // 重點框只在使用者要的時候畫（fork）：之前自動標的不再顯示
+            for k in diagrams.diagrams.indices { Diagrams.dropUnaskedFocal(&diagrams.diagrams[k]) }
             let suggestions = (row["suggestions"] as String?).flatMap { try? JSONDecoder().decode([MeetingDiagrams.Suggestion].self, from: Data($0.utf8)) } ?? []
             let history = (row["history"] as String?).flatMap { try? JSONDecoder().decode([String: [MeetingDiagrams.Diagram]].self, from: Data($0.utf8)) } ?? [:]
             return DiagramRecord(diagrams: diagrams, notesKey: row["notes_key"], provider: row["provider"], model: row["model"],

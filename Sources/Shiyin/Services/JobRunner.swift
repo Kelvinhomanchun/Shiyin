@@ -1131,6 +1131,7 @@ final class JobRunner {
             drawn.comments = comments
             drawn.request = ask
             drawn.notesKey = Diagrams.notesKey(notes)
+            Diagrams.dropUnaskedFocal(&drawn)
             let drawnCopy = drawn
             try db.updateDiagrams(job.meetingId) { r in
                 if let current, let k = r.diagrams.diagrams.firstIndex(where: { $0.id == current.id }) {

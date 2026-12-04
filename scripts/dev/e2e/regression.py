@@ -1118,7 +1118,54 @@ def r_40():
             ok_files and pdf_ok and r.get("subject") and "Attached" in r.get("body", "") and len(s2.get("files", [])) >= 1 and "Attached" in s2.get("body", ""),
             f"files {names} subject {r.get('subject')!r} body {r.get('body', '')[:80]!r} sheet {[(f['name']) for f in s2.get('files', [])]} {r.get('error')}")
 
-CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40]
+
+def action_items(m):
+    return json.loads(e.q("SELECT notes FROM meetings WHERE id = ?", m)[0][0]).get("actionItems", [])
+
+
+def r_41():
+    """Action items (fork): change the owner, the task and the due date in one go, keep its Done mark, and delete one; each change is a notes version."""
+    import hashlib
+    m = e.q("SELECT id FROM meetings WHERE deleted_at IS NULL AND notes LIKE '%\"actionItems\":[{%' ORDER BY id DESC LIMIT 1")[0][0]
+    e.ctl("select", m, wait=1.5)
+    items = action_items(m)
+    v0 = e.q("SELECT count(*) FROM notes_versions WHERE meeting_id = ?", m)[0][0]
+    e.ctl("actiondone", m, items[0]["task"], wait=0.8)
+    e.ctl("actionitem", "editui", 0, "owner", wait=1)
+    editing = state().get("editingNoteItem", "")
+    e.ctl("actionitem", "edit", 0, "E2E Owner", "E2E edited task", "2027-01-15", wait=1.5)
+    after = action_items(m)
+    done_moved = e.q("SELECT count(*) FROM action_done WHERE meeting_id = ? AND task_key = ?", m,
+                     hashlib.sha256(b"E2E edited task").hexdigest()[:12])[0][0]
+    v1 = e.q("SELECT count(*) FROM notes_versions WHERE meeting_id = ?", m)[0][0]
+    e.ctl("actionitem", "edit", 0, "", "  ", "", wait=1)
+    refused = action_items(m)[0]["task"] == "E2E edited task"
+    n = len(after)
+    e.ctl("noteitem", "delete", "actionItems", 0, wait=1.5)
+    left = action_items(m)
+    v2 = e.q("SELECT count(*) FROM notes_versions WHERE meeting_id = ?", m)[0][0]
+    ok = (editing.startswith("actionItems") and after[0]["owner"] == "E2E Owner" and after[0]["task"] == "E2E edited task"
+          and after[0]["due"] == "2027-01-15" and done_moved == 1 and v1 == v0 + 1 and refused
+          and len(left) == n - 1 and (not left or left[0]["task"] != "E2E edited task") and v2 == v1 + 1)
+    e.check("R-41", "Action items: owner, task and due date edited together (Done mark kept), empty task refused, delete removes it; each a notes version",
+            ok, f"editing {editing!r} after {after[:1]} done {done_moved} versions {v0}->{v1}->{v2} refused {refused} left {len(left)}/{n}")
+
+
+def r_42():
+    """Diagrams (fork): no blue highlight unless the user asked for it in the description or a comment."""
+    e.mode(diagrams="pbi")
+    e.ctl("select", PBI, wait=1)
+    e.ctl("diagramdescribe", PBI, "Draw Shing's monthly steps", wait=1.5)
+    plain = until_diagrams(lambda s: not s["jobs"] and s["count"] >= 1, timeout=40)
+    k = len(plain["titles"]) - 1
+    e.ctl("diagramredraw", PBI, k, "Highlight the VBA cutoff step", wait=1.5)
+    asked = until_diagrams(lambda s: not s["jobs"] and len(s["comments"][k]) == 1, timeout=40)
+    e.ctl("diagramremove", PBI, k, wait=1.5)
+    e.check("R-42", "Diagrams: no highlighted boxes by default; highlighting kept when a comment asks for it",
+            plain["focal"][k] == 0 and asked["focal"][k] >= 1,
+            f"default focal {plain['focal']}, after asking {asked['focal']}")
+
+CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40, r_41, r_42]
 
 
 def main():

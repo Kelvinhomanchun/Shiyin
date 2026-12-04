@@ -23,6 +23,34 @@ extension AppModel {
         saveEditedNotes(notes, meetingId: id)
     }
 
+    /// 開始改一條待辦，游標先放在 field
+    func beginEditActionItem(_ index: Int, field: ActionItemField) {
+        guard canEditNotes else { return }
+        editingActionField = field
+        editingNoteItem = .actionItems(index)
+    }
+
+    /// 改一條待辦的負責人、事項、期限：存成一個版本，同手動編輯。事項改了時「完成」的勾跟著搬過去
+    func editActionItem(_ index: Int, owner: String, task: String, due: String) {
+        editingNoteItem = nil
+        let owner = owner.trimmingCharacters(in: .whitespacesAndNewlines)
+        let task = task.trimmingCharacters(in: .whitespacesAndNewlines)
+        let due = due.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canEditNotes, let id = detail?.meeting.id, var notes = detail?.notes,
+              notes.actionItems.indices.contains(index), !task.isEmpty else { return }
+        let old = notes.actionItems[index]
+        guard old.owner != owner || old.task != task || old.due != due else { return }
+        if old.task != task, actionDone.contains(ActionDone.key(id, old.task)) {
+            try? db.setActionDone(id, task: old.task, done: false)
+            try? db.setActionDone(id, task: task, done: true)
+            reloadActionDone()
+        }
+        notes.actionItems[index].owner = owner
+        notes.actionItems[index].task = task
+        notes.actionItems[index].due = due
+        saveEditedNotes(notes, meetingId: id)
+    }
+
     /// 刪除一條紀錄：不確認，可以用「復原上一版會議紀錄」還原
     func deleteNoteItem(_ ref: NoteItemRef) {
         guard canEditNotes, let id = detail?.meeting.id, var notes = detail?.notes, notes.text(at: ref) != nil else { return }

@@ -45,7 +45,10 @@ private struct NoteItemActions: ViewModifier {
                 // 2026-11-16 自己驗收時發現）。文字不當成可選取（selectableUnlessEditable），右鍵才是這一份
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
-                .onTapGesture(count: 2) { if model.canEditNotes { model.editingNoteItem = ref } }
+                .onTapGesture(count: 2) {
+                    guard model.canEditNotes else { return }
+                    if case .actionItems(let i) = ref { model.beginEditActionItem(i, field: .task) } else { model.editingNoteItem = ref }
+                }
                 .floatingRowMenu { model.noteItemMenu(ref, text: text, time: time) }
         } else {
             content
@@ -98,4 +101,115 @@ extension View {
     func selectableUnlessEditable(_ editable: Bool) -> some View {
         if editable { self } else { textSelection(.enabled) }
     }
+}
+
+// MARK: - 待辦（fork）：負責人、事項、期限一起改
+
+enum ActionItemField: Hashable { case owner, task, due }
+
+/// 就地改一條待辦：負責人（可以從這場的說話者挑，也可以直接打字）、事項、期限（自由文字或從日曆挑）。
+/// Return 儲存、Esc 取消
+struct ActionItemEditor: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.textScale) private var scale
+    let index: Int
+    let detail: MeetingDetail
+    @State private var owner = ""
+    @State private var task = ""
+    @State private var due = ""
+    @State private var showsCalendar = false
+    @State private var pickedDate = Date()
+    @FocusState private var focus: ActionItemField?
+
+    private var speakerNames: [String] {
+        var seen = Set<String>()
+        return detail.speakers.sorted { $0.key < $1.key }.map(\.value)
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+    }
+
+    private func save() { model.editActionItem(index, owner: owner, task: task, due: due) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("負責人").font(.caption).foregroundStyle(.secondary).frame(width: 44 * scale, alignment: .leading)
+                TextField("未指定", text: $owner)
+                    .textFieldStyle(.sheetCompact)
+                    .focused($focus, equals: .owner)
+                    .onSubmit(save)
+                if !speakerNames.isEmpty {
+                    FloatingMenuLabelButton(title: String(localized: "選人"), systemImage: "person.crop.circle",
+                                            help: String(localized: "從這場的說話者挑"), debugKey: "actionowner-\(index)") {
+                        speakerNames.map { name in .action(name, icon: owner == name ? "checkmark" : nil) { owner = name } }
+                            + [.divider, .action(String(localized: "未指定"), icon: owner.isEmpty ? "checkmark" : nil) { owner = "" }]
+                    }
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("事項").font(.caption).foregroundStyle(.secondary).frame(width: 44 * scale, alignment: .leading)
+                TextField("", text: $task, axis: .vertical)
+                    .textFieldStyle(.sheetCompact)
+                    .focused($focus, equals: .task)
+                    .onSubmit(save)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("期限").font(.caption).foregroundStyle(.secondary).frame(width: 44 * scale, alignment: .leading)
+                TextField("yyyy-MM-dd", text: $due)
+                    .textFieldStyle(.sheetCompact)
+                    .monospacedDigit()
+                    .frame(maxWidth: 200 * scale)
+                    .focused($focus, equals: .due)
+                    .onSubmit(save)
+                Button { showsCalendar.toggle() } label: {
+                    Image(systemName: "calendar").foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("選日期")
+                .accessibilityLabel(Text("選日期"))
+                .popover(isPresented: $showsCalendar, arrowEdge: .bottom) {
+                    DatePicker("期限", selection: Binding(get: { pickedDate }, set: { date in
+                        pickedDate = date
+                        due = Self.dayFormatter.string(from: date)
+                        showsCalendar = false
+                    }), displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .labelsHidden()
+                        .padding(12)
+                }
+                if !due.isEmpty {
+                    Button("清除期限") { due = "" }.buttonStyle(.borderless).font(.callout)
+                }
+                Spacer()
+            }
+            HStack(spacing: 8) {
+                Text("Return 儲存、Esc 取消").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button("取消") { model.editingNoteItem = nil }
+                    .buttonStyle(SheetPillButtonStyle(.secondary, compact: true))
+                Button("儲存", action: save)
+                    .buttonStyle(SheetPillButtonStyle(.primary, compact: true))
+                    .disabled(task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onExitCommand { model.editingNoteItem = nil }
+        .onAppear {
+            if let items = detail.notes?.actionItems, items.indices.contains(index) {
+                let item = items[index]
+                owner = item.owner
+                task = item.task
+                due = item.due
+                if let date = Self.dayFormatter.date(from: item.due) { pickedDate = date }
+            }
+            let field = model.editingActionField
+            DispatchQueue.main.async { focus = field }
+        }
+    }
+
+    static let dayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
 }

@@ -159,6 +159,16 @@ enum DebugControl {
                 default: model.editingNoteItem = nil
                 }
             }
+        // actionitem editui <位置> <owner|task|due>：打開改待辦的編輯器；actionitem edit <位置> <負責人> <事項> <期限>
+        case "actionitem":
+            let i = Int(args.count > 2 ? args[2] : "") ?? 0
+            if args[1] == "editui" {
+                model.beginEditActionItem(i, field: args.count > 3 ? (args[3] == "owner" ? .owner : args[3] == "due" ? .due : .task) : .task)
+            } else if args[1] == "edit", args.count > 5 {
+                model.editActionItem(i, owner: args[3], task: args[4], due: args[5])
+            } else {
+                model.editingNoteItem = nil
+            }
         case "bookmarkrename": if let id { model.renameBookmark(id, label: args[2]) }
         case "bookmarkrenameui": if let id { model.renameTarget = .bookmark(id) }
         case "menupick": if args.count > 1 { pickNextMenu(args.dropFirst().joined(separator: " ")) }   // menupick <項目>：接下來打開的選單選這一項
@@ -554,7 +564,7 @@ enum DebugControl {
                    "suggestions": record?.suggestions.map(\.title) ?? [],
                    "count": drawn.count, "kinds": drawn.map(\.kind.rawValue), "titles": drawn.map(\.title),
                    "nodes": drawn.map(\.nodes.count), "labels": drawn.map { $0.nodes.map(\.label) }, "refs": drawn.map { $0.nodes.map(\.ref) },
-                   "directions": drawn.map(\.direction),
+                   "directions": drawn.map(\.direction), "focal": drawn.map { $0.nodes.filter(\.focal).count },
                    "comments": drawn.map(\.comments), "undo": drawn.map { !(record?.history[$0.id] ?? []).isEmpty },
                    "stale": drawn.map { record?.isStale($0, notes: model.detail?.notes) ?? false },
                    "sheet": model.diagramComment?.id ?? "", "removing": model.diagramRemoving ?? "",

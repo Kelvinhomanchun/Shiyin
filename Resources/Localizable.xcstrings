@@ -16920,6 +16920,23 @@
         }
       }
     },
+    "從這場的說話者挑": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick from this meeting's speakers"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从这场的说话者挑"
+          }
+        }
+      }
+    },
     "從這裡分成兩場…": {
       "extractionState": "manual",
       "localizations": {
@@ -20709,6 +20726,23 @@
         }
       }
     },
+    "改期限": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change due date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改期限"
+          }
+        }
+      }
+    },
     "改用 %@": {
       "extractionState": "manual",
       "localizations": {
@@ -20756,6 +20790,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use This Version"
+          }
+        }
+      }
+    },
+    "改負責人": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change owner"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改负责人"
           }
         }
       }
@@ -27915,6 +27966,23 @@
         }
       }
     },
+    "清除期限": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear due date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除期限"
+          }
+        }
+      }
+    },
     "清除篩選": {
       "extractionState": "manual",
       "localizations": {
@@ -31236,6 +31304,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Changes made to the transcript, speakers and notes after editing will be lost."
+          }
+        }
+      }
+    },
+    "編輯待辦": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit action item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑待办"
           }
         }
       }
@@ -37228,6 +37313,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "选一场会议来还原或永久删除。"
+          }
+        }
+      }
+    },
+    "選人": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick person"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选人"
           }
         }
       }

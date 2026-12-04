@@ -102,8 +102,15 @@ extension AppModel {
         if let seconds = TimeFormat.seconds(time), player.isLoaded {
             entries.append(.action(String(localized: "從這裡播放"), icon: "play") { self.player.seek(to: seconds) })
         }
-        entries += [.divider,
-                    .action(String(localized: "編輯這一條"), icon: "pencil", enabled: canEditNotes) { self.editingNoteItem = ref },
+        entries.append(.divider)
+        if case .actionItems(let i) = ref {
+            entries += [.action(String(localized: "編輯待辦"), icon: "pencil", enabled: canEditNotes) { self.beginEditActionItem(i, field: .task) },
+                        .action(String(localized: "改負責人"), icon: "person", enabled: canEditNotes) { self.beginEditActionItem(i, field: .owner) },
+                        .action(String(localized: "改期限"), icon: "calendar", enabled: canEditNotes) { self.beginEditActionItem(i, field: .due) }]
+        } else {
+            entries.append(.action(String(localized: "編輯這一條"), icon: "pencil", enabled: canEditNotes) { self.editingNoteItem = ref })
+        }
+        entries += [
                     .action(String(localized: "用 AI 修正這一條…"), icon: "sparkles", enabled: canEditNotes) { self.requestRefine(ref, text: text, time: time) },
                     .action(String(localized: "刪除這一條"), icon: "trash", destructive: true, enabled: canEditNotes) { self.deleteNoteItem(ref) }]
         return entries

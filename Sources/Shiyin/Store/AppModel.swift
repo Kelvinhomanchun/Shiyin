@@ -2973,6 +2973,8 @@ final class AppModel {
     /// 每一種東西都能直接改、刪（R100、design §74）：刪除資料夾的確認、正在就地改的那一條紀錄
     var confirmDeleteFolder: String?
     var editingNoteItem: NoteItemRef?
+    /// 改待辦時先放游標的欄位（右鍵「改負責人」「改期限」）
+    var editingActionField: ActionItemField = .task
 
     func reloadPeople() {
         people = (try? db.peopleSummaries()) ?? []
