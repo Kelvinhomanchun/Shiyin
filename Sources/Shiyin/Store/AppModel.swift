@@ -159,6 +159,10 @@ struct MeetingDetail: Equatable {
     /// 送去依回答修正、整理工具還沒改好的題號（R41.3、design §31.2；GitHub #32）：題目要等改完才從紀錄移除，
     /// 這段期間待確認條不列、不標記、不算題數；工作失敗或取消就再出現
     var revisingReviewItems: Set<Int> = []
+    /// 排隊中、進行中的依回答修正送了哪些題目（`AppDatabase.revisingQuestions`，可能好幾批，upstream GitHub #41）
+    var revisingQuestions: Set<String> = []
+    /// 正在依回答修正（排隊中或進行中）：這時送出的回答排在後面接著改，不擋（upstream design §31.2）
+    var isRevising: Bool { !revisingQuestions.isEmpty }
 
     /// 這一條紀錄對到幾題待確認
     func reviewCount(_ ref: NoteItemRef) -> Int { reviewLinks[ref]?.count ?? 0 }
@@ -169,10 +173,8 @@ struct MeetingDetail: Equatable {
     /// 會議紀錄或最新的工作換了就重算（載入時、紀錄更新時）
     mutating func linkReviewItems() {
         revisingReviewItems = []
-        if let job = latestJob, job.kind == .revise, job.status == .queued || job.status == .running, let items = notes?.reviewItems,
-           let payload = try? JSONDecoder().decode(RevisePayload.self, from: Data((job.payload ?? "{}").utf8)) {
-            let asked = Set(payload.answers.map(\.question))
-            revisingReviewItems = Set(items.indices.filter { asked.contains(items[$0].question) })
+        if !revisingQuestions.isEmpty, let items = notes?.reviewItems {
+            revisingReviewItems = Set(items.indices.filter { revisingQuestions.contains(items[$0].question) })
         }
         let hidden = revisingReviewItems
         reviewLinks = (notes?.reviewLinks() ?? [:]).compactMapValues { indexes in
@@ -892,6 +894,7 @@ final class AppModel {
             loaded.untranscribedMinutes = Int(((Double(duration) - until) / 60).rounded())
         }
         loaded.buildIndexes()
+        loaded.revisingQuestions = (try? db.revisingQuestions(id)) ?? []
         loaded.linkReviewItems()
         // 紀錄變了（整理完、改用某一版、編輯）：回到目前的版本（R115.6）
         if viewingNotes != nil, previous?.id != meeting.id || detail?.notes != loaded.notes { viewingNotes = nil }
@@ -945,11 +948,10 @@ final class AppModel {
     /// 用全域快捷鍵標記重點後，選單列圖示換成星號 1 秒（design §21.10）
     var bookmarkFlash = false
 
-    /// ⌃⌥⌘B：在其他 app 裡標記重點，有音效和選單列圖示的回饋
+    /// ⌃⌥⌘B：在其他 app 裡標記重點，選單列圖示換成星號 1 秒。錄音中不出聲：用喇叭時提示音會被錄進去（upstream GitHub #47、D243）
     func bookmarkFromHotKey() {
         guard recorder.isRecording, let id = recorder.meetingId else { return }
         addBookmark(at: recorder.elapsed, meetingId: id)
-        NSSound(named: "Tink")?.play()
         bookmarkFlash = true
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1))
@@ -957,12 +959,11 @@ final class AppModel {
         }
     }
 
-    /// ⌃⌥⌘M（R116.6、design §90.1）：在別的 app 裡暫停或繼續錄麥克風；只有一個音源時響一聲錯誤提示
+    /// ⌃⌥⌘M（R116.6、design §90.1）：在別的 app 裡暫停或繼續錄麥克風，選單列、錄音島看得到暫停中；只有一個音源時不做事。
+    /// 不出聲（同標記重點，D243）
     func micFromHotKey() {
-        guard recorder.isRecording else { return }
-        guard recorder.canPauseMic else { NSSound.beep(); return }
+        guard recorder.isRecording, recorder.canPauseMic else { return }
         recorder.setMicPaused(!recorder.micPaused)
-        NSSound(named: "Pop")?.play()
     }
 
     var menuBarSymbol: String {
@@ -1559,6 +1560,9 @@ final class AppModel {
 
     /// 重新轉錄、重新整理、檢查聽錯的字、復原上一版之前再擋一次：工具列和選單的停用狀態可能沒有更新，
     /// 不擋的話會在處理中重複排工作（多花整理工具的額度），或替垃圾桶裡的會議跑
+    /// 不會整份換掉會議紀錄、逐字稿的工作：依回答修正進行中又送回答時，這些在排、在跑不擋
+    static let jobsThatKeepNotes: Set<JobKind> = [.revise, .compress, .correct, .nameSpeakers, .clean, .stakeholders, .coaching, .diagrams]
+
     private func readyForAction(_ id: Int64) -> Bool {
         if detail?.meeting.deletedAt != nil {
             noticeMessage = String(localized: "垃圾桶裡的會議要先還原才能操作")
@@ -2574,7 +2578,14 @@ final class AppModel {
     /// 回傳是否送出成功；失敗時畫面上的回答要留著
     @discardableResult
     func submitReview(answers: [Int: String], dismissed: Set<Int>) -> Bool {
-        guard let id = selection, let detail, let notes = detail.notes, readyForAction(id) else { return false }
+        guard let id = selection, let detail, let notes = detail.notes else { return false }
+        // 前一批回答還在依回答修正（upstream design §31.2、GitHub #41）：照樣送，排在後面接著改（每一批是一個工作，開始時讀當下的紀錄）。
+        // 原本擋下來只跳一個提示、回答留在原處，看起來送了、AI 卻沒處理。轉錄、整理這些會整份換掉紀錄或逐字稿的工作照舊擋。
+        // KelNote 每次修正完會排利害關係人、圖這些不改紀錄的工作，這些不算（不然第二題又被擋）
+        let revising = detail.isRevising && detail.meeting.deletedAt == nil && applyingEdit != id
+            && !(recorder.isRecording && recorder.meetingId == id)
+            && (try? db.hasActiveJobs(id, except: AppModel.jobsThatKeepNotes)) == false
+        guard revising || readyForAction(id) else { return false }
         let language = detail.meeting.notesOutputLanguage
         // 回答分三類（design §31.3）：確認（是非題回答「是」、沒填答案）和略過直接從紀錄移除，不送整理工具（R41.4、D103）；
         // 只有要改內容的回答（打字的、「不是」）才送整理工具依回答修正
@@ -2612,6 +2623,7 @@ final class AppModel {
             }
         }
         runner.wake()
+        if revising && !answered.isEmpty { noticeMessage = String(localized: "前面的回答還在修正，這次的回答排在後面接著改") }
         // 題目都處理完時紀錄頂部可以接著再找（R114.5）；還有題目、校稿還沒好時畫面不顯示
         reviewFinished.insert(id)
         // 匿名統計（R41.7）：只記題數
@@ -3587,6 +3599,7 @@ final class AppModel {
             updated.diagramJobs = (try? db.activeDiagramJobs(id)) ?? []
             updated.workshop = (try? db.workshop(id)) ?? nil
             updated.workshopJobs = (try? db.activeWorkshopJobs(id)) ?? []
+            updated.revisingQuestions = (try? db.revisingQuestions(id)) ?? []
             updated.linkReviewItems()
         }
         if !parts.isDisjoint(with: [.segments, .corrections]) || !segmentIds.isEmpty { updated.buildIndexes() }

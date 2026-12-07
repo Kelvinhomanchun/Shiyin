@@ -146,6 +146,7 @@ extension AppModel {
             noticeMessage = String(localized: "這個人還沒有出現在任何會議裡")
             return
         }
+        refreshSummarizerProblem()   // 送出前照當下的設定再算一次
         if let reason = askUnavailableReason { errorMessage = reason; return }
         let payload = (try? JSONEncoder().encode(JobRunner.StakeholderPayload(personId: personId))).flatMap { String(data: $0, encoding: .utf8) }
         do { _ = try db.enqueue(meetingId, kind: .stakeholders, payload: payload) } catch { errorMessage = error.localizedDescription; return }
@@ -248,6 +249,7 @@ extension AppModel {
 
     /// 重新分析所有認得名字的人（你自己除外），每人從他所有的會議重做；已經在分析的跳過
     func reanalyzeAllStakeholders() {
+        refreshSummarizerProblem()   // 送出前照當下的設定再算一次
         if let reason = askUnavailableReason { errorMessage = reason; return }
         let me = (try? db.myPersonIds()) ?? []
         let people = peopleOverview.filter { !me.contains($0.id) && !$0.isMe && $0.meetingCount > 0 && !analyzingStakeholders.contains($0.id) }

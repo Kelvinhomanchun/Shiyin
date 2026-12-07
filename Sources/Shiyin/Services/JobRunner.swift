@@ -1427,6 +1427,10 @@ final class JobRunner {
             return true
         }
         let hadDraft = try db.meeting(job.meetingId)?.notesDraft ?? 0
+        // 修正期間被確認、略過的題目別又跑回來（前一批還在修正時又送出，upstream GitHub #41）
+        if answers != nil, let start = meeting.decodedNotes, let current = try db.meeting(job.meetingId)?.decodedNotes {
+            notes.dropReviewItems(resolvedBetween: start, and: current)
+        }
         let replacedEdited = try db.saveNotes(job.meetingId, notes: notes, by: provider.rawValue,
                                               reason: refine != nil ? String(localized: "依提示修正") : answers == nil ? String(localized: "重新整理") : String(localized: "校稿"),
                                               source: answers == nil ? .generated : .revised, template: template?.id)

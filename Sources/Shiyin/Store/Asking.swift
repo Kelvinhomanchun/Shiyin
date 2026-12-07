@@ -108,16 +108,15 @@ extension AppModel {
         openWindowById?("ask")
     }
 
-    /// 不能問時的原因（還沒設定整理工具、設定為不整理、正在問別的）
+    /// 不能問時的原因（還沒設定整理工具、設定為不整理、沒登入…）。讀觀察得到的 `summarizerProblem`（設定改了、登入了、回到 app 時重算），
+    /// 開著的提問視窗、會議頁的提問、人物分析的按鈕才會跟著更新；原本直接讀 AppSettings，畫面一直寫打開時的原因（upstream 9fcb4a18）
     var askUnavailableReason: String? {
-        if AppSettings.provider == .none {
-            return AppSettings.needsProviderSetup
-                ? String(localized: "還沒設定整理工具，沒辦法提問；請到設定選擇 Claude、Codex 或 API")
-                : String(localized: "整理工具設定為「不整理」，沒辦法提問；請到設定改成 Claude、Codex 或 API")
+        switch summarizerProblem {
+        case nil: return nil
+        case .notChosen?: return String(localized: "還沒設定整理工具，沒辦法提問；請到設定選擇 Claude、Codex 或 API")
+        case .off?: return String(localized: "整理工具設定為「不整理」，沒辦法提問；請到設定改成 Claude、Codex 或 API")
+        case let problem?: return problem.message   // 沒登入、沒有 key…（R45.4）
         }
-        // 沒登入、沒有 key…（R45.4）
-        if let problem = AppSettings.summarizerProblem { return problem.message }
-        return nil
     }
 
     func cancelAsk() {
@@ -130,6 +129,7 @@ extension AppModel {
     func askMeeting(_ question: String) {
         let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, asking == nil, let id = selection, let meeting = try? db.meeting(id) else { return }
+        refreshSummarizerProblem()   // 送出前照當下的設定再算一次
         if let reason = askUnavailableReason { errorMessage = reason; return }
         let provider = AppSettings.provider, model = AppSettings.model
         let language = meeting.meetingLanguage
@@ -158,6 +158,7 @@ extension AppModel {
     func askAll(_ question: String, scope: AskScope) {
         let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, asking == nil else { return }
+        refreshSummarizerProblem()   // 送出前照當下的設定再算一次
         if let reason = askUnavailableReason { errorMessage = reason; return }
         let provider = AppSettings.provider, model = AppSettings.model
         let language = MeetingLanguage.interface

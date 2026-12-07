@@ -869,6 +869,24 @@ final class AppDatabase: @unchecked Sendable {
         }
     }
 
+    /// 有沒有排隊中或執行中、這幾種以外的工作（依回答修正中又送回答時用，upstream design §31.2）
+    func hasActiveJobs(_ meetingId: Int64, except kinds: Set<JobKind>) throws -> Bool {
+        try pool.read { db in
+            try Job.filter(Column("meeting_id") == meetingId
+                           && [JobStatus.queued.rawValue, JobStatus.running.rawValue].contains(Column("status"))
+                           && !kinds.map(\.rawValue).contains(Column("kind"))).fetchCount(db) > 0
+        }
+    }
+
+    /// 排隊中、進行中的依回答修正送了哪些題目（題目文字）：前一批還在修正時可以接著送，每一批是一個工作（upstream design §31.2、GitHub #41）
+    func revisingQuestions(_ meetingId: Int64) throws -> Set<String> {
+        let payloads = try pool.read { db in
+            try String.fetchAll(db, sql: "SELECT payload FROM jobs WHERE meeting_id = ? AND kind = ? AND status IN (?, ?) AND payload IS NOT NULL",
+                                arguments: [meetingId, JobKind.revise.rawValue, JobStatus.queued.rawValue, JobStatus.running.rawValue])
+        }
+        return Set(payloads.flatMap { (try? JSONDecoder().decode(RevisePayload.self, from: Data($0.utf8)))?.answers.map(\.question) ?? [] })
+    }
+
     /// 移到垃圾桶或還原（R9.3）
     func setTrashed(_ id: Int64, _ trashed: Bool) throws {
         try pool.write { db in

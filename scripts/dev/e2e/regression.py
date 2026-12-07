@@ -1165,7 +1165,33 @@ def r_42():
             plain["focal"][k] == 0 and asked["focal"][k] >= 1,
             f"default focal {plain['focal']}, after asking {asked['focal']}")
 
-CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40, r_41, r_42]
+
+def r_43():
+    """Review answers (upstream #41): an answer sent while the previous one is still being applied is queued, not blocked."""
+    m = meeting_with_notes()
+    with sqlite3.connect(HOME + "/shiyin.sqlite") as c:
+        notes = json.loads(c.execute("SELECT notes FROM meetings WHERE id = ?", (m,)).fetchone()[0])
+        notes["reviewItems"] = [{"time": "00:10", "question": "E2E question one?", "yesNo": False},
+                                {"time": "00:20", "question": "E2E question two?", "yesNo": False}]
+        c.execute("UPDATE meetings SET notes = ? WHERE id = ?", (json.dumps(notes, ensure_ascii=False), m))
+    e.ctl("reload", wait=1); e.ctl("select", m, wait=1.5)
+    e.mode(delay=8)
+    revises = lambda: e.q("SELECT count(*) FROM jobs WHERE meeting_id = ? AND kind = 'revise'", m)[0][0]
+    before = revises()
+    e.ctl("dismisserror", wait=0.2)
+    e.ctl("reviewanswer", m, 0, "E2E first answer", wait=0.3); e.ctl("reviewsubmit", m, wait=2)
+    e.ctl("reviewanswer", m, 1, "E2E second answer", wait=0.3); e.ctl("reviewsubmit", m, wait=1)
+    s = state()
+    queued = revises() - before
+    notice = s.get("noticeMessage", "")
+    e.mode()
+    idle(timeout=60)
+    calls = [c for c in e.ai_calls("notes") if "E2E second answer" in c["prompt"] or "E2E second answer" in c["tail"]]
+    e.check("R-43", "Review answers: second answer while the first is still revising is queued (notice shown) and applied",
+            queued == 2 and "queued" in notice and len(calls) >= 1,
+            f"revise jobs +{queued}, notice {notice!r}, second-answer calls {len(calls)}")
+
+CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40, r_41, r_42, r_43]
 
 
 def main():
