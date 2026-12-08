@@ -56,21 +56,25 @@ struct SidebarRowDropDelegate: DropDelegate {
             }
             return true
         case .into?:
-            if let people = drop.people, let provider = info.itemProviders(for: [.shiyinPersonIDs]).first {
+            // 拖的是什麼要用 hasItemsConforming 看（同 kind）：itemProviders(for:) 拖別的東西時也會給，Finder 的檔案會先走到會議那一支、
+            // 讀不到會議就結束，什麼都沒匯入（upstream cf335bba、GitHub #51）
+            if let people = drop.people, info.hasItemsConforming(to: [.shiyinPersonIDs]),
+               let provider = info.itemProviders(for: [.shiyinPersonIDs]).first {
                 provider.loadDataRepresentation(forTypeIdentifier: UTType.shiyinPersonIDs.identifier) { data, _ in
                     let ids = data.flatMap { String(data: $0, encoding: .utf8) }?.split(separator: ",").compactMap { Int64($0) } ?? []
                     DispatchQueue.main.async { if !ids.isEmpty { people(ids) } }
                 }
                 return true
             }
-            if let meetings = drop.meetings, let provider = info.itemProviders(for: [.shiyinMeetingIDs]).first {
+            if let meetings = drop.meetings, info.hasItemsConforming(to: [.shiyinMeetingIDs]),
+               let provider = info.itemProviders(for: [.shiyinMeetingIDs]).first {
                 provider.loadDataRepresentation(forTypeIdentifier: UTType.shiyinMeetingIDs.identifier) { data, _ in
                     let ids = data.flatMap { String(data: $0, encoding: .utf8) }?.split(separator: ",").compactMap { Int64($0) } ?? []
                     DispatchQueue.main.async { if !ids.isEmpty { meetings(ids) } }
                 }
                 return true
             }
-            if let files = drop.files {
+            if let files = drop.files, info.hasItemsConforming(to: [.fileURL]) {
                 let providers = info.itemProviders(for: [.fileURL])
                 guard !providers.isEmpty else { return false }
                 SidebarRowDropDelegate.loadURLs(providers) { files($0) }

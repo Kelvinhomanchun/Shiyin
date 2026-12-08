@@ -1191,7 +1191,73 @@ def r_43():
             queued == 2 and "queued" in notice and len(calls) >= 1,
             f"revise jobs +{queued}, notice {notice!r}, second-answer calls {len(calls)}")
 
-CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40, r_41, r_42, r_43]
+
+# ---------------- upstream batch 6 (5.7.1) ----------------
+
+def r_44():
+    """To confirm (upstream #52): answering only Yes or skipping says what was done; a "No" without a correction says the notes weren't changed. Copy text per section; participant prefill."""
+    m = meeting_with_notes()
+    def seed(items):
+        with sqlite3.connect(HOME + "/shiyin.sqlite") as c:
+            notes = json.loads(c.execute("SELECT notes FROM meetings WHERE id = ?", (m,)).fetchone()[0])
+            notes["reviewItems"] = items
+            c.execute("UPDATE meetings SET notes = ? WHERE id = ?", (json.dumps(notes, ensure_ascii=False), m))
+        e.ctl("reload", wait=1); e.ctl("select", m, wait=1.5)
+    revises = lambda: e.q("SELECT count(*) FROM jobs WHERE meeting_id = ? AND kind = 'revise'", m)[0][0]
+    yn = lambda q: {"time": "00:10", "question": q, "yesNo": True}
+    seed([yn("E2E is it A?"), yn("E2E is it B?")])
+    before = revises()
+    e.ctl("dismisserror", wait=0.2)
+    e.ctl("reviewanswer", m, 0, "Yes", wait=0.3); e.ctl("reviewskip", m, 1, wait=0.3); e.ctl("reviewsubmit", m, wait=1.5)
+    first = state().get("noticeMessage", "")
+    seed([yn("E2E is it C?")])
+    e.ctl("dismisserror", wait=0.2)
+    e.ctl("reviewanswer", m, 0, "No", wait=0.3); e.ctl("reviewsubmit", m, wait=1.5)
+    second = state().get("noticeMessage", "")
+    left = json.loads(e.q("SELECT notes FROM meetings WHERE id = ?", m)[0][0]).get("reviewItems", [])
+    e.check("R-44", "To confirm: Yes/skip only says confirmed and skipped, no revise job; No without an answer says the notes weren't changed",
+            "Confirmed: 1, skipped: 1" in first and "weren't changed" in second and revises() == before and not left,
+            f"notice 1 {first!r} notice 2 {second!r} revise +{revises() - before} left {len(left)}")
+
+
+def r_45():
+    """Notifications while recording (upstream D243): a job finishing on another meeting while recording is silent; when not recording it has sound."""
+    other = meeting_with_notes()
+    clip = HOME + "/clip.m4a"
+    e.ctl("resummarize", other, wait=0.5); idle(timeout=60)
+    idle_sound = (state().get("notificationSounds") or ["none"])[0]
+    e.ctl("record-sim", clip, "1", "1", wait=3)
+    e.ctl("resummarize", other, wait=0.5)
+    e.until(lambda st: st["queued"] == 0, timeout=60)
+    rec_sound = (state().get("notificationSounds") or ["none"])[0]
+    e.ctl("record", "stop", wait=3); idle(timeout=90)
+    e.check("R-45", "Notifications: silent while recording, with sound otherwise",
+            idle_sound == "sound" and rec_sound == "silent", f"not recording {idle_sound}, recording {rec_sound}")
+
+
+def r_46():
+    """Start with the mic paused (upstream R116.8): with the setting on, a mic + computer recording starts with the mic paused from 0 s and a notice; a mic-only recording doesn't pause."""
+    clip = HOME + "/clip.m4a"
+    saved = list(e.EXTRA_ARGS)
+    try:
+        e.EXTRA_ARGS[:] = saved + ["-micPausedAtStart", "YES"]
+        e.restart(); time.sleep(2)
+        e.ctl("record-sim", clip, "4", "1", wait=3)
+        s = state(); both_paused = s["recorder"]["micPaused"]; notice = s.get("noticeMessage", "")
+        live = s["micPauses"]["live"]
+        e.ctl("record", "stop", wait=3)
+        e.ctl("record-sim", clip, "4", "0", wait=3)
+        mic_only = state()["recorder"]["micPaused"]
+        e.ctl("record", "stop", wait=3)
+    finally:
+        e.EXTRA_ARGS[:] = saved
+        e.restart()
+    starts_at_zero = bool(live) and live[0][0] < 1
+    e.check("R-46", "Mic paused at start: both-sources recording starts paused (from 0 s) with a notice; mic-only recording doesn't",
+            both_paused and starts_at_zero and "starts paused" in notice and not mic_only,
+            f"both paused {both_paused} live {live} notice {notice!r} mic-only paused {mic_only}")
+
+CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40, r_41, r_42, r_43, r_44, r_45, r_46]
 
 
 def main():

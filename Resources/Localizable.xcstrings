@@ -11186,6 +11186,23 @@
         }
       }
     },
+    "只送這一條的題目；打字的回答、「不是」加答案交給整理工具修正，回答「是」和略過的直接移除。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只送这一条的题目；打字的回答、“不是”加答案交给整理工具修正，回答“是”和略过的直接移除。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the questions for this item are sent; typed answers and “No” with a correction go to the summarizer to revise the notes, while “Yes” and skipped ones are simply removed."
+          }
+        }
+      }
+    },
     "只送這一條的題目；有回答的交給整理工具依答案修正，略過的直接移除。": {
       "extractionState": "manual",
       "localizations": {
@@ -12822,6 +12839,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "大约几个人"
+          }
+        }
+      }
+    },
+    "大部分時間是別人說話時用：開始錄音後只錄電腦聲音，要說話時按麥克風圖示或 %@ 繼續錄麥克風。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大部分时间是别人说话时用：开始录音后只录电脑声音，要说话时按麦克风图标或 %@ 继续录麦克风。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For meetings where others do most of the talking: recording starts with computer audio only. When you want to speak, click the microphone icon or press %@ to resume the microphone."
           }
         }
       }
@@ -15365,6 +15399,35 @@
         }
       }
     },
+    "已略過 %lld 題，會議紀錄不用修改": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已略过 %lld 题，会议记录不用修改"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Skipped %lld question; the notes don't need changes"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Skipped %lld questions; the notes don't need changes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "已登入": {
       "extractionState": "manual",
       "localizations": {
@@ -15429,6 +15492,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirmed"
+          }
+        }
+      }
+    },
+    "已確認 %lld 題、略過 %lld 題，會議紀錄不用修改": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已确认 %lld 题、略过 %lld 题，会议记录不用修改"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed: %lld, skipped: %lld. The notes don't need changes"
+          }
+        }
+      }
+    },
+    "已確認 %lld 題，會議紀錄不用修改": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已确认 %lld 题，会议记录不用修改"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Confirmed %lld question; the notes don't need changes"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Confirmed %lld questions; the notes don't need changes"
+                }
+              }
+            }
           }
         }
       }
@@ -15752,6 +15861,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已自动停止录音"
+          }
+        }
+      }
+    },
+    "已處理 %lld 題；回答「不是」的 %lld 題沒有填正確答案，會議紀錄沒有修改": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已处理 %lld 题；回答“不是”的 %lld 题没有填正确答案，会议记录没有修改"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handled: %lld. Answered “No” without the correct answer: %lld. The notes weren't changed"
           }
         }
       }
@@ -17675,6 +17801,23 @@
         }
       }
     },
+    "打字的回答、「不是」加上正確答案會交給 %@ 修正會議紀錄；回答「是」和略過的題目直接移除，不用等。改錯了可以按「編輯」旁的「復原上一版」。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打字的回答、“不是”加上正确答案会交给 %@ 修正会议记录；回答“是”和略过的题目直接移除，不用等。改错了可以按“编辑”旁的“恢复上一版”。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typed answers and “No” with a correction are sent to %@ to revise the notes; items answered “Yes” and skipped items are simply removed right away. If something goes wrong, use Restore previous version next to Edit."
+          }
+        }
+      }
+    },
     "打開": {
       "extractionState": "manual",
       "localizations": {
@@ -18915,6 +19058,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copy Image"
+          }
+        }
+      }
+    },
+    "拷貝這一段": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝这一段"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy This Section"
           }
         }
       }
@@ -39207,6 +39367,23 @@
         }
       }
     },
+    "錄「麥克風＋電腦聲音」時，一開始先暫停麥克風": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录“麦克风＋电脑声音”时，一开始先暂停麦克风"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start with the microphone paused when recording microphone + computer audio"
+          }
+        }
+      }
+    },
     "錄「麥克風＋電腦聲音」時，用喇叭開會的話麥克風也會收到對方的聲音。轉錄前先拿電腦聲音把這些回音扣掉，對方說的話比較不會聽錯；戴耳機、沒有回音時不會改動。錄音檔保留原本的聲音。": {
       "extractionState": "manual",
       "localizations": {
@@ -41353,6 +41530,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "The microphone keeps reconnecting, so the recording may have gaps. Bluetooth headset microphones often do this. Click the microphone name above to switch to the built-in microphone."
+          }
+        }
+      }
+    },
+    "麥克風先暫停了：要說話時按麥克風圖示或 %@ 繼續錄": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风先暂停了：要说话时按麦克风图标或 %@ 继续录"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The microphone starts paused. When you want to speak, click the microphone icon or press %@"
+          }
+        }
+      }
+    },
+    "麥克風先暫停了：要說話時按麥克風圖示繼續錄": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风先暂停了：要说话时按麦克风图标继续录"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The microphone starts paused. When you want to speak, click the microphone icon"
           }
         }
       }

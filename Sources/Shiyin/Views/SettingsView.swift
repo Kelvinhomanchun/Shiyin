@@ -1169,6 +1169,7 @@ struct RecordingSettings: View {
     @AppStorage(AppSettings.bookmarkHotKeyKey) private var bookmarkHotKey = true
     @AppStorage(AppSettings.screenshotHotKeyKey) private var screenshotHotKey = true
     @AppStorage(AppSettings.micHotKeyKey) private var micHotKey = true
+    @AppStorage(AppSettings.micPausedAtStartKey) private var micPausedAtStart = false
     @AppStorage(AppSettings.subtitleHotKeyKey) private var subtitleHotKey = true
     @State private var mutedApps: [String] = []
     @State private var hotKeyFailed = false
@@ -1196,6 +1197,10 @@ struct RecordingSettings: View {
                 MicrophoneOptions(saved: device)
             }
             .disabled(source == "system")
+            // 一開始先暫停麥克風（upstream R116.8）：預設的來源不是「麥克風＋電腦聲音」也可以開（錄音按鈕旁可以換這一場的來源）
+            Toggle("錄「麥克風＋電腦聲音」時，一開始先暫停麥克風", isOn: $micPausedAtStart)
+            Text("大部分時間是別人說話時用：開始錄音後只錄電腦聲音，要說話時按麥克風圖示或 \(GlobalHotKey.micDisplay) 繼續錄麥克風。")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             // R58.6：其他換麥克風的地方、藍牙耳機會把系統預設換掉
             Text("錄音按鈕旁的箭頭、錄音畫面也可以換麥克風。藍牙耳機連著時，系統預設可能會自動變成耳機的麥克風，現場會議請選這台 Mac 的麥克風。")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

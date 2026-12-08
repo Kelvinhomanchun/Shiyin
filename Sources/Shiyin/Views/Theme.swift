@@ -165,6 +165,34 @@ extension View {
     func contentTextScale() -> some View { modifier(TextScaleFromSettings()) }
 }
 
+/// 灰色的細線圖示按鈕（upstream design §102.2）：段落標題旁的拷貝。滑過有淡底，停用時 35% 透明度
+struct QuietIconButton: View {
+    @Environment(\.isEnabled) private var isEnabled
+    let systemImage: String
+    /// 輔助使用的名字（原本按鈕上的字）
+    let label: String
+    var help: String? = nil
+    var size: CGFloat = 15
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: size, weight: .light))
+                .foregroundStyle(.secondary)
+                .frame(width: size + 11, height: size + 11)
+                .background(hovering && isEnabled ? Color.primary.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 6))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(isEnabled ? 1 : 0.35)
+        .onHover { hovering = $0 }
+        .help(help ?? label)
+        .accessibilityLabel(Text(label))
+    }
+}
+
 /// 可以點的時間點：跳到錄音的那個位置播放（R4.2、R5.2）
 struct TimeButton: View {
     @Environment(AppModel.self) private var model

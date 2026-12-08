@@ -562,6 +562,7 @@ final class AppModel {
             Task { await self.liveTranslator.start(language: language, enabled: AppSettings.liveTranslation, keepTranslations: true) }
         }
         notifier.onOpen = { [weak self] id in self?.reveal(id) }
+        notifier.isRecording = { [weak self] in self?.recorder.isRecording == true }
     }
 
     private var started = false
@@ -629,6 +630,12 @@ final class AppModel {
             GlobalHotKey.shared.setSubtitleEnabled(AppSettings.subtitleHotKey)
             WindowSharing.recording = true
             self?.recordingStartedTranslation()
+            // 一開始先暫停麥克風（upstream R116.8）：提示一次，怕忘了打開
+            if self?.recorder.micPaused == true {
+                self?.noticeMessage = AppSettings.micHotKey
+                    ? String(localized: "麥克風先暫停了：要說話時按麥克風圖示或 \(GlobalHotKey.micDisplay) 繼續錄")
+                    : String(localized: "麥克風先暫停了：要說話時按麥克風圖示繼續錄")
+            }
         }
         recorder.onVolatileText = { [weak self] text in self?.liveTranslator.noteVolatile(text) }
         recorder.onLevelHint = { [weak self] hint in self?.levelHintAppeared(hint) }
@@ -2591,6 +2598,7 @@ final class AppModel {
         // 只有要改內容的回答（打字的、「不是」）才送整理工具依回答修正
         var confirmed: Set<Int> = []
         var dismissed = dismissed
+        var rejected = 0
         var modified: [(Int, ReviewAnswer)] = []
         for (index, text) in answers {
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2600,6 +2608,7 @@ final class AppModel {
                 confirmed.insert(index)
             } else if let choice = YesNoAnswer(trimmed, language: language), choice.isYes == false, choice.correction.isEmpty {
                 dismissed.insert(index)   // 「不是」沒填答案：有問題但不知道對的是什麼，跟略過一樣（R41.4）
+                rejected += 1
             } else {
                 modified.append((index, ReviewAnswer(time: item.time, question: item.question, answer: trimmed)))
             }
@@ -2615,21 +2624,38 @@ final class AppModel {
             errorMessage = problem.message
             return false
         }
-        perform {
+        // 寫不進資料庫時（perform 已經顯示錯誤）不提示「已確認」、不清掉畫面上的回答（upstream 23bac137）
+        guard perform(.all, {
             if !confirmed.isEmpty || !dismissed.isEmpty { try db.resolveReviewItems(id, confirmed: confirmed, dismissed: dismissed) }
             if !answered.isEmpty {
                 let payload = String(decoding: try JSONEncoder().encode(RevisePayload(answers: answered)), as: UTF8.self)
                 try db.enqueue(id, kind: .revise, payload: payload)
             }
-        }
+        }) else { return false }
         runner.wake()
         if revising && !answered.isEmpty { noticeMessage = String(localized: "前面的回答還在修正，這次的回答排在後面接著改") }
+        let skipped = dismissed.filter { notes.reviewItems.indices.contains($0) }.count
+        // 只有確認、略過（不用整理工具）：說清楚做了什麼，不然只看到「都處理完了」會以為 AI 沒處理（upstream GitHub #52）
+        if answered.isEmpty, let notice = Self.resolvedNotice(confirmed: confirmed.count, skipped: skipped, rejected: rejected) { noticeMessage = notice }
         // 題目都處理完時紀錄頂部可以接著再找（R114.5）；還有題目、校稿還沒好時畫面不顯示
         reviewFinished.insert(id)
         // 匿名統計（R41.7）：只記題數
-        UsageStats.shared.reviewed(answered: answered.count, confirmed: confirmed.count,
-                                   skipped: dismissed.filter { notes.reviewItems.indices.contains($0) }.count)
+        UsageStats.shared.reviewed(answered: answered.count, confirmed: confirmed.count, skipped: skipped)
         return true
+    }
+
+    /// 送出的題目都是確認、略過時的提示（upstream f19f66b5、23bac137）。skipped 含 rejected（「不是」沒填正確答案）：
+    /// 有 rejected 時不能說「不用修改」（使用者剛說了不對），照實說沒有修改、為什麼
+    nonisolated static func resolvedNotice(confirmed: Int, skipped: Int, rejected: Int = 0) -> String? {
+        if rejected > 0 {
+            return String(localized: "已處理 \(confirmed + skipped) 題；回答「不是」的 \(rejected) 題沒有填正確答案，會議紀錄沒有修改")
+        }
+        switch (confirmed, skipped) {
+        case (0, 0): return nil
+        case (let c, 0): return String(localized: "已確認 \(c) 題，會議紀錄不用修改")
+        case (0, let d): return String(localized: "已略過 \(d) 題，會議紀錄不用修改")
+        case (let c, let d): return String(localized: "已確認 \(c) 題、略過 \(d) 題，會議紀錄不用修改")
+        }
     }
 
     func updateSegment(_ segmentId: Int64, text: String) {

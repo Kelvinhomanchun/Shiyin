@@ -116,24 +116,16 @@ struct MeetingHeader: View {
                     .help("錄音中很久沒人說話，拾音自動停止了錄音。要轉錄全部的話，用「更多 → 重新處理 → 重新轉錄」。")
             }
             if !detail.speakers.isEmpty {
-                // 與會者：頭像加名字，最多 4 位，其他收成「+N」（design §59、R84.1）
+                // 與會者：頭像加名字，最多 4 位，其他收成「+N」（design §59、R84.1）。
+                // 放不下時少放幾位、其他收進「+N」：不然名字會被擠到看不見、只剩頭像（upstream GitHub #50）。資料夾、日期這些先排，與會者用剩下的寬
                 let ids = detail.speakers.keys.sorted()
-                HStack(spacing: 10) {
-                    ForEach(ids.prefix(Self.visibleSpeakers), id: \.self) { idx in speakerChip(idx) }
-                    if ids.count > Self.visibleSpeakers {
-                        Menu {
-                            ForEach(ids.dropFirst(Self.visibleSpeakers), id: \.self) { idx in
-                                Button(detail.speakers[idx] ?? "") { model.tab = .transcript }
-                            }
-                        } label: {
-                            Text("+\(ids.count - Self.visibleSpeakers)")
-                        }
-                        .menuStyle(.borderlessButton)
-                        .menuIndicator(.hidden)
-                        .fixedSize()
-                        .help("其他與會者")
-                    }
+                ViewThatFits(in: .horizontal) {
+                    speakerChips(ids, visible: 4)
+                    speakerChips(ids, visible: 3)
+                    speakerChips(ids, visible: 2)
+                    speakerChips(ids, visible: 1)
                 }
+                .layoutPriority(-1)
             } else if !meeting.participantList.isEmpty {
                 Text(meeting.participantList.joined(separator: String(localized: "、")))
             }
@@ -143,8 +135,41 @@ struct MeetingHeader: View {
         .foregroundStyle(.secondary)
     }
 
-    /// 會議頁上方最多顯示幾位與會者（design §59）
-    private static let visibleSpeakers = 4
+    /// 前 visible 位與會者，其他收成「+N」選單（design §59）：每一位一個子選單，內容同點他的名字（R84.1；upstream GitHub #50）
+    private func speakerChips(_ ids: [Int], visible: Int) -> some View {
+        let more = Array(ids.dropFirst(visible))
+        return HStack(spacing: 10) {
+            ForEach(ids.prefix(visible), id: \.self) { idx in speakerChip(idx) }
+            if !more.isEmpty {
+                Menu {
+                    ForEach(more, id: \.self) { idx in
+                        Menu(detail.speakers[idx] ?? "") { nameMenu(idx) }
+                    }
+                } label: {
+                    Text("+\(more.count)")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("其他與會者")
+                // 收在「+N」裡的人改名：輸入框從「+N」彈出
+                .popover(isPresented: Binding(get: { renamingSpeaker.map(more.contains) ?? false },
+                                              set: { if !$0 { renamingSpeaker = nil } }), arrowEdge: .bottom) {
+                    if let idx = renamingSpeaker { renameForm(idx) }
+                }
+            }
+        }
+    }
+
+    /// 點名字的選單：自動帶入的是「是別人／不是他」（R33.4）；其他的同右鍵（打開人物頁、重新命名、合併到）。「+N」裡的子選單用這份
+    @ViewBuilder
+    private func nameMenu(_ idx: Int) -> some View {
+        if detail.speakerSources[idx] == "voiceprint" {
+            AutoSpeakerMenuItems(idx: idx, name: detail.speakers[idx] ?? "", others: detail.speakerCandidates[idx] ?? [])
+        } else {
+            speakerMenu(idx)
+        }
+    }
 
     /// 一位與會者：頭像加名字。選單按鈕只畫得出文字，頭像放在選單外面
     @ViewBuilder
@@ -168,7 +193,12 @@ struct MeetingHeader: View {
         }
         .contextMenu { speakerMenu(idx) }
         .popover(isPresented: Binding(get: { renamingSpeaker == idx }, set: { if !$0 { renamingSpeaker = nil } }), arrowEdge: .bottom) {
-            // 同彈窗的元件（R106、design §80）
+            renameForm(idx)
+        }
+    }
+
+    /// 說話者名字的輸入框：同彈窗的元件（R106、design §80）
+    private func renameForm(_ idx: Int) -> some View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("說話者名字").font(.title3).fontWeight(.bold)
                 SheetTextField(placeholder: String(localized: "名字"), text: $speakerName, focusOnAppear: true) { saveSpeakerName(idx) }
@@ -185,7 +215,6 @@ struct MeetingHeader: View {
                 }
             }
             .padding(16)
-        }
     }
 
     /// 說話者的右鍵（R100）：重新命名、合併到別的說話者（同逐字稿）
@@ -306,6 +335,8 @@ struct EditInfoForm: View {
     @State private var title = ""
     @State private var date = Date()
     @State private var participants = ""
+    /// 與會者欄打開時預先填的（upstream GitHub #50）：存起來比對，彈窗開著時說話者改了名字也不會被當成使用者改過
+    @State private var prefilled = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -328,10 +359,11 @@ struct EditInfoForm: View {
                     .buttonStyle(SheetPillButtonStyle(.secondary))
                     .keyboardShortcut(.cancelAction)
                 Button("儲存") {
-                    // 標題欄預先填的是顯示用的標題（還沒命名時是檔名）；沒動過就照原樣存，不然會被當成自訂標題鎖住，整理時不會再取名
+                    // 標題欄預先填的是顯示用的標題（還沒命名時是檔名）；沒動過就照原樣存，不然會被當成自訂標題鎖住，整理時不會再取名。
+                    // 與會者一樣：預先帶入的說話者沒動過就不寫進去（說話者之後改名，這裡才不會留著舊名字）
                     let edited = title.trimmingCharacters(in: .whitespaces)
                     model.updateInfo(title: edited == meeting.displayTitle ? meeting.title : edited,
-                                     date: DateText.string(date), participants: participants)
+                                     date: DateText.string(date), participants: participants == prefilled ? meeting.participants : participants)
                     onDone()
                 }
                 .buttonStyle(SheetPillButtonStyle(.primary))
@@ -342,7 +374,10 @@ struct EditInfoForm: View {
         .onAppear {
             title = meeting.displayTitle
             date = DateText.date(meeting.meetingDate) ?? Date()
-            participants = meeting.participants
+            // 原本填的加上會議頁上方的說話者
+            let names = (model.detail?.meeting.id == meeting.id ? model.detail?.speakers : nil)?.sorted { $0.key < $1.key }.map(\.value) ?? []
+            prefilled = meeting.participantsWithSpeakers(names, separator: String(localized: "、"))
+            participants = prefilled
         }
     }
 }
@@ -636,6 +671,31 @@ struct DraftNotesBanner: View {
 
 /// 聲紋自動帶入的說話者名字（design §21.4、R19.3）：名字後面標「自動」。
 /// 點一下直接選是別人（最像的幾位認識的人，一次改名、記住聲音、改會議紀錄，R33.4），或說不是他
+/// 自動帶入的名字的選單內容：是別人、不是他、人物頁。名字本身和「+N」裡的子選單共用（upstream GitHub #50）
+private struct AutoSpeakerMenuItems: View {
+    @Environment(AppModel.self) private var model
+    let idx: Int
+    let name: String
+    let others: [String]
+
+    var body: some View {
+        if !others.isEmpty {
+            Section("是別人：") {
+                ForEach(others, id: \.self) { other in
+                    Button(other) { model.renameSpeaker(idx, to: other) }
+                }
+            }
+        }
+        Button("其他人…（到逐字稿改名）") { model.tab = .transcript }
+        Divider()
+        Button("不是\(name)（不知道是誰）") { model.rejectVoiceprintMatch(idx) }
+        if let personId = model.detail?.speakerPersons[idx] {
+            Divider()
+            Button("打開\(name)的人物頁") { model.openPerson(personId) }
+        }
+    }
+}
+
 private struct AutoSpeakerName: View {
     @Environment(AppModel.self) private var model
     let idx: Int
@@ -645,20 +705,7 @@ private struct AutoSpeakerName: View {
     var body: some View {
         HStack(spacing: 3) {
             Menu {
-                if !others.isEmpty {
-                    Section("是別人：") {
-                        ForEach(others, id: \.self) { other in
-                            Button(other) { model.renameSpeaker(idx, to: other) }
-                        }
-                    }
-                }
-                Button("其他人…（到逐字稿改名）") { model.tab = .transcript }
-                Divider()
-                Button("不是\(name)（不知道是誰）") { model.rejectVoiceprintMatch(idx) }
-                if let personId = model.detail?.speakerPersons[idx] {
-                    Divider()
-                    Button("打開\(name)的人物頁") { model.openPerson(personId) }
-                }
+                AutoSpeakerMenuItems(idx: idx, name: name, others: others)
             } label: {
                 Text(name).foregroundStyle(Color.primary)
             }

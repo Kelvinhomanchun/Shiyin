@@ -28,35 +28,62 @@ struct ReadingColumn<Content: View>: View {
 
 struct NotesSection<Content: View, Accessory: View>: View {
     let title: String
+    /// 「拷貝這一段」的文字（upstream R155）：給了的話滑過段落時標題旁出現拷貝圖示，標題右鍵也有
+    var copyText: String?
     /// 標題右邊的按鈕（「待辦」的「加到提醒事項」，design §52.2）
     var accessory: Accessory
     var content: Content
+    @State private var hovering = false
 
-    init(title: String, @ViewBuilder content: () -> Content) where Accessory == EmptyView {
+    init(title: String, copyText: String? = nil, @ViewBuilder content: () -> Content) where Accessory == EmptyView {
         self.title = title
+        self.copyText = copyText
         self.accessory = EmptyView()
         self.content = content()
     }
 
-    init(title: String, @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content) {
+    init(title: String, copyText: String? = nil, @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content) {
         self.title = title
+        self.copyText = copyText
         self.accessory = accessory()
         self.content = content()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if Accessory.self == EmptyView.self {
-                Text(title).contentTitleFont(18)
+            if let copyText {
+                // 標題的右鍵：整行都收得到
+                titleRow
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .floatingContextMenu { [.action(String(localized: "拷貝這一段"), icon: "doc.on.doc") { Self.copy(copyText) }] }
             } else {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(title).contentTitleFont(18)
-                    Spacer()
-                    accessory
-                }
+                titleRow
             }
             content
         }
+        .onHover { hovering = $0 }
+    }
+
+    private var titleRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(title).contentTitleFont(18)
+            if let copyText {
+                // 滑過整個段落才出現，不搶標題；看不到時也留著位置，標題列的高度不跳
+                QuietIconButton(systemImage: "doc.on.doc", label: String(localized: "拷貝這一段"), size: 13) { Self.copy(copyText) }
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                    .opacity(hovering ? 1 : 0)
+            }
+            if Accessory.self != EmptyView.self {
+                Spacer()
+                accessory
+            }
+        }
+    }
+
+    private static func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
     }
 }
 
@@ -143,7 +170,10 @@ struct InlineReviewCard: View {
                     ReviewQuestionRow(index: index, number: detail.reviewNumber(index), item: items[index], language: detail.meeting.notesOutputLanguage, draft: draft)
                 }
                 HStack(spacing: 12) {
-                    Text("只送這一條的題目；有回答的交給整理工具依答案修正，略過的直接移除。")
+                    // 回答「是」不送整理工具（R41.4、upstream GitHub #52）
+                    Text(shown.contains { items[$0].yesNo }
+                         ? "只送這一條的題目；打字的回答、「不是」加答案交給整理工具修正，回答「是」和略過的直接移除。"
+                         : "只送這一條的題目；有回答的交給整理工具依答案修正，略過的直接移除。")
                         .contentFont(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -236,17 +266,17 @@ struct NotesPage: View {
             ReadingColumn {
                 header(notes)
                 if !notes.summary.isEmpty {
-                    NotesSection(title: String(localized: "摘要")) { ItemList(items: notes.summary, detail: detail) { .summary($0) } }
+                    NotesSection(title: String(localized: "摘要"), copyText: MeetingNotes.copyText(notes.summary)) { ItemList(items: notes.summary, detail: detail) { .summary($0) } }
                 }
                 // 會議紀錄的圖（fork）：摘要後面；使用者按了才建議、才畫
                 DiagramsSection(detail: detail)
                 // 工作坊（fork）：範本是工作坊的會議
                 if detail.isWorkshop { WorkshopSection(detail: detail) }
                 if !notes.decisions.isEmpty {
-                    NotesSection(title: String(localized: "決議")) { ItemList(items: notes.decisions, detail: detail) { .decisions($0) } }
+                    NotesSection(title: String(localized: "決議"), copyText: MeetingNotes.copyText(notes.decisions)) { ItemList(items: notes.decisions, detail: detail) { .decisions($0) } }
                 }
                 if !notes.actionItems.isEmpty {
-                    NotesSection(title: String(localized: "待辦")) {
+                    NotesSection(title: String(localized: "待辦"), copyText: MeetingNotes.copyText(notes.actionItems)) {
                         // 加到提醒事項（design §52.2、R76.1）：垃圾桶裡的會議不顯示
                         if detail.meeting.deletedAt == nil {
                             Button("加到提醒事項", systemImage: "checklist") { model.addActionItemsToReminders() }
@@ -260,10 +290,10 @@ struct NotesPage: View {
                     }
                 }
                 if !notes.openQuestions.isEmpty {
-                    NotesSection(title: String(localized: "未決問題")) { ItemList(items: notes.openQuestions, detail: detail) { .openQuestions($0) } }
+                    NotesSection(title: String(localized: "未決問題"), copyText: MeetingNotes.copyText(notes.openQuestions)) { ItemList(items: notes.openQuestions, detail: detail) { .openQuestions($0) } }
                 }
                 if !notes.topics.isEmpty {
-                    NotesSection(title: String(localized: "議題")) {
+                    NotesSection(title: String(localized: "議題"), copyText: MeetingNotes.copyText(notes.topics)) {
                         VStack(alignment: .leading, spacing: 22) {
                             ForEach(Array(notes.topics.enumerated()), id: \.offset) { t, topic in
                                 VStack(alignment: .leading, spacing: 10) {
@@ -279,7 +309,7 @@ struct NotesPage: View {
                 }
                 ForEach(Array(notes.custom.enumerated()), id: \.offset) { c, section in
                     if !section.items.isEmpty {
-                        NotesSection(title: section.title) { ItemList(items: section.items, detail: detail) { .custom(c, $0) } }
+                        NotesSection(title: section.title, copyText: MeetingNotes.copyText(section.items)) { ItemList(items: section.items, detail: detail) { .custom(c, $0) } }
                     }
                 }
                 if let by = detail.meeting.notesBy {

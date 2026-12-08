@@ -11,9 +11,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     var onIdleAction: ((String) -> Void)?
     /// 定時停止倒數的通知按鈕（design §84）：stop、continue
     var onStopTimerAction: ((String) -> Void)?
+    /// 正在錄音：其他通知不出聲（upstream D243：用喇叭時提示音會被麥克風錄進會議）。AppModel 設
+    var isRecording: () -> Bool = { false }
     #if DEBUG
     /// 驗證用：最近要發的通知內容（沒有通知權限時也記錄）
     private(set) var recent: [[String: Any]] = []
+    /// 驗證用：最近發的通知有沒有聲音（錄音中只有錄音的提示出聲，upstream f57ef12a），新的在前
+    private(set) var sounds: [String] = []
     #endif
 
     func activate() {
@@ -59,7 +63,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             content.userInfo = ["bundle": app.bundleID]
         }
         content.sound = .default
-        post(content)
+        post(content, recordingPrompt: true)
     }
 
     /// 收音提醒（R42.1、design §31.5）：內容跟錄音畫面同一句，點了打開錄音中的會議
@@ -74,7 +78,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         #if DEBUG
         recent = Array(([["title": content.title, "body": content.body, "meetingId": meetingId, "hint": kind]] + recent).prefix(10))
         #endif
-        post(content)
+        post(content, recordingPrompt: true)
     }
 
     /// 錄音中很久沒人說話（R48.1）：按鈕「停止錄音」「繼續錄」，點通知本身打開錄音中的會議
@@ -88,7 +92,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         #if DEBUG
         recent = Array(([["title": content.title, "body": content.body, "meetingId": meetingId, "idle": "prompt"]] + recent).prefix(10))
         #endif
-        post(content)
+        post(content, recordingPrompt: true)
     }
 
     /// 沒人說話太久，自動停止了（R48.2）：點了打開那場會議
@@ -128,7 +132,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         #if DEBUG
         recent = Array(([["title": content.title, "body": content.body, "meetingId": meetingId, "timer": "countdown"]] + recent).prefix(10))
         #endif
-        post(content)
+        post(content, recordingPrompt: true)
     }
 
     /// 倒數完、自動停止了（R110.4、design §84）
@@ -189,7 +193,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         post(content)
     }
 
-    private func post(_ content: UNNotificationContent) {
+    /// recordingPrompt：叫正在錄的人注意這場錄音的提示（會議結束了、收音、忘了停止、定時停止），錄音中照樣出聲；
+    /// 其他的（別場轉錄完成、改用本機…）錄音中不出聲，橫幅照常（upstream b6f64d4c）
+    private func post(_ content: UNMutableNotificationContent, recordingPrompt: Bool = false) {
+        if !recordingPrompt && isRecording() { content.sound = nil }
+        #if DEBUG
+        sounds = Array(([content.sound == nil ? "silent" : "sound"] + sounds).prefix(10))
+        #endif
         let center = UNUserNotificationCenter.current()
         Task {
             var settings = await center.notificationSettings()
