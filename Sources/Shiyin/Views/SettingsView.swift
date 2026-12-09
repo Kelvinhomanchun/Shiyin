@@ -1368,6 +1368,7 @@ struct ModelsSettings: View {
     var body: some View {
         Form {
             Section("模型") { ModelRows() }
+            MediaToolSection()
             Section("儲存空間") { StorageSection() }
             if model.legacyBytes > 0 {
                 Section("第二版留下的檔案") {
@@ -1535,6 +1536,7 @@ struct AdvancedSettings: View {
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         .padding(.leading, 20)
                 }
+                MediaImportConsentSection()
                 Section {
                     Button("重新顯示首次使用引導") {
                         hasCompletedOnboarding = false
@@ -1707,5 +1709,57 @@ struct AppLanguageSection: View {
         try? task.run()
         task.waitUntilExit()
         NSApp.terminate(nil)
+    }
+}
+
+/// 從網址匯入的使用說明（R156.3、design §131.2）：同意的時間、撤回
+private struct MediaImportConsentSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var consented = AppSettings.mediaImportConsented
+
+    var body: some View {
+        Section("從網址匯入") {
+            if consented, let date = AppSettings.mediaImportConsentDate {
+                LabeledContent("已同意使用說明（\(DateText.string(date))）") {
+                    Button("撤回同意") {
+                        model.withdrawMediaImportConsent()
+                        consented = false
+                    }
+                    .help("排著的、下載中的也會取消")
+                }
+            } else {
+                Text("第一次從網址匯入影片、音檔時會先說明，同意後才能用。")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .onAppear { consented = AppSettings.mediaImportConsented }
+    }
+}
+
+/// yt-dlp（從網址匯入用，R156.4、design §131.3）：裝了才列，版本、大小、刪除（下次用到再下載）
+private struct MediaToolSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var installed = MediaTool.isInstalled
+    @State private var version: String?
+
+    var body: some View {
+        if installed {
+            Section("從網址匯入") {
+                LabeledContent {
+                    Button("刪除", role: .destructive) {
+                        MediaTool.remove()
+                        installed = MediaTool.isInstalled
+                    }
+                    .disabled(model.runner.running[.download] != nil)
+                } label: {
+                    Text("yt-dlp")  // l10n-skip
+                    Text([version, ByteCountFormatter.string(fromByteCount: MediaTool.installedSize, countStyle: .file)]
+                        .compactMap { $0 }.joined(separator: " · "))
+                }
+                Text("從網址匯入影片、音檔時用的開源下載工具，每天檢查一次新版。刪掉的話下次用到再下載。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .task { version = await MediaTool.installedVersion() }
+        }
     }
 }

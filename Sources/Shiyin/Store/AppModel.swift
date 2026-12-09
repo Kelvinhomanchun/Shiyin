@@ -28,7 +28,8 @@ enum MeetingStatus: Equatable {
             let name = stage.isEmpty || stage == String(localized: "轉錄") ? String(localized: "轉錄中") : String(localized: "\(stage)中")
             return p.map { "\(name) \(Int($0 * 100))%" } ?? name
         case .summarizing: return String(localized: "整理中")
-        case .failed(let kind, _): return kind == .transcribe ? String(localized: "轉錄失敗") : String(localized: "整理失敗")
+        case .failed(let kind, _):
+            return kind == .transcribe ? String(localized: "轉錄失敗") : kind == .download ? String(localized: "下載失敗") : String(localized: "整理失敗")
         case .cancelled: return String(localized: "已取消")
         case .review(let n): return String(localized: "待確認 \(n) 題")
         case .done: return String(localized: "完成")
@@ -441,6 +442,8 @@ final class AppModel {
     var pendingImport: [URL] = []
     var showImportSheet = false
     var showFileImporter = false
+    /// 「從網址匯入」的彈窗（upstream R156）：不是 nil 時打開
+    var linkImport: LinkImport?
     var showExportSheet = false
     /// 重新辨識說話者的小視窗（design §23.4）和它要處理的會議
     var showRediarizeSheet = false
@@ -933,13 +936,14 @@ final class AppModel {
     func status(meetingId: Int64, latestJob: Job?, reviewCount: Int) -> MeetingStatus {
         if recorder.meetingId == meetingId { return .recording }
         if let running = runner.runningJob(for: meetingId) {
-            return running.job.kind == .transcribe ? .transcribing(running.progress, running.stage) : .summarizing
+            // 從網址匯入的下載同轉錄顯示進度（「下載中 45%」，upstream design §131.5）
+            return [.transcribe, .download].contains(running.job.kind) ? .transcribing(running.progress, running.stage) : .summarizing
         }
         if let job = latestJob {
             switch job.status {
             case .queued, .running: return .queued
             case .failed: return .failed(job.kind, job.error ?? "")
-            case .cancelled where job.kind == .transcribe: return .cancelled
+            case .cancelled where job.kind == .transcribe || job.kind == .download: return .cancelled
             default: break
             }
         }
@@ -1026,6 +1030,21 @@ final class AppModel {
     }
 
     // MARK: 匯入（R3）
+
+    /// 打開「從網址匯入」（upstream R156）；帶著網址時馬上解析
+    func showLinkImport(_ text: String = "") {
+        openMainWindow?()
+        linkImport = LinkImport(text: text)
+    }
+
+    /// 拖進主視窗（R3.1、upstream R156.12）：有檔案照舊匯入；只有網址（瀏覽器的網址列、頁面上的連結）時打開「從網址匯入」、帶好網址
+    func handleDrop(_ urls: [URL]) {
+        let files = urls.filter(\.isFileURL)
+        if !files.isEmpty { requestImport(files); return }
+        if let link = urls.first(where: { ["http", "https"].contains($0.scheme?.lowercased() ?? "") }) {
+            showLinkImport(link.absoluteString)
+        }
+    }
 
     func requestImport(_ urls: [URL]) {
         // 文件加到選取中的會議（R61.1、R61.3）；其他照舊匯入
@@ -1561,6 +1580,12 @@ final class AppModel {
         guard let id = selection, let job = detail?.latestJob, job.status == .failed || job.status == .cancelled else { return }
         // 整理工具還沒準備好時重試也一樣會失敗（R46.2）：說原因
         if job.kind.usesSummarizer, let problem = AppSettings.summarizerProblem { errorMessage = problem.message; return }
+        // 撤回了從網址匯入的同意（upstream R156.3）：先在「從網址匯入」重新同意、預覽，按「匯入」才重新下載這一場
+        if job.kind == .download, !AppSettings.mediaImportConsented,
+           let payload = try? JSONDecoder().decode(MediaImport.Payload.self, from: Data((job.payload ?? "{}").utf8)) {
+            linkImport = LinkImport(text: payload.url, retrying: detail?.meeting)
+            return
+        }
         perform { try db.enqueue(id, kind: job.kind, payload: job.payload) }
         runner.wake()
     }

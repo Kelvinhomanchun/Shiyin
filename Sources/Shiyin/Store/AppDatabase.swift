@@ -524,6 +524,10 @@ final class AppDatabase: @unchecked Sendable {
         migrator.registerMigration("fork-glossary-groups") { db in
             try db.execute(sql: Self.glossaryGroupsSQL)
         }
+        // 從網址匯入的來源網址（upstream v30，design §131.6、R156.8）
+        migrator.registerMigration("fork-source-url") { db in
+            try db.execute(sql: "ALTER TABLE meetings ADD COLUMN source_url TEXT NOT NULL DEFAULT ''")
+        }
         return migrator
     }
 
@@ -905,6 +909,13 @@ final class AppDatabase: @unchecked Sendable {
     func setTemplate(_ id: Int64, templateId: String) throws {
         try pool.write { db in
             try db.execute(sql: "UPDATE meetings SET template_id = ?, updated_at = ? WHERE id = ?", arguments: [templateId, Clock.now(), id])
+        }
+    }
+
+    /// 從網址匯入「重新下載」時網址改了（upstream R156.8）：來源跟著改
+    func setSourceUrl(_ id: Int64, _ url: String) throws {
+        try pool.write { db in
+            try db.execute(sql: "UPDATE meetings SET source_url = ?, updated_at = ? WHERE id = ?", arguments: [url, Clock.now(), id])
         }
     }
 

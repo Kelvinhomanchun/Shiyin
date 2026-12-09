@@ -1257,7 +1257,66 @@ def r_46():
             both_paused and starts_at_zero and "starts paused" in notice and not mic_only,
             f"both paused {both_paused} live {live} notice {notice!r} mic-only paused {mic_only}")
 
-CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40, r_41, r_42, r_43, r_44, r_45, r_46]
+
+def r_47():
+    """Import from web link (upstream R156): a direct audio link asks for consent, previews, imports into the open folder, downloads and transcribes; a dead link fails as a download and Download Again reuses the meeting."""
+    import http.server, threading, functools
+    www = HOME + "/www"; os.makedirs(www, exist_ok=True)
+    subprocess.run(["say", "-o", www + "/talk.aiff", "Welcome to the quarterly planning talk. Today we review the roadmap."], capture_output=True)
+    subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", www + "/talk.aiff", www + "/talk demo.m4a"], capture_output=True)
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=www)
+    handler.log_message = lambda *a: None
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 18792), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    defaults = ["mediaImportConsent", "mediaImportConsentAt", "mediaToolCheckedAt"]
+    try:
+        folder = foldered_meeting()[1]
+        e.ctl("folderfilter", folder, wait=0.8)
+        e.ctl("mediaconsent", "off", wait=0.3)
+        e.ctl("importlink", "see http://127.0.0.1:18792/talk%20demo.m4a thanks", wait=1.5)
+        st = link_state(); asked = st.get("status") == "needsConsent"
+        e.ctl("importlinkgo", wait=1.5)
+        st = link_state(); preview = st.get("status") == "media" and st.get("media", {}).get("title") == "talk demo"
+        e.ctl("importlinkgo", wait=1)
+        m = e.q("SELECT max(id) FROM meetings WHERE source = 'url'")[0][0]
+        done = e.until(lambda s: bool(e.q("SELECT 1 FROM jobs WHERE meeting_id = ? AND kind = 'transcribe' AND status = 'done'", m)), timeout=90)
+        row = e.q("SELECT folder, source_url, audio_file, title_locked FROM meetings WHERE id = ?", m)[0]
+        text = " ".join(r[0] for r in e.q("SELECT text FROM segments WHERE meeting_id = ?", m)).lower()
+        ok1 = asked and preview and done and row[0] == folder and row[1].endswith("talk%20demo.m4a") and row[2] and row[3] == 0 and "quarterly" in text
+        # dead link: fails as a download, sidebar says so; after withdrawing consent, Download Again asks again and reuses the meeting
+        e.ctl("importlink", "http://127.0.0.1:18792/gone.m4a", wait=1.5); e.ctl("importlinkgo", wait=1)
+        g = e.q("SELECT max(id) FROM meetings WHERE source = 'url'")[0][0]
+        e.until(lambda s: bool(e.q("SELECT 1 FROM jobs WHERE meeting_id = ? AND kind = 'download' AND status = 'failed'", g)), timeout=30)
+        e.ctl("select", g, wait=1.5)
+        label = state().get("detailStatus", "")
+        count = e.q("SELECT count(*) FROM meetings")[0][0]
+        e.ctl("mediaconsent", "off", wait=0.3); e.ctl("retry", g, wait=1.2)
+        reasked = link_state().get("status") == "needsConsent"
+        e.ctl("importlinkgo", wait=1); e.ctl("importlinktext", "http://127.0.0.1:18792/talk%20demo.m4a", wait=1.5); e.ctl("importlinkgo", wait=1)
+        redone = e.until(lambda s: bool(e.q("SELECT 1 FROM jobs WHERE meeting_id = ? AND kind = 'transcribe' AND status = 'done'", g)), timeout=90)
+        same = e.q("SELECT count(*) FROM meetings")[0][0] == count
+        ok2 = label == "Download failed" and reasked and redone and same
+    finally:
+        server.shutdown()
+        e.ctl("folderfilter", "-", wait=0.3)
+        for k in defaults: subprocess.run(["defaults", "delete", "com.weiwei.shiyin", k], capture_output=True)
+    e.check("R-47", "Import from web link: consent, preview, import into the open folder, download, transcribe; dead link fails as a download; Download Again reuses the meeting",
+            ok1 and ok2, f"asked {asked} preview {preview} done {done} row {row} text {text[:40]!r} label {label!r} reasked {reasked} redone {redone} same {same}")
+
+
+def link_state():
+    path = HOME + "/link.json"
+    if os.path.exists(path): os.remove(path)
+    e.ctl("importlinkstate", path, wait=0.4)
+    for _ in range(20):
+        if os.path.exists(path):
+            try: return json.load(open(path))
+            except ValueError: pass
+        time.sleep(0.2)
+    return {}
+
+
+CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40, r_41, r_42, r_43, r_44, r_45, r_46, r_47]
 
 
 def main():

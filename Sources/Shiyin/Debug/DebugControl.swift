@@ -50,6 +50,68 @@ enum DebugControl {
                 if r.expandNotes { model.userNotesExpanded = true }
             }
         case "cancel": model.selection = id; model.cancelJobs()
+        // 從網址匯入（upstream R156、design §131.7）
+        case "importlink":   // importlink [文字]：打開「從網址匯入」，有文字就先填好（design §99.6）
+            model.showLinkImport(args.dropFirst().joined(separator: " "))
+        case "dropurl":   // dropurl <網址>…：同拖進主視窗（design §131.8）；網址是 http、https 時打開「從網址匯入」
+            model.handleDrop(args.dropFirst().compactMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : URL(string: $0) })
+        case "importlinkstate":   // importlinkstate <輸出.json>：彈窗的狀態
+            guard let state = model.linkImport else { write(["open": false], to: args[1]); break }
+            var out: [String: Any] = ["open": true, "text": state.text]
+            switch state.status {
+            case .empty: out["status"] = "empty"
+            case .waiting: out["status"] = "waiting"
+            case .invalid: out["status"] = "invalid"
+            case .failed(let message): out["status"] = "failed"; out["message"] = message
+            case .needsConsent(let link): out["status"] = "needsConsent"; out["direct"] = link.isDirect
+            case .installingTool(let received, let total): out["status"] = "installingTool"; out["received"] = received; out["total"] = total
+            case .loadingMedia(let host): out["status"] = "loadingMedia"; out["host"] = host
+            case .media(let link, let info):
+                out["status"] = "media"
+                out["direct"] = link.isDirect
+                out["media"] = ["title": info.title, "site": info.site, "uploader": info.uploader ?? "", "duration": info.duration ?? -1,
+                                "uploadDate": info.uploadDate ?? ""]
+            }
+            out["consentChecked"] = state.consentChecked
+            out["consented"] = AppSettings.mediaImportConsented
+            out["templateId"] = state.templateId
+            out["language"] = state.language.rawValue
+            write(out, to: args[1])
+        case "importlinkgo":   // importlinkgo：等於勾「我了解並同意」再按「同意並繼續」，或在預覽按「匯入」（design §131.7）
+            guard let state = model.linkImport else { break }
+            if case .needsConsent = state.status {
+                state.consentChecked = true
+                state.acceptConsent()
+            } else if let media = state.media {
+                model.linkImport = nil
+                if let id = state.retrying {
+                    model.retryDownload(id, link: media.link, templateId: state.templateId, language: state.language)
+                } else {
+                    model.importMedia(media.link, info: media.info, templateId: state.templateId, language: state.language)
+                }
+            }
+        case "mediaconsent":   // mediaconsent on|off：同意、撤回從網址匯入的使用說明（R156.3；off 同設定的「撤回同意」，排著的、下載中的也取消）
+            if args.count > 1 && args[1] == "on" { AppSettings.setMediaImportConsent(true) } else { model.withdrawMediaImportConsent() }
+        case "importlinktext":   // importlinktext <文字>：改開著的「從網址匯入」的網址欄（同打字）
+            model.linkImport?.text = args.dropFirst().joined(separator: " ")
+        case "importlinkcheck":   // importlinkcheck：只勾「我了解並同意」（驗網址欄按 Return 就是「同意並繼續」）
+            model.linkImport?.consentChecked = true
+        case "mediatool":   // mediatool install|delete|check <輸出.json>：yt-dlp 裝、刪、看版本（design §131.3）
+            let action = args.count > 1 ? args[1] : "check"
+            let output = args.count > 2 ? args[2] : nil
+            Task {
+                var out: [String: Any] = [:]
+                switch action {
+                case "install":
+                    do { try await MediaTool.ensureReady(force: true); out["ok"] = true } catch { out["error"] = error.localizedDescription }
+                case "delete": MediaTool.remove()
+                default: break
+                }
+                out["installed"] = MediaTool.isInstalled
+                out["version"] = await MediaTool.installedVersion() ?? ""
+                out["size"] = MediaTool.installedSize
+                if let output { write(out, to: output) }
+            }
         case "prioritize": model.prioritizeTranscription(args[1].split(separator: ",").compactMap { Int64($0) }, announce: true)   // prioritize <會議 id>[,…]：等於選單的「先轉錄這場」（design §96.4）
         case "glossaryorder":   // glossaryorder <會議 id> <輸出.json>：轉錄這場時詞彙的順序（design §98.5）
             let started = Date()
@@ -1742,6 +1804,10 @@ enum DebugControl {
             "editingNoteItem": model.editingNoteItem.map { "\($0)" } ?? "",
             "sidebarCollapsed": model.sidebarCollapsed.sorted(), "sidebarExpanded": model.sidebarExpanded.sorted(),
             "sidebarOrder": model.sidebarFolderItems.map(\.key), "showImportSheet": model.showImportSheet,
+            "linkImportOpen": model.linkImport != nil,
+            // 主選單「檔案」的項目和快捷鍵（驗「從網址匯入…」⇧⌘O）
+            "fileMenu": (NSApp.mainMenu?.items.dropFirst().first?.submenu?.items ?? []).filter { !$0.isSeparatorItem }
+                .map { "\($0.title)|\($0.keyEquivalentModifierMask.contains(.shift) ? "⇧" : "")\($0.keyEquivalent)" },
             "floatingMenu": FloatingMenuController.shared.debugTitles, "floatingMenuState": FloatingMenuController.shared.debugState,
             "floatingMenuWindow": FloatingMenuController.shared.debugWindowNumber, "floatingMenuLayout": FloatingMenuController.shared.debugLayout,
             "list": ["sort": model.meetingSort.rawValue, "group": model.effectiveGrouping.rawValue,

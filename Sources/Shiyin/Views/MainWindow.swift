@@ -36,6 +36,7 @@ struct RootView: View {
                 WorkshopRecordChoiceSheet(ids: model.workshopRecordChoice)
             }
             .sheet(isPresented: $model.showStopTimerSheet) { StopTimerSheet() }
+            .sheet(item: $model.linkImport) { ImportLinkSheet(state: $0) }
             .alert("出了一點問題", isPresented: Binding(get: { model.errorMessage != nil },
                                                    set: { if !$0 { model.errorMessage = nil } })) {
                 Button("好") {}
@@ -166,7 +167,8 @@ struct MainView: View {
             detailContent
         }
         .dropDestination(for: URL.self) { urls, _ in
-            model.requestImport(urls)
+            // 瀏覽器拖過來的網址（網址列、頁面上的連結）：打開「從網址匯入」（upstream R156.12）；檔案照舊匯入
+            model.handleDrop(urls)
             return true
         } isTargeted: { dropTargeted = $0 }
         .overlay {
@@ -314,12 +316,14 @@ struct SidebarView: View {
                     .foregroundStyle(.secondary)
                     .disabled(model.trash.isEmpty)
                 } else {
-                    Button { model.showFileImporter = true } label: {
-                        Label("匯入", systemImage: "square.and.arrow.down")
+                    // 點了跳選單：匯入檔案、從網址匯入（upstream R156.12、D249）
+                    FloatingMenuDropdown(String(localized: "匯入"), systemImage: "square.and.arrow.down",
+                                         help: String(localized: "匯入錄音、影片、逐字稿或 .shiyin 封包（⌘O），或從網址匯入影片、音檔（⇧⌘O）")) {
+                        [.action(String(localized: "匯入錄音或檔案…"), icon: "square.and.arrow.down", shortcut: "⌘O") { model.showFileImporter = true },
+                         .action(String(localized: "從網址匯入…"), icon: "link", shortcut: "⇧⌘O",
+                                 detail: String(localized: "影片、音檔、Podcast")) { model.showLinkImport() }]
                     }
-                    .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
-                    .help("匯入錄音、影片、逐字稿或 .shiyin 封包（⌘O）")
                 }
             }
             .font(.callout)
@@ -941,19 +945,30 @@ struct EmptyDetailView: View {
             ContentUnavailableView {
                 Label("還沒有會議", systemImage: "waveform")
             } description: {
-                Text("按「錄音」開始，或把錄音檔拖進來。")
+                // 說明的寬度只放得下約 13 個字：自己在逗號後換行，不讓它斷在詞中間
+                Text("按「錄音」開始，\n或匯入錄音檔、影片的網址。")
             } actions: {
-                HStack {
-                    Button("開始錄音") { model.startRecording() }
-                        .primaryActionStyle()
-                    Button("匯入錄音…") { model.showFileImporter = true }
-                    Button("新工作坊…") { model.planWorkshop() }
-                    Button("看使用說明") { openWindow(id: "guide") }
+                // 新增會議的方式（upstream R156.12）；使用說明放下面一行連結字
+                VStack(spacing: 12) {
+                    HStack {
+                        Button("開始錄音") { model.startRecording() }
+                            .primaryActionStyle()
+                        Button("匯入檔案…") { model.showFileImporter = true }
+                        Button("從網址匯入…") { model.showLinkImport() }
+                    }
+                    // 英文的按鈕比說明寬，不固定的話最後一顆被截斷
+                    .fixedSize()
+                    HStack(spacing: 16) {
+                        Button("新工作坊…") { model.planWorkshop() }
+                        Button("看使用說明") { openWindow(id: "guide") }
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
                 }
             }
         } else {
             ContentUnavailableView("從左邊選一場會議", systemImage: "waveform",
-                                   description: Text("也可以把新的錄音檔拖進來。"))
+                                   description: Text("也可以把錄音檔拖進來，或從網址匯入（⇧⌘O）。"))
         }
     }
 }

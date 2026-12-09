@@ -12,7 +12,7 @@ struct GuideView: View {
 
     private let steps: [Step] = [
         Step(symbol: "record.circle", title: String(localized: "錄音或匯入"),
-             body: String(localized: "按工具列的「錄音」（⌘R）開始錄；點按鈕旁的箭頭可以選錄音來源和麥克風，線上會議請選「麥克風＋電腦聲音（線上會議）」，對方的聲音也會錄進來。錄音畫面的音量條旁寫著正在用哪一支麥克風，點一下可以換；藍牙耳機連著時，系統可能自動改用耳機的麥克風，現場會議記得換成這台 Mac 的麥克風。已經有錄音檔的話，拖進視窗、按「匯入」（⌘O），或拖到 Dock 上的拾音圖示都可以。")),
+             body: String(localized: "按工具列的「錄音」（⌘R）開始錄；點按鈕旁的箭頭可以選錄音來源和麥克風，線上會議請選「麥克風＋電腦聲音（線上會議）」，對方的聲音也會錄進來。錄音畫面的音量條旁寫著正在用哪一支麥克風，點一下可以換；藍牙耳機連著時，系統可能自動改用耳機的麥克風，現場會議記得換成這台 Mac 的麥克風。已經有錄音檔的話，拖進視窗、按「匯入」（⌘O），或拖到 Dock 上的拾音圖示都可以。影片、音檔在網路上的話，按「匯入」選「從網址匯入…」（⇧⌘O）貼上網址，或把瀏覽器的網址拖進視窗：只用在你有權使用的內容（自己的、公司內部的、取得授權的），KelNote 只下載聲音再轉錄，第一次用會先說明、要你同意。")),
         Step(symbol: "text.bubble", title: String(localized: "邊錄邊看、邊記"),
              body: String(localized: "錄音中畫面左邊是即時逐字稿，講完幾秒內就會出現；右邊「我的筆記」每換一行會自動記下當時的錄音時間（錄完在逐字稿分頁頂部的「我的筆記」還能改）。重要的地方按「標記重點」（⌘B），在其他 app 裡也可以按 ⌃⌥⌘B。需要中斷時按「暫停」（⇧⌘P），暫停的時間不會錄進去。")),
         Step(symbol: "waveform", title: String(localized: "正式轉錄、分辨說話者"),
@@ -151,6 +151,7 @@ struct GuideView: View {
                     shortcut("⌘B", String(localized: "錄音中標記重點"))
                     shortcut("⌃⌥⌘B", String(localized: "錄音中在其他 app 裡也能標記重點"))
                     shortcut("⌘O", String(localized: "匯入"))
+                    shortcut("⇧⌘O", String(localized: "從網址匯入"))
                     shortcut("⌘E", String(localized: "匯出"))
                     shortcut(String(localized: "空白鍵"), String(localized: "播放或暫停"))
                     shortcut(String(localized: "⌘1～⌘3"), String(localized: "切換紀錄、逐字稿、提問"))

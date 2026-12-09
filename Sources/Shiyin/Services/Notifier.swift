@@ -164,8 +164,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func jobFinished(_ job: Job, meeting: Meeting, error: Error?) {
         let content = UNMutableNotificationContent()
         let title = meeting.displayTitle
+        // 從網址匯入的下載（upstream R156.7）：下載完接著轉錄，轉錄完才通知；失敗才發
+        if job.kind == .download && error == nil { return }
         if let error {
             content.title = job.kind == .transcribe ? String(localized: "轉錄失敗")
+                : job.kind == .download ? String(localized: "下載失敗")
                 : job.kind == .revise && job.payload?.contains("\"instruction\"") == true ? String(localized: "修正失敗") : String(localized: "整理失敗")
             // 只取第一行（design §40.2）：額度用完的第二行是 CLI 的原文，放不下就不要擠進來
             let firstLine = error.localizedDescription.split(whereSeparator: \.isNewline).first.map(String.init) ?? error.localizedDescription

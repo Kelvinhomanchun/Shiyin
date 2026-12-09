@@ -35,7 +35,9 @@ struct Meeting: SnakeCaseRecord, Identifiable, Hashable {
     // v2（design §4）
     var templateId: String = "general"
     var userNotes: String = ""
-    var source: String = "import"        // recording / import / package / transcript
+    var source: String = "import"        // recording / import / package / transcript / url
+    /// 從網址匯入的來源網址（upstream R156.8、design §131.6；migration fork-source-url）；其他來源是空的
+    var sourceUrl: String = ""
     var channels: String = "mic"         // mic / system / both
     var deletedAt: String?
     var folder: String = ""
@@ -240,6 +242,7 @@ enum JobKind: String, Codable, CaseIterable {
     case coaching   // 我的表現（fork）：從我的所有會議寫整體的教練建議；payload 有 rebuild 時從頭重寫
     case diagrams   // 會議紀錄的圖（fork）：整理完判斷要不要畫流程圖等，畫了存在 meeting_diagrams
     case workshop   // 工作坊（fork）：依準備的草稿、問題和逐字稿整理驗證結果、需求、RAID，存在 workshop_plans
+    case download   // 從網址匯入：下載影片、音檔的聲音（upstream design §131.5）
 
     /// 轉錄線、整理線、輔助線（design §21.2）：校正、猜說話者在輔助線，跟整理同時跑
     var lane: JobLane {
@@ -247,6 +250,7 @@ enum JobKind: String, Codable, CaseIterable {
         case .transcribe, .compress, .rediarize: return .transcribe
         case .summarize, .revise: return .llm
         case .correct, .nameSpeakers, .clean, .stakeholders, .coaching, .diagrams, .workshop: return .assist
+        case .download: return .download
         }
     }
 
@@ -257,7 +261,8 @@ enum JobKind: String, Codable, CaseIterable {
     var isAuxiliary: Bool { self == .compress || self == .correct || self == .nameSpeakers || self == .rediarize || self == .clean || self == .stakeholders || self == .coaching || self == .diagrams }
 }
 
-enum JobLane: String, CaseIterable { case transcribe, llm, assist }
+/// download：從網址匯入的下載（upstream design §131.5），不排在轉錄後面、也不擋轉錄
+enum JobLane: String, CaseIterable { case transcribe, llm, assist, download }
 
 enum JobStatus: String, Codable {
     case queued, running, done, failed, cancelled
