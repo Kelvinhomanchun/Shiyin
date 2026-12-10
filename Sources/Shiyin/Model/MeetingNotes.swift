@@ -242,9 +242,10 @@ struct MeetingNotes: Codable, Hashable {
 
     static func copyText(_ items: [Item]) -> String { items.map(\.text).joined(separator: "\n") }
 
-    /// 待辦：負責人、事項、期限用 tab 分開，貼到試算表是三欄
+    /// 待辦：負責人、事項、期限用 tab 分開，貼到試算表是三欄；第一行是欄名（同畫面上的表頭，fork）
     static func copyText(_ items: [ActionItem]) -> String {
-        items.map { "\($0.owner)\t\($0.task)\t\($0.due)" }.joined(separator: "\n")
+        let header = [String(localized: "負責人"), String(localized: "事項"), String(localized: "期限")].joined(separator: "\t")
+        return ([header] + items.map { "\($0.owner)\t\($0.task)\t\($0.due)" }).joined(separator: "\n")
     }
 
     /// 議題：名稱一行、下面是它的重點，議題之間空一行

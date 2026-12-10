@@ -77,6 +77,9 @@
       "extractionState": "manual",
       "localizations": {}
     },
+    "%@ / %@": {
+      "extractionState": "manual"
+    },
     "%@ 以上": {
       "extractionState": "manual",
       "localizations": {
@@ -3045,7 +3048,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "YouTube 等网站的视频、Podcast，或音频、视频文件的直接链接都可以，整段消息粘贴进来也行。"
+            "value": "YouTube 等网站的视频、Podcast，或音频文件、视频文件的直接链接都可以，整段消息贴进来也行。"
           }
         }
       }
@@ -5335,23 +5338,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "You can also manage them under People in the sidebar."
-          }
-        }
-      }
-    },
-    "也可以把新的錄音檔拖進來。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You can also drag in a new recording."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "也可以把新的录音文件拖进来。"
           }
         }
       }
@@ -10604,47 +10590,13 @@
         }
       }
     },
-    "匯入錄音…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import Recording…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入录音…"
-          }
-        }
-      }
-    },
-    "匯入錄音、影片、逐字稿或 .shiyin 封包（⌘O）": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import audio, video, transcripts or .shiyin packages (⌘O)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入录音、视频、逐字稿或 .shiyin 文件包（⌘O）"
-          }
-        }
-      }
-    },
     "匯入錄音、影片、逐字稿或 .shiyin 封包（⌘O），或從網址匯入影片、音檔（⇧⌘O）": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导入录音、视频、文字稿或 .shiyin 文件包（⌘O），或从网址导入视频、音频文件（⇧⌘O）"
+            "value": "导入录音、视频、逐字稿或 .shiyin 文件包（⌘O），或从网址导入视频、音频文件（⇧⌘O）"
           }
         },
         "en": {
@@ -11274,7 +11226,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只下载声音，下载和转写都在这台电脑。"
+            "value": "只下载声音，下载和转录都在这台电脑。"
           }
         },
         "en": {
@@ -16788,7 +16740,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "视频、音频、Podcast"
+            "value": "视频、音频文件、Podcast"
           }
         }
       }
@@ -18752,7 +18704,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "找不到网址：请粘贴视频、音频的网址。"
+            "value": "找不到网址：请粘贴视频、音频文件的网址。"
           }
         }
       }
@@ -19667,7 +19619,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "KelNote不支持这个网站的网址"
+            "value": "拾音不支持这个网站的网址"
           }
         },
         "en": {
@@ -20394,24 +20346,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按「录音」开始，\n或导入录音文件、视频的网址。"
-          }
-        }
-      }
-    },
-    "按「錄音」開始，或把錄音檔拖進來。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Click “Record” to start, or drag in a recording."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按“录音”开始，或把录音文件拖进来。"
+            "value": "按“录音”开始，\n或导入录音文件、视频的网址。"
           }
         }
       }
@@ -20519,7 +20454,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按工具栏的“录音”（⌘R）开始录；点按钮旁的箭头可以选录音来源和麦克风，线上会议请选“麦克风＋电脑声音（线上会议）”，对方的声音也会录进来。录音画面的音量条旁写着正在用哪一支麦克风，点一下可以换；蓝牙耳机连着时，系统可能自动改用耳机的麦克风，现场会议记得换成这台 Mac 的麦克风。已经有录音文件的话，拖进窗口、按“导入”（⌘O），或拖到 Dock 上的拾音图标都可以。视频、音频在网络上的话，按「导入」选「从网址导入…」（⇧⌘O）粘贴网址，或把浏览器的网址拖进窗口：只用在你有权使用的内容（自己的、公司内部的、取得授权的），KelNote 只下载声音再转录，第一次用会先说明、要你同意。"
+            "value": "按工具栏的“录音”（⌘R）开始录；点按钮旁的箭头可以选录音来源和麦克风，线上会议请选“麦克风＋电脑声音（线上会议）”，对方的声音也会录进来。录音画面的音量条旁写着正在用哪一支麦克风，点一下可以换；蓝牙耳机连着时，系统可能自动改用耳机的麦克风，现场会议记得换成这台 Mac 的麦克风。已经有录音文件的话，拖进窗口、按“导入”（⌘O），或拖到 Dock 上的拾音图标都可以。视频、音频文件在网络上的话，按“导入”选“从网址导入…”（⇧⌘O）粘贴网址，或把浏览器的网址拖进窗口：只用在你有权使用的内容（自己的、公司内部的、取得授权的），KelNote 只下载声音再转录，第一次用会先说明、要你同意。"
           }
         },
         "zh-Hant": {
@@ -35459,7 +35394,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "粘贴视频、音频的网址，KelNote 先显示是什么，再按「导入」。"
+            "value": "粘贴视频、音频文件的网址，KelNote 先显示是什么，再按“导入”。"
           }
         }
       }
@@ -36930,7 +36865,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这个网址没有KelNote读得了的声音格式"
+            "value": "这个网址没有拾音读得了的声音格式"
           }
         },
         "en": {
@@ -38115,7 +38050,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这部视频要登录才看得到，KelNote没办法下载"
+            "value": "这部视频要登录才看得到，拾音没办法下载"
           }
         },
         "en": {

@@ -222,6 +222,11 @@ enum DebugControl {
                 }
             }
         // actionitem editui <位置> <owner|task|due>：打開改待辦的編輯器；actionitem edit <位置> <負責人> <事項> <期限>
+        // actioncopy <輸出檔>：「待辦」段落「拷貝這一段」的文字（fork：第一行是欄名）
+        case "actioncopy":
+            if args.count > 1, let notes = model.detail?.notes {
+                try? MeetingNotes.copyText(notes.actionItems).write(toFile: args[1], atomically: true, encoding: .utf8)
+            }
         case "actionitem":
             let i = Int(args.count > 2 ? args[2] : "") ?? 0
             if args[1] == "editui" {

@@ -1316,7 +1316,24 @@ def link_state():
     return {}
 
 
-CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40, r_41, r_42, r_43, r_44, r_45, r_46, r_47]
+
+def r_48():
+    """Copying the Action items section (fork): the first line is the column header, then one tab-separated row per item."""
+    m = e.q("SELECT id FROM meetings WHERE deleted_at IS NULL AND notes LIKE '%\"actionItems\":[{%' ORDER BY id DESC LIMIT 1")[0][0]
+    e.ctl("select", m, wait=1.5)
+    os.makedirs(OUT, exist_ok=True)
+    out = f"{OUT}/action-copy.txt"
+    if os.path.exists(out): os.remove(out)
+    e.ctl("actioncopy", out, wait=1); wait_file(out, timeout=10)
+    lines = open(out).read().split("\n") if os.path.exists(out) else []
+    items = action_items(m)
+    header = lines[0].split("\t") if lines else []
+    rows_ok = len(lines) == len(items) + 1 and all(l.split("\t")[1] == it["task"] for l, it in zip(lines[1:], items))
+    e.check("R-48", "Copy Action items: a header row (Owner, Item, Due) comes first, then one row per item with three tab-separated columns",
+            len(header) == 3 and header[0] in ("Owner", "負責人", "负责人") and rows_ok,
+            f"header {header}, {len(lines)} lines for {len(items)} items")
+
+CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40, r_41, r_42, r_43, r_44, r_45, r_46, r_47, r_48]
 
 
 def main():
