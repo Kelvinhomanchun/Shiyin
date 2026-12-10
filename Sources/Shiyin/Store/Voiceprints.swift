@@ -248,6 +248,16 @@ extension AppDatabase {
         return true
     }
 
+    /// 說話者改名的整套（design §21.4、§21.6）：改名、記住聲音（開著聲紋時）、清掉 AI 猜的建議、紀錄裡的舊名字換成新的。
+    /// app 的改名和 AI 工具的 rename_speaker（upstream design §133.2）共用
+    func renameSpeakerEverywhere(_ meetingId: Int64, idx: Int, name: String, old: String?, source: String = "manual") throws {
+        try renameSpeaker(meetingId, idx: idx, name: name)
+        // 記住這個人的聲音；改回預設名稱就忘掉這場會議的這一份
+        if AppSettings.voiceprints { try learnVoiceprint(meetingId, idx: idx, name: name, source: source) }
+        try clearSpeakerSuggestion(meetingId, idx: idx)
+        if let old { try replaceSpeakerNameInNotes(meetingId, from: old, to: name) }
+    }
+
     // MARK: 設定頁：認識的人
 
     func peopleSummaries() throws -> [PersonSummary] {

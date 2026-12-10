@@ -87,7 +87,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
             [String(localized: "KelNote 的語言"), "Language", "English", "中文", String(localized: "會議內容的文字大小"), String(localized: "分享畫面時藏起拾音的視窗"),  // l10n-skip
              String(localized: "只在錄音中藏起來"), String(localized: "重新顯示首次使用引導"),
              String(localized: "重建搜尋索引"), String(localized: "匿名使用統計")]
-        case .ai: [String(localized: "讓 AI 工具讀取會議"), "MCP", "Claude Code", "Claude Desktop", "Codex"]
+        case .ai: [String(localized: "讓 AI 工具讀取會議"), String(localized: "AI 工具可以做的事"), "MCP", "Claude Code", "Claude Desktop", "Codex"]
         case .enterprise: [String(localized: "網址"), String(localized: "登入")]
         case .status: [String(localized: "更新"), String(localized: "檢查更新"), String(localized: "目前版本"), String(localized: "環境檢查")]
         }

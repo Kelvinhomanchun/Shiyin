@@ -1333,7 +1333,44 @@ def r_48():
             len(header) == 3 and header[0] in ("Owner", "負責人", "负责人") and rows_ok,
             f"header {header}, {len(lines)} lines for {len(items)} items")
 
-CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40, r_41, r_42, r_43, r_44, r_45, r_46, r_47, r_48]
+
+def mcp(calls, access="edit"):
+    """Run the debug app's MCP server (`Shiyin --mcp`) on the test copy, like an AI tool would; returns each call's text"""
+    msgs = [{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}}]
+    msgs += [{"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": n, "arguments": a}} for i, (n, a) in enumerate(calls, 1)]
+    p = subprocess.run([e.APP, "--mcp", "-mcpEnabled", "YES", "-mcpAccess", access],
+                       input="".join(json.dumps(m) + "\n" for m in msgs).encode(), capture_output=True,
+                       env=dict(os.environ, SHIYIN_HOME=HOME), timeout=60)
+    out = [json.loads(l) for l in p.stdout.decode().splitlines() if l.strip()][1:]
+    return [("ERR " if r["result"].get("isError") else "") + r["result"]["content"][0]["text"] for r in out]
+
+
+def r_49():
+    """AI tools can edit (upstream R158): with KelNote open, an AI edit shows on screen at once; Read only refuses; deleting the open meeting moves the selection on."""
+    m = e.q("SELECT id FROM meetings WHERE deleted_at IS NULL AND notes LIKE '%\"actionItems\":[{%' ORDER BY id DESC LIMIT 1")[0][0]
+    e.ctl("select", m, wait=1.5)
+    refused = mcp([("update_meeting_info", {"meeting_id": m, "title": "nope"})], access="read")[0]
+    notes = json.loads(mcp([("get_meeting_notes", {"meeting_id": m, "format": "json"})])[0])
+    actions = notes["actionItems"]
+    actions[0]["task"] = actions[0]["task"] + " (AI edit)"
+    folder = e.q("SELECT name FROM folders WHERE name LIKE '%/%' ORDER BY name LIMIT 1")[0][0]
+    res = mcp([("update_meeting_info", {"meeting_id": m, "title": "R-49 retitled by AI", "folder": folder}),
+               ("update_meeting_notes", {"meeting_id": m, "notes": {"actionItems": actions}})])
+    s = e.until(lambda s: s.get("detailTitle") == "R-49 retitled by AI" and s.get("detailFirstAction", "").endswith("(AI edit)"), timeout=10)
+    shown = s.get("detailTitle") == "R-49 retitled by AI" and s.get("detailFirstAction", "").endswith("(AI edit)")
+    in_folder = e.q("SELECT folder FROM meetings WHERE id = ?", m)[0][0] == folder
+    version = e.q("SELECT reason FROM notes_versions WHERE meeting_id = ? ORDER BY id DESC LIMIT 1", m)[0][0]
+    deleted = mcp([("delete_meeting", {"meeting_id": m})], access="delete")[0]
+    s2 = e.until(lambda s: s["selection"] != m, timeout=10)
+    trashed = e.q("SELECT deleted_at IS NOT NULL FROM meetings WHERE id = ?", m)[0][0]
+    e.ctl("restore", m, wait=1)
+    e.check("R-49", "AI tools edit a meeting: Read only refuses, title/folder/action item change on screen without a click, delete moves the selection on",
+            refused.startswith("ERR") and all(not r.startswith("ERR") for r in res) and shown and in_folder
+            and version in ("Edited by an AI tool", "AI 工具修改") and not deleted.startswith("ERR") and trashed and s2["selection"] != m,
+            f"refused {refused[:60]!r}, res {[r[:50] for r in res]}, screen {s.get('detailTitle')!r}/{s.get('detailFirstAction', '')[-12:]!r}, "
+            f"folder {in_folder}, version {version!r}, delete {deleted[:40]!r}, trashed {trashed}, selection {s2['selection']}")
+
+CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_14, r_15, r_16, r_17, r_18, r_19, r_20, r_21, r_22, r_23, r_24, r_25, r_26, r_27, r_28, r_29, r_30, r_31, r_32, r_33, r_34, r_35, r_36, r_37, r_38, r_39, r_40, r_41, r_42, r_43, r_44, r_45, r_46, r_47, r_48, r_49]
 
 
 def main():

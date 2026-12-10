@@ -225,8 +225,10 @@ final class ModelStore: NSObject {
         guard case .downloading(let received, let total) = state(model), let task = tasks[model] else { return }
         task.cancel { [weak self] data in
             Task { @MainActor in
+                // 等回呼的時候刪掉了、又開始下載了：不要再寫續傳資料、蓋回「已暫停」（upstream f495ac2a）
+                guard let self, self.tasks[model] == nil, case .downloading = self.state(model) else { return }
                 if let data { try? data.write(to: Self.resumeDataPath(model)) }
-                self?.states[model] = .paused(received: received, total: total)
+                self.states[model] = .paused(received: received, total: total)
             }
         }
         tasks[model] = nil

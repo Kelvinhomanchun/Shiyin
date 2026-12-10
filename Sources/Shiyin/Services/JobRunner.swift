@@ -45,6 +45,7 @@ enum AppSettings {
     static let textSizeKey = "contentTextSize"   // 會議內容的文字大小，−1～5，0 是 100%（design §38.5）
     static let notesViewKey = "notesView"   // 紀錄分頁：list（條列）／mindMap（心智圖，design §42.4）
     static let mcpEnabledKey = "mcpEnabled"   // 讓 AI 工具讀取會議（本地 MCP，design §44.1），預設關
+    static let mcpAccessKey = "mcpAccess"     // AI 工具可以做的事：read / edit / delete（沒有值 = read，upstream design §133.1）
     static let chineseScriptKey = "chineseScript"   // 中文的字：traditional／simplified（沒有值 = traditional，design §47.2）
     static let hideFromScreenSharingKey = "hideFromScreenSharing"   // 分享畫面時藏起拾音的視窗，預設關（design §53）
     static let hideOnlyWhileRecordingKey = "hideFromScreenSharingOnlyRecording"   // 只在錄音中藏起來（fork）：沒在錄音時可以截圖給別人，預設開
@@ -114,6 +115,7 @@ enum AppSettings {
     static var autoSummarize: Bool { flag(autoSummarizeKey, default: true) }
     static var stakeholderAnalysis: Bool { flag(stakeholderAnalysisKey, default: true) }
     static var mcpEnabled: Bool { flag(mcpEnabledKey, default: false) }
+    static var mcpAccess: MCPAccess { MCPAccess(setting: d.string(forKey: mcpAccessKey)) }
     static var compressAudio: Bool { flag(compressAudioKey, default: true) }
     static var diarize: Bool { flag(diarizeKey, default: true) }
     /// 說話者辨識的模型（design §61.2、R87）：standard（預設）、nemotron；不認得的值當 standard

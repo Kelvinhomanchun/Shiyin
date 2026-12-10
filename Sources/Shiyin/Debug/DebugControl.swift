@@ -611,6 +611,10 @@ enum DebugControl {
                    "useful": model.coaching?.usefulTitles ?? [], "rejected": model.coaching?.rejectedTitles ?? [],
                    "coachingTab": model.coachingTab.rawValue,
                    "speakers": model.detail?.speakers.map { "\($0.key)=\($0.value)" }.sorted() ?? [],
+                   // 畫面上這場會議的標題、第一條待辦（AI 工具改了之後不用重新點就要換，R-49）
+                   "detailTitle": model.detail?.meeting.displayTitle ?? "",
+                   "detailFirstAction": model.detail?.notes?.actionItems.first?.task ?? "",
+                   "showTrash": model.showTrash,
                    "queued": model.queuedCount + (model.runner.isBusy ? 1 : 0),
                    "myIds": ((try? model.db.myPersonIds()) ?? []).sorted().map { Int($0) }], to: args[1])
         case "renameperson": if let id, args.count > 2 { model.renamePerson(id, to: args.dropFirst(2).joined(separator: " ")) }   // renameperson <人物 id> <名字>

@@ -619,6 +619,8 @@ final class AppModel {
         // 與會者分析裡已經不在的資料夾（改名前留下的）
         if (try? db.pruneStakeholderProjects()) ?? 0 > 0 { stakeholderCache = [:] }
         runner.start()
+        // AI 工具（本地 MCP）在另一個程序改了資料庫（upstream design §133.4）
+        MCPChangeNotice.observe { AppModel.shared.externalChange() }
         // 語言偵測模型很小（60 MB），開著自動偵測就先下載好
         if AppSettings.autoDetectLanguage { models.autoStart(.languageDetection) }
         GlobalHotKey.shared.onPress = { [weak self] in self?.toggleRecording() }
@@ -668,6 +670,19 @@ final class AppModel {
 
     private func assign<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<AppModel, Value>, _ value: Value) {
         if self[keyPath: keyPath] != value { self[keyPath: keyPath] = value }
+    }
+
+    /// AI 工具（本地 MCP）在另一個程序改了資料庫（upstream design §133.4）：重新載入；AI 改名時排的與會者分析叫醒工作佇列去跑。
+    /// 正在看的那場被移到垃圾桶了（沒在看垃圾桶）就停止播放、改選下一場（同 app 裡的移到垃圾桶）
+    func externalChange() {
+        let order = meetingGroups.flatMap(\.rows).map(\.id)
+        if let id = selection, !showTrash, (try? db.meeting(id))?.deletedAt != nil {
+            player.unload()
+            selectedMeetings = []
+            selection = MeetingNeighbor.after(id, in: order, removing: [id])
+        }
+        reload()
+        runner.wake()
     }
 
     func reload() {
@@ -2797,13 +2812,9 @@ final class AppModel {
         let fallback = language.defaultSpeaker(idx)  // l10n-skip
         let name = trimmed.isEmpty ? fallback : trimmed
         let old = detail?.speakers[idx]
+        // 記住這個人的聲音（design §21.4）、紀錄裡的舊名字換成新名字（design §21.6）：同 AI 工具的 rename_speaker
         perform(.detail([.speakers, .meeting])) {
-            try db.renameSpeaker(id, idx: idx, name: name)
-            // 記住這個人的聲音（design §21.4）；改回預設名稱就忘掉這場會議的這一份
-            if AppSettings.voiceprints { try db.learnVoiceprint(id, idx: idx, name: name, source: source) }
-            try db.clearSpeakerSuggestion(id, idx: idx)
-            // 會議紀錄裡的舊名字換成新名字（design §21.6）
-            if let old { try db.replaceSpeakerNameInNotes(id, from: old, to: name) }
+            try db.renameSpeakerEverywhere(id, idx: idx, name: name, old: old, source: source)
         }
         // 說話者改名、對到人：這場會議的分析要重做（新對到的人才有分析，名字也要換成新的）
         refreshStakeholders(id)
