@@ -1281,6 +1281,12 @@ enum DebugControl {
                 }
             }
         // pressbutton <按鈕的字> [視窗編號]：按 AppKit 的按鈕（確認對話框的 NSAlert 在桌面層時 AX 看不到、clickat 點不到）
+        case "settingspage":   // settingspage <頁面代號>：開著的設定視窗換到那一頁（同會議頁的「打開設定」指定頁面）
+            if args.count > 1 { UserDefaults.standard.set(args[1], forKey: SettingsPage.storageKey) }
+        case "dialogbutton":   // dialogbutton <彈窗 id> confirm|cancel：按 KelNote 樣式彈窗（AppDialog）的按鈕
+            if args.count > 2 { AppDialog.debugPress(args[1], confirm: args[2] == "confirm") }
+        case "errormessage":   // errormessage <文字>：等於出錯，驗證 KelNote 樣式的錯誤彈窗、疊在別的彈窗上（upstream R160.1）
+            model.errorMessage = args.dropFirst().joined(separator: " ")
         case "pressbutton":
             func find(_ view: NSView) -> NSButton? {
                 if let button = view as? NSButton, button.title == args[1], button.isEnabled { return button }
@@ -1995,6 +2001,8 @@ enum DebugControl {
             "searchPeople": model.peopleMatching(model.searchQuery).map { "\($0.name) | \(model.personRoleLine($0.id) ?? "")" },
             "search": ["query": model.searchQuery, "searched": model.searchedQuery, "rebuilding": model.rebuildingSearch, "results": model.searchResults.map { ["meeting": $0.meetingId, "kind": $0.kind.rawValue, "ref": $0.ref, "snippet": $0.snippet] }],
             "trash": model.trash.map { $0.id },
+            "dialogs": AppDialog.openIds,   // 開著的 KelNote 樣式彈窗（upstream R160.1）
+            "dialogText": AppDialog.openTexts,
             "templates": model.templates.map { $0.id },
             "folders": model.folders.map { ["name": $0.name, "count": $0.count] },
             "folderFilter": model.folderFilter ?? "",
@@ -2027,7 +2035,7 @@ enum DebugControl {
             "windows": NSApp.windows.map { ["id": $0.identifier?.rawValue ?? "", "title": $0.title, "visible": $0.isVisible,
                                             "minWidth": $0.contentMinSize.width, "minHeight": $0.contentMinSize.height,
                                             "minSizeW": $0.minSize.width, "minSizeH": $0.minSize.height,
-                                            "width": $0.frame.width, "height": $0.frame.height,
+                                            "width": $0.frame.width, "height": $0.frame.height, "x": $0.frame.minX, "y": $0.frame.minY,
                                             "number": $0.windowNumber, "sharing": $0.sharingType.rawValue,
                                             // 最大尺寸可能是無限大（錄音島），JSON 寫不進去會當掉：寫 -1
                                             "resizable": $0.styleMask.contains(.resizable), "maxW": finite($0.maxSize.width), "maxH": finite($0.maxSize.height),

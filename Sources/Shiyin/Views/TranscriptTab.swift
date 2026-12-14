@@ -277,6 +277,8 @@ struct TranscriptTab: View {
                     Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.plain)
                         .foregroundStyle(.secondary)
+                        .help("清除搜尋")
+                        .accessibilityLabel("清除搜尋")   // upstream R160.14
                 }
             }
             .padding(.horizontal, 8)
@@ -350,7 +352,10 @@ struct TranscriptTab: View {
             Button("用詞修正…") { showReplace = true }
                 // 轉錄或整理中不能改：工作完成時會整份寫回逐字稿或會議紀錄
                 .disabled(detail.segments.isEmpty || model.detailStatus?.isActive == true)
-                .help("把逐字稿和會議紀錄裡的同一個詞一起改掉")
+                // 停用時寫原因（upstream R160.7）
+                .help(detail.segments.isEmpty ? String(localized: "還沒有逐字稿")
+                      : model.detailStatus?.isActive == true ? String(localized: "正在處理這場會議，完成後才能修正用詞")
+                      : String(localized: "把逐字稿和會議紀錄裡的同一個詞一起改掉"))
                 .fixedSize()
         }
     }
@@ -389,7 +394,8 @@ struct TranscriptTab: View {
                 }
                 Button(detail.cleanFailure == nil ? "產生精簡版" : "再試一次", systemImage: "text.badge.minus") { model.generateCleanTranscript() }
                     .disabled(model.detailStatus?.isActive == true)
-                    .help("會用整理工具的額度；長的會議要幾分鐘")
+                    .help(model.detailStatus?.isActive == true ? String(localized: "正在處理這場會議，完成後才能產生精簡版")
+                          : String(localized: "會用整理工具的額度；長的會議要幾分鐘"))
             }
         }
         .contentFont()
@@ -631,8 +637,8 @@ struct TranscriptTab: View {
             }
         }
         // 自己畫的選單（R105.4、design §79）：可以選取的文字上按右鍵原本跳出系統的文字選單，空白處沒有選單（GitHub #19）；
-        // app 層級的事件監看比文字先收到右鍵，這一句的任何地方都是同一份
-        .floatingContextMenu { segmentMenu(segment) }
+        // app 層級的事件監看比文字先收到右鍵，這一句的任何地方都是同一份。滑過時右邊多一顆「⋯」，同紀錄的條目（upstream R160.16）
+        .floatingRowMenu { segmentMenu(segment) }
         .help(segment.lowConfidence ? "辨識信心低，建議對照錄音確認" : "")
     }
 
@@ -723,7 +729,7 @@ struct TranscriptTab: View {
     private func segmentMenu(_ segment: Segment) -> [MenuEntry] {
         var entries: [MenuEntry] = [
             .action(String(localized: "從這裡播放"), icon: "play") { model.player.seek(to: segment.start) },
-            .action(String(localized: "編輯這一段"), icon: "pencil") { startEdit(segment) },
+            .action(String(localized: "編輯這一句"), icon: "pencil") { startEdit(segment) },   // 同「拆成兩句」「刪除這句」用「句」（upstream R160.8）
             .action(String(localized: "拷貝"), icon: "doc.on.doc") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(segment.text, forType: .string)
@@ -745,11 +751,12 @@ struct TranscriptTab: View {
         if detail.segments.first(where: { $0.kind == "final" })?.id != id {
             entries.append(.action(String(localized: "從這裡分成兩場…"), icon: "rectangle.split.2x1") { model.splitMeetingRequest = id })
         }
-        entries.append(.action(String(localized: "刪除這句"), icon: "trash", destructive: true) { model.deleteSegment(id) })   // R89
         // 復原最近一次說話者的調整、刪除（R44.4、R89）：有東西可復原才出現
         if let label = detail.speakerUndoLabel {
             entries.append(.action(String(localized: "復原：\(label)"), icon: "arrow.uturn.backward") { model.undoSpeakerEdit() })
         }
+        // 刪除放最後、前面分隔線（upstream R160.8）
+        entries += [.divider, .action(String(localized: "刪除這句"), icon: "trash", destructive: true) { model.deleteSegment(id) }]   // R89
         return entries
     }
 
@@ -955,6 +962,12 @@ struct ReplaceSheet: View {
             }
             Toggle("把正確寫法加進詞彙表，之後轉錄比較容易一次轉對", isOn: $addToGlossary)
                 .toggleStyle(.checkbox)
+            // 按之前就知道會改幾處（upstream R160.11）：同 replace 的比對（區分大小寫）
+            if result == nil, let preview {
+                Text(previewText(preview))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
             if let result {
                 Text(resultText(result))
                     .font(.callout)
@@ -970,11 +983,29 @@ struct ReplaceSheet: View {
                 }
                 .buttonStyle(SheetPillButtonStyle(.primary))
                 .keyboardShortcut(.defaultAction)
-                .disabled(find.isEmpty || find == replacement)
+                .disabled(find.isEmpty || find == replacement || preview?.isEmpty == true)
+                // 停用時寫原因（upstream R160.7）
+                .help(find.isEmpty ? String(localized: "先填錯誤寫法") : find == replacement ? String(localized: "錯誤寫法和正確寫法一樣")
+                      : preview?.isEmpty == true ? String(localized: "這場會議裡沒有「\(find)」") : "")
             }
         }
         .sheetChrome(width: 480)
         .onAppear { find = initialFind }
+    }
+
+    /// 會改到的：逐字稿幾段、會議紀錄有沒有（已經載入的這場，不查資料庫）
+    private var preview: (segments: Int, notes: Bool, isEmpty: Bool)? {
+        guard !find.isEmpty, let detail = model.detail else { return nil }
+        let segments = detail.segments.count { $0.text.contains(find) }
+        let notes = detail.notes.map { $0.replacing(find, with: find + "\u{1}") != $0 } ?? false
+        return (segments, notes, segments == 0 && !notes)
+    }
+
+    private func previewText(_ p: (segments: Int, notes: Bool, isEmpty: Bool)) -> String {
+        if p.isEmpty { return String(localized: "這場會議裡沒有「\(find)」。") }
+        if p.segments > 0 && p.notes { return String(localized: "找到：逐字稿 \(p.segments) 段，會議紀錄也有。") }
+        if p.segments > 0 { return String(localized: "找到：逐字稿 \(p.segments) 段。") }
+        return String(localized: "找到：只有會議紀錄裡有。")
     }
 
     private func resultText(_ r: ReplaceResult) -> String {

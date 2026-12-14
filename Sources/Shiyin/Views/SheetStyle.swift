@@ -140,32 +140,49 @@ extension View {
     }
 }
 
-/// 選單式的欄位（範本這類選一個）：外框同輸入框，右邊上下箭頭
+/// 選單式的欄位（範本這類選一個）：外框同輸入框，右邊上下箭頭。按了在下面打開自己畫的選單，選到的打勾（upstream R160.15、design §135.5；
+/// 系統的 Menu 是「太原版」的樣子、沒有打勾）
 struct SheetMenuField<Value: Hashable>: View {
     let options: [(value: Value, title: String)]
     @Binding var selection: Value
+    /// 輔助使用唸的名字（欄位上面的標籤）；DEBUG 的 `dropdown <名字>` 也用它找
+    var name: String? = nil
     /// 不能選的（例如沒有錄音時的「錄音檔」）
     var isDisabled: (Value) -> Bool = { _ in false }
+    @State private var box = MenuAnchorBox()
 
     var body: some View {
-        Menu {
-            ForEach(options, id: \.value) { option in
-                Button(option.title) { selection = option.value }
-                    .disabled(isDisabled(option.value))
-            }
-        } label: {
+        let current = options.first { $0.value == selection }?.title ?? ""
+        Button { open() } label: {
             HStack {
-                Text(options.first { $0.value == selection }?.title ?? "").font(.system(size: 15)).lineLimit(1)
+                Text(current).font(.system(size: 15)).lineLimit(1)
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
             }
             .foregroundStyle(.primary)
             .contentShape(Rectangle())
             .sheetFieldBox()
+            .background(MenuAnchor(box: box))
         }
-        .menuStyle(.button)
         .buttonStyle(.plain)
-        .menuIndicator(.hidden)
+        .accessibilityLabel(Text(name ?? current))
+        .accessibilityValue(Text(current))
+        #if DEBUG
+        // 選項會變（匯出換了項目，格式就換一批）：變了重新登記，DEBUG 的 dropdown 才不會打開舊的
+        .onAppear { if let name { FloatingMenuDropdownRegistry.shared.add(name, box: box, entries: entries) } }
+        .onChange(of: options.map(\.title)) { if let name { FloatingMenuDropdownRegistry.shared.add(name, box: box, entries: entries) } }
+        #endif
+    }
+
+    private func entries() -> [MenuEntry] {
+        let binding = $selection
+        return options.map { option in
+            .action(option.title, icon: option.value == selection ? "checkmark" : nil, enabled: !isDisabled(option.value)) { binding.wrappedValue = option.value }
+        }
+    }
+
+    private func open() {
+        if let view = box.view { FloatingMenuController.shared.show(entries(), below: view) }
     }
 }
 
@@ -293,12 +310,25 @@ struct ConfirmRequest: Identifiable {
     let message: String
     let confirmTitle: String
     var destructive = true
+    /// nil：只有一個按鈕（錯誤、提醒的「好」，upstream design §135.1）；✕、Esc 也是做 action
+    var cancelTitle: String? = String(localized: "取消")
+    /// 按「取消」、✕、Esc 時
+    var onCancel: (() -> Void)? = nil
     let action: () -> Void
 }
 
 struct ConfirmSheet: View {
     let request: ConfirmRequest
+    /// 不是 SwiftUI 的 .sheet 打開的（AppDialog，upstream design §135.1）：由打開的人關
+    var close: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
+
+    private func finish() { if let close { close() } else { dismiss() } }
+
+    private func cancel() {
+        finish()
+        if request.cancelTitle == nil { request.action() } else { request.onCancel?() }
+    }
 
     var body: some View {
         // 說明是「・」開頭的好幾行時畫成條列，換行對齊在點的後面（編輯會議的套用、還原，design §81.5）
@@ -307,7 +337,7 @@ struct ConfirmSheet: View {
         VStack(alignment: .leading, spacing: 22) {
             if isList {
                 VStack(alignment: .leading, spacing: 10) {
-                    SheetHeader(title: request.title)
+                    SheetHeader(title: request.title, onClose: cancel, escCloses: request.cancelTitle == nil)
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(Array(bullets.enumerated()), id: \.offset) { _, line in
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -320,15 +350,17 @@ struct ConfirmSheet: View {
                     .foregroundStyle(.secondary)
                 }
             } else {
-                SheetHeader(title: request.title, subtitle: request.message)
+                SheetHeader(title: request.title, subtitle: request.message, onClose: cancel, escCloses: request.cancelTitle == nil)
             }
             HStack(spacing: 10) {
                 Spacer()
-                Button("取消") { dismiss() }
-                    .buttonStyle(SheetPillButtonStyle(.secondary))
-                    .keyboardShortcut(.cancelAction)
+                if let cancelTitle = request.cancelTitle {
+                    Button(cancelTitle, action: cancel)
+                        .buttonStyle(SheetPillButtonStyle(.secondary))
+                        .keyboardShortcut(.cancelAction)
+                }
                 Button(request.confirmTitle) {
-                    dismiss()
+                    finish()
                     request.action()
                 }
                 .buttonStyle(SheetPillButtonStyle(request.destructive ? .destructive : .primary))

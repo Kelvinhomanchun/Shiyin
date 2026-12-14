@@ -101,12 +101,12 @@ struct MeetingEditSheet: View {
         @Bindable var editor = editor
         return HStack(spacing: 4) {
             Button { editor.zoom = max(1, editor.zoom / 1.5) } label: { Image(systemName: "minus.magnifyingglass") }
-                .buttonStyle(.borderless).help("縮小時間軸").disabled(editor.zoom <= 1)
+                .buttonStyle(.borderless).help("縮小時間軸").accessibilityLabel("縮小時間軸").disabled(editor.zoom <= 1)
             Slider(value: Binding(get: { Foundation.log(editor.zoom) }, set: { editor.zoom = exp($0) }), in: 0...Foundation.log(40.0))
                 .controlSize(.small).frame(width: 80)
                 .accessibilityLabel("時間軸的縮放")
             Button { editor.zoom = min(40, editor.zoom * 1.5) } label: { Image(systemName: "plus.magnifyingglass") }
-                .buttonStyle(.borderless).help("放大時間軸（也可以在時間軸上用觸控板捏合）").disabled(editor.zoom >= 40)
+                .buttonStyle(.borderless).help("放大時間軸（也可以在時間軸上用觸控板捏合）").accessibilityLabel("放大時間軸").disabled(editor.zoom >= 40)
         }
         .foregroundStyle(.secondary)
     }
@@ -425,7 +425,7 @@ private struct EditHandle: View {
         RoundedRectangle(cornerRadius: 4)
             .fill(Color.celadon)
             .overlay(RoundedRectangle(cornerRadius: 1).fill(Color.black.opacity(0.35)).frame(width: 2, height: 22))
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(focused ? Color.accentColor : Color.black.opacity(0.3), lineWidth: focused ? 2 : 1))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(focused ? Color.primary.opacity(0.75) : Color.black.opacity(0.3), lineWidth: focused ? 1.5 : 1))   // 焦點框不用強調色（upstream R160.6）
             .frame(width: 9, height: EditTimelinePanel.trackHeight - 4)
             .contentShape(Rectangle().inset(by: -4))
             .onHover { inside in if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
@@ -742,7 +742,7 @@ private struct EditTranscriptList: View {
         }
         .padding(.vertical, 4)
         .padding(.horizontal, 8)
-        .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Color.accentColor.opacity(0.18) : isCurrent ? Color.primary.opacity(0.07) : .clear))
+        .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Color.primary.opacity(0.11) : isCurrent ? Color.primary.opacity(0.07) : .clear))   // 選到的是灰底（upstream R160.6）
         .contentShape(Rectangle())
         .onHover { inside in hovered = inside ? line.id : (hovered == line.id ? nil : hovered) }
         .onTapGesture { click(line) }
@@ -880,12 +880,12 @@ struct MergePickerSheet: View {
                     }
                 }
                 Spacer()
-                if selected { Image(systemName: "checkmark").foregroundStyle(Color.celadon).fontWeight(.semibold) }
+                if selected { Image(systemName: "checkmark").foregroundStyle(.primary).fontWeight(.semibold) }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 10).fill(selected ? Color.celadon.opacity(0.16) : .clear))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? Color.celadon.opacity(0.7) : .clear))
+            // 選到的是灰底，不用強調色（upstream R160.6）
+            .background(RoundedRectangle(cornerRadius: 8).fill(selected ? Color.primary.opacity(0.11) : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

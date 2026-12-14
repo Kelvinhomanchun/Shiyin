@@ -49,7 +49,7 @@ struct FolderRuleSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 SheetFieldLabel(String(localized: "用這個範本"))
                 SheetMenuField(options: [(String?.none, String(localized: "不限"))] + model.templates.map { (Optional($0.id), $0.displayName) },
-                               selection: $templateId)
+                               selection: $templateId, name: String(localized: "用這個範本"))
             }
             Toggle(String(localized: "現在不在資料夾裡的會議也套用（\(matching) 場）"), isOn: $applyNow)
                 .toggleStyle(.checkbox)

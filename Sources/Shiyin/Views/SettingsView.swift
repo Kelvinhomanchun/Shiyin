@@ -741,11 +741,7 @@ struct TemplateSettings: View {
                             Button("設為預設範本") { defaultTemplate = template.id }.disabled(defaultTemplate == template.id)
                             if !template.builtin {
                                 Divider()
-                                Button("刪除", role: .destructive) {
-                                    if defaultTemplate == template.id { defaultTemplate = "general" }
-                                    model.deleteTemplate(template.id)
-                                    if selection == template.id { selection = model.templates.first?.id }
-                                }
+                                Button("刪除…", role: .destructive) { confirmDelete(template) }
                             }
                         }
                     }
@@ -867,12 +863,7 @@ struct TemplateSettings: View {
                     Spacer()
                     Button("設為預設範本") { defaultTemplate = template.id }.disabled(defaultTemplate == template.id)
                     if !template.builtin {
-                        Button("刪除", role: .destructive) {
-                            // 刪掉的是預設範本的話，預設改回一般會議，不然新會議會指到不存在的範本
-                            if defaultTemplate == template.id { defaultTemplate = "general" }
-                            model.deleteTemplate(template.id)
-                            selection = model.templates.first?.id
-                        }
+                        Button("刪除…", role: .destructive) { confirmDelete(template) }
                         Button("儲存") {
                             model.saveTemplate(TemplateRecord(id: template.id, name: draftName.isEmpty ? String(localized: "未命名範本") : draftName,
                                                               builtin: false, definition: binding.wrappedValue.jsonString()))
@@ -901,6 +892,18 @@ struct TemplateSettings: View {
         let name = draftName.isEmpty ? String(localized: "未命名範本") : draftName
         guard draft != template.definition(for: .interface) || name != template.displayName else { return }
         model.saveTemplate(TemplateRecord(id: template.id, name: name, builtin: false, definition: draft.jsonString()))
+    }
+
+    /// 刪除自訂範本：會丟資料，先確認（upstream R160.4）
+    private func confirmDelete(_ template: TemplateRecord) {
+        AppDialog.present(ConfirmRequest(id: "deleteTemplate:\(template.id)", title: String(localized: "刪除範本「\(template.displayName)」？"),
+                                         message: String(localized: "已經整理好的會議紀錄不會變。刪掉的範本不能復原。"),
+                                         confirmTitle: String(localized: "刪除")) {
+            // 刪掉的是預設範本的話，預設改回一般會議，不然新會議會指到不存在的範本
+            if defaultTemplate == template.id { defaultTemplate = "general" }
+            model.deleteTemplate(template.id)
+            if selection == template.id || selection == nil { selection = model.templates.first?.id }
+        })
     }
 
     private func create(from source: TemplateRecord?, definition edited: TemplateDefinition? = nil) {
@@ -1026,14 +1029,26 @@ struct MyVoiceRow: View {
             Spacer()
             if me != nil {
                 Button("重錄…") { showingSheet = true }.disabled(!voiceprints || recording)
-                Button("刪除") { model.deleteEnrollment() }
-                    .buttonStyle(.link)
-                    .help("只刪這份聲音特徵，會議裡的名字照舊")
+                // 會丟資料：紅字、先確認（upstream R160.4）
+                Button("刪除…") {
+                    AppDialog.present(ConfirmRequest(id: "deleteEnrollment", title: String(localized: "刪除我的聲音？"),
+                                                     message: String(localized: "只刪這份聲音特徵，會議裡的名字照舊；之後要重錄，KelNote 才能在第一場會議就認得你。"),
+                                                     confirmTitle: String(localized: "刪除")) { model.deleteEnrollment() })
+                }
+                .buttonStyle(.link)
+                .foregroundStyle(.red)
+                .help("只刪這份聲音特徵，會議裡的名字照舊")
             } else {
                 Button("錄一段我的聲音…") { showingSheet = true }.disabled(!voiceprints || recording)
             }
         }
         .sheet(isPresented: $showingSheet) { VoiceEnrollmentSheet() }
+        // 人物頁的「錄一段我的聲音…」（upstream R160.10）
+        .onChange(of: model.requestEnrollVoice, initial: true) { _, requested in
+            guard requested else { return }
+            model.requestEnrollVoice = false
+            if voiceprints && !model.recorder.isRecording { showingSheet = true }
+        }
         #if DEBUG
         .onChange(of: model.debugSettingsAction) { _, action in
             if action?.first == "enrollsheet" { model.debugSettingsAction = nil; showingSheet = true }
@@ -1391,21 +1406,25 @@ struct ModelRows: View {
     var body: some View {
         ModelRow(title: ModelStore.breeze.name, state: model.models.state,
                  start: { model.models.start() }, pause: { model.models.pause() },
-                 delete: { model.models.delete(); model.refreshEnvironment() }, deleteDisabled: transcribing)
+                 delete: { model.models.delete(); model.refreshEnvironment() }, deleteDisabled: transcribing,
+                 speed: { model.models.speed(.breeze) })
         Text("中文、英文會議用，1.66 GB。").font(.caption).foregroundStyle(.secondary)
         ModelRow(title: String(localized: "Qwen3-ASR 1.7B（q8_0，含音訊編碼器）"), state: model.models.combinedState(.qwen),
                  start: { model.models.startAll(.qwen) }, pause: { model.models.pauseAll(.qwen) },
-                 delete: { model.models.deleteAll(.qwen); model.refreshEnvironment() }, deleteDisabled: transcribing)
+                 delete: { model.models.deleteAll(.qwen); model.refreshEnvironment() }, deleteDisabled: transcribing,
+                 speed: { model.models.speed(.qwen) })
         Text(MeetingLanguage.uiNames(model: "qwen").isEmpty ? String(localized: "正式轉錄選「Qwen3-ASR」時用，2.5 GB。")
              : String(localized: "正式轉錄選「Qwen3-ASR」時用；\(MeetingLanguage.uiNames(model: "qwen"))會議一律用。2.5 GB。"))
             .font(.caption).foregroundStyle(.secondary)
         ModelRow(title: ModelStore.japanese.name, state: model.models.state(.japanese),
                  start: { model.models.start(.japanese) }, pause: { model.models.pause(.japanese) },
-                 delete: { model.models.delete(.japanese); model.refreshEnvironment() }, deleteDisabled: transcribing)
+                 delete: { model.models.delete(.japanese); model.refreshEnvironment() }, deleteDisabled: transcribing,
+                 speed: { model.models.speed(.japanese) })
         Text("\(MeetingLanguage.uiNames(model: "turbo"))會議用，574 MB。第一次轉錄這些語言的會議時會自動下載。").font(.caption).foregroundStyle(.secondary)
         ModelRow(title: ModelStore.languageDetection.name, state: model.models.state(.languageDetection),
                  start: { model.models.start(.languageDetection) }, pause: { model.models.pause(.languageDetection) },
-                 delete: { model.models.delete(.languageDetection); model.refreshEnvironment() }, deleteDisabled: model.recorder.isRecording)
+                 delete: { model.models.delete(.languageDetection); model.refreshEnvironment() }, deleteDisabled: model.recorder.isRecording,
+                 speed: { model.models.speed(.languageDetection) })
         Text("自動偵測會議語言用，60 MB。").font(.caption).foregroundStyle(.secondary)
         ModelRow(title: String(localized: "說話者辨識模型（FluidAudio）"), state: model.models.diarizerState,
                  start: model.models.prepareDiarizer, pause: nil, delete: nil)
@@ -1451,7 +1470,8 @@ struct ModelRow: View {
     let delete: (() -> Void)?
     /// 正在轉錄時不能刪：用到一半的模型被刪掉，那場轉錄會失敗
     var deleteDisabled = false
-    @State private var confirmDelete = false
+    /// 下載速度（upstream R159）：下載中每秒讀一次；nil 是這個模型沒有位元組的進度（說話者辨識）
+    var speed: (() -> Double?)? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -1461,8 +1481,14 @@ struct ModelRow: View {
                 case .downloading(let received, let total):
                     if total > 0 {
                         ProgressView(value: Double(received), total: Double(total))
-                        Text("\(ByteCountFormatter.string(fromByteCount: received, countStyle: .file))／\(ByteCountFormatter.string(fromByteCount: total, countStyle: .file))")
+                        // 速度每秒更新（卡住時要降下來，不能等下一次進度回報，upstream design §134.3）
+                        TimelineView(.periodic(from: .now, by: 1)) { _ in
+                            let size = "\(ByteCountFormatter.string(fromByteCount: received, countStyle: .file))／\(ByteCountFormatter.string(fromByteCount: total, countStyle: .file))"  // l10n-skip
+                            Group {
+                                if let rate = speed?() { Text("\(size)・\(DownloadRate.text(rate))") } else { Text(verbatim: size) }
+                            }
                             .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        }
                     } else {
                         ProgressView().controlSize(.small)
                     }
@@ -1481,14 +1507,14 @@ struct ModelRow: View {
             case .verifying: EmptyView()
             case .installed:
                 if let delete {
-                    Button("刪除", role: .destructive) { confirmDelete = true }
-                        .disabled(deleteDisabled)
-                        .help(deleteDisabled ? "正在轉錄，完成後才能刪除模型" : "")
-                        .confirmationDialog("刪除「\(title)」？", isPresented: $confirmDelete) {
-                            Button("刪除", role: .destructive, action: delete)
-                        } message: {
-                            Text("之後要用的時候需要重新下載。")
-                        }
+                    // KelNote 樣式的確認（upstream R160.1、R160.8：會開確認的加「…」）
+                    Button("刪除…", role: .destructive) {
+                        AppDialog.present(ConfirmRequest(id: "deleteModel", title: String(localized: "刪除「\(title)」？"),
+                                                         message: String(localized: "之後要用的時候需要重新下載。"),
+                                                         confirmTitle: String(localized: "刪除"), action: delete))
+                    }
+                    .disabled(deleteDisabled)
+                    .help(deleteDisabled ? "正在轉錄，完成後才能刪除模型" : "")
                 }
             case .paused, .failed: Button("繼續下載", action: start)
             case .missing: Button("下載", action: start).primaryActionStyle()

@@ -123,11 +123,11 @@ struct ImportLinkSheet: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     SheetFieldLabel(String(localized: "範本"))
-                    SheetMenuField(options: model.templates.map { ($0.id, $0.displayName) }, selection: $state.templateId)
+                    SheetMenuField(options: model.templates.map { ($0.id, $0.displayName) }, selection: $state.templateId, name: String(localized: "範本"))
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     SheetFieldLabel(String(localized: "會議語言"))
-                    SheetMenuField(options: MeetingLanguage.allCases.map { ($0, $0.name) }, selection: $state.language)
+                    SheetMenuField(options: MeetingLanguage.allCases.map { ($0, $0.name) }, selection: $state.language, name: String(localized: "會議語言"))
                         .help("決定轉錄和會議紀錄用的語言")
                 }
             }

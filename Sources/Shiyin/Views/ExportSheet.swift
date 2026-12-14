@@ -73,13 +73,13 @@ struct ExportSheet: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 SheetFieldLabel(String(localized: "項目"))
-                SheetMenuField(options: availableItems.map { ($0, $0.label) }, selection: $item) { item in
+                SheetMenuField(options: availableItems.map { ($0, $0.label) }, selection: $item, name: String(localized: "項目")) { item in
                     item == .audio && bundle?.meeting.hasAudio != true || item == .mindMap && !hasMindMap
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
                 SheetFieldLabel(String(localized: "格式"))
-                SheetMenuField(options: item.formats.map { ($0, formatLabel($0)) }, selection: $format)
+                SheetMenuField(options: item.formats.map { ($0, formatLabel($0)) }, selection: $format, name: String(localized: "格式"))
                     .disabled(item.formats.count == 1)
             }
         }
@@ -94,6 +94,7 @@ struct ExportSheet: View {
         if item == .transcript {
             HStack(spacing: 18) {
                 Toggle("包含時間點", isOn: $times).disabled(format == "srt" || format == "vtt")
+                    .help(format == "srt" || format == "vtt" ? String(localized: "字幕格式一定有時間點") : "")
                 Toggle("包含說話者", isOn: $speakers)
                 if canTranslate {
                     Toggle("附上翻譯", isOn: $withTranslation)

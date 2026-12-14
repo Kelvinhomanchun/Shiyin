@@ -15,7 +15,7 @@ struct RediarizeSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 SheetFieldLabel(String(localized: "大約幾個人"))
                 SheetMenuField(options: [(0, String(localized: "自動判斷"))] + (2...12).map { ($0, String(localized: "\($0) 人")) },
-                               selection: $count)
+                               selection: $count, name: String(localized: "大約幾個人"))
                     .frame(width: 220)
             }
             Text("原本取過的名字會盡量保留，其他說話者會用聲紋比對、再用整理工具猜名字。會議紀錄不會自動更新。")

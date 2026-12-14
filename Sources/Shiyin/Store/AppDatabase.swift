@@ -1966,9 +1966,14 @@ final class AppDatabase: @unchecked Sendable {
         }
     }
 
-    func dismissGlossarySuggestion(_ term: String) throws {
+    func dismissGlossarySuggestion(_ term: String) throws { try dismissGlossarySuggestions([term]) }
+
+    /// 「全部忽略」（upstream R160.18）：一次寫完
+    func dismissGlossarySuggestions(_ terms: [String]) throws {
         try pool.write { db in
-            try db.execute(sql: "INSERT OR IGNORE INTO glossary_dismissed (term) VALUES (?)", arguments: [term])
+            for term in terms {
+                try db.execute(sql: "INSERT OR IGNORE INTO glossary_dismissed (term) VALUES (?)", arguments: [term])
+            }
         }
     }
 

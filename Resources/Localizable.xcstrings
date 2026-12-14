@@ -2777,6 +2777,40 @@
         }
       }
     },
+    "KelNote 會先找出相關的會議片段，再請整理工具回答，回答附上是哪一場會議、哪個時間點。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KelNote 会先找出相关的会议片段，再请整理工具回答，回答附上是哪一场会议、哪个时间点。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KelNote first finds the relevant parts of your meetings, then asks the summarizer. Answers show which meeting and what time each point comes from."
+          }
+        }
+      }
+    },
+    "KelNote 會帶上這個資料夾每一場會議的紀錄，再加上跟問題有關的逐字稿片段，請整理工具回答。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KelNote 会带上这个文件夹每一场会议的记录，再加上跟问题有关的逐字稿片段，请整理工具回答。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KelNote sends the notes of every meeting in this folder, plus transcript excerpts related to your question, and the answer cites the meeting and time."
+          }
+        }
+      }
+    },
     "KelNote 的語言": {
       "extractionState": "manual",
       "localizations": {
@@ -6749,69 +6783,6 @@
         }
       }
     },
-    "例如：「上個月跟客戶談過哪些價格？」「寄信的機制最後怎麼決定的？」拾音會先找出相關的會議片段，再請整理工具回答，回答附上是哪一場會議、哪個時間點。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For example: “What prices did we discuss with clients last month?” or “What did we decide about sending email?” KelNote first finds the relevant parts of your meetings, then asks the summarizer. Answers show which meeting and what time each point comes from."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "例如：“上个月跟客户谈过哪些价格？”“寄信的机制最后怎么决定的？”拾音会先找出相关的会议片段，再请整理工具回答，回答附上是哪一场会议、哪个时间点。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "例如：「上個月跟客戶談過哪些價格？」「寄信的機制最後怎麼決定的？」KelNote 會先找出相關的會議片段，再請整理工具回答，回答附上是哪一場會議、哪個時間點。"
-          }
-        }
-      }
-    },
-    "例如：「誰負責寄信的部分？」「最後決定的上線日期是哪一天？」回答只根據這場會議的會議紀錄和逐字稿，每一點都附上時間，點了就能聽原話。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For example: “Who's handling the email part?” or “What launch date did we settle on?” Answers use only this meeting's notes and transcript, and every point has a time you can click to hear what was said."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "例如：“谁负责寄信的部分？”“最后决定的上线日期是哪一天？”回答只根据这场会议的会议记录和逐字稿，每一点都附上时间，点了就能听原话。"
-          }
-        }
-      }
-    },
-    "例如：「這個專案目前的進度和風險？」「有哪些還沒完成的待辦？」拾音會帶上這個資料夾每一場會議的紀錄，再加上跟問題有關的逐字稿片段，請整理工具回答。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For example: “What’s the current status and risk on this project?” “Which action items are still open?” KelNote sends the notes of every meeting in this folder, plus transcript excerpts related to your question, and the answer cites the meeting and time."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "例如：“这个项目目前的进度和风险？”“有哪些还没完成的待办？”拾音会带上这个文件夹每一场会议的记录，再加上跟问题有关的逐字稿片段，请整理工具回答。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "例如：「這個專案目前的進度和風險？」「有哪些還沒完成的待辦？」KelNote 會帶上這個資料夾每一場會議的紀錄，再加上跟問題有關的逐字稿片段，請整理工具回答。"
-          }
-        }
-      }
-    },
     "例如：列出討論中提到的風險、負責人和期限。可以分行，用 - 條列。": {
       "extractionState": "manual",
       "localizations": {
@@ -7402,6 +7373,23 @@
         }
       }
     },
+    "做了哪些決定？為什麼？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "做了哪些决定？为什么？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was decided, and why?"
+          }
+        }
+      }
+    },
     "停止": {
       "extractionState": "manual",
       "localizations": {
@@ -7822,6 +7810,57 @@
         }
       }
     },
+    "先到「設定 → 說話者」打開「記住說話者的聲音」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先到“设置 → 说话者”打开“记住说话者的声音”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on \"Remember speakers' voices\" in Settings → Speakers first"
+          }
+        }
+      }
+    },
+    "先回答至少一題": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先回答至少一题"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer at least one question first"
+          }
+        }
+      }
+    },
+    "先填錯誤寫法": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先填错误写法"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the wrong spelling first"
+          }
+        }
+      }
+    },
     "先安裝": {
       "extractionState": "manual",
       "localizations": {
@@ -8103,6 +8142,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部删除…"
+          }
+        }
+      }
+    },
+    "全部加入": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部加入"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add All"
           }
         }
       }
@@ -8699,6 +8755,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Find More to Confirm"
+          }
+        }
+      }
+    },
+    "再看 %lld 條": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再看 %lld 条"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %lld More"
           }
         }
       }
@@ -9527,6 +9600,23 @@
         }
       }
     },
+    "刪除我的聲音？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除我的声音？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete My Voice?"
+          }
+        }
+      }
+    },
     "刪除所有認識的人的聲音特徵？": {
       "extractionState": "manual",
       "localizations": {
@@ -9574,6 +9664,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除第二版的 Python 环境和旧模型"
+          }
+        }
+      }
+    },
+    "刪除範本「%@」？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除模板“%@”？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Template \"%@\"?"
           }
         }
       }
@@ -11339,6 +11446,23 @@
         }
       }
     },
+    "只刪這份聲音特徵，會議裡的名字照舊；之後要重錄，KelNote 才能在第一場會議就認得你。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只删这份声音特征，会议里的名字照旧；之后要重录，KelNote 才能在第一场会议就认得你。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this voice sample is deleted. Names in your meetings stay. Record it again later so KelNote can recognise you from your first meeting."
+          }
+        }
+      }
+    },
     "只在錄音中藏起來": {
       "extractionState": "manual",
       "localizations": {
@@ -12099,6 +12223,23 @@
         }
       }
     },
+    "哪些問題一直沒有結論？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哪些问题一直没有结论？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which questions are still unresolved?"
+          }
+        }
+      }
+    },
     "問「%@」裡的會議，例如：還有哪些待辦沒完成？": {
       "extractionState": "manual",
       "localizations": {
@@ -12214,6 +12355,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "问文件夹"
+          }
+        }
+      }
+    },
+    "問這一題": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "问这一题"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask this question"
           }
         }
       }
@@ -12575,6 +12733,23 @@
         }
       }
     },
+    "回答只根據這場會議的會議紀錄和逐字稿，每一點都附上時間，點了就能聽原話。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答只根据这场会议的会议记录和逐字稿，每一点都附上时间，点了就能听原话。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answers come only from this meeting's notes and transcript. Each point has a time you can click to hear what was said."
+          }
+        }
+      }
+    },
     "回答待確認、修改": {
       "extractionState": "manual",
       "localizations": {
@@ -12847,25 +13022,19 @@
         }
       }
     },
-    "在逐字稿點「說話者 1」改成名字，或到設定錄一段你自己的聲音，拾音就會記住這個人。": {
+    "在逐字稿點「說話者 1」改成名字，\nKelNote 就會記住他的聲音。\n先錄一段自己的聲音，\n第一場會議就認得你。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在逐字稿点“说话者 1”改成名字，或到设置录一段你自己的声音，拾音就会记住这个人。"
+            "value": "在逐字稿点“说话者 1”改成名字，\nKelNote 就会记住他的声音。\n先录一段自己的声音，\n第一场会议就认得你。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Click “Speaker 1” in a transcript to give them a name, or record your own voice in Settings, and KelNote will remember them."
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在逐字稿點「說話者 1」改成名字，或到設定錄一段你自己的聲音，KelNote 就會記住這個人。"
+            "value": "Click “Speaker 1” in a transcript and type a name,\nand KelNote remembers that voice.\nRecord your own voice first\nso KelNote knows you from your first meeting."
           }
         }
       }
@@ -13491,6 +13660,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Captions"
+          }
+        }
+      }
+    },
+    "字幕格式一定有時間點": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字幕格式一定有时间点"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtitle formats always include times"
           }
         }
       }
@@ -16156,6 +16342,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已经带入的名字会留着，之后的会议不会再自动带入。"
+          }
+        }
+      }
+    },
+    "已經整理好的會議紀錄不會變。刪掉的範本不能復原。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经整理好的会议记录不会变。删掉的模板不能撤销。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes already written won't change. A deleted template can't be restored."
           }
         }
       }
@@ -19015,6 +19218,57 @@
         }
       }
     },
+    "找到：只有會議紀錄裡有。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到：只有会议记录里有。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found in the notes only."
+          }
+        }
+      }
+    },
+    "找到：逐字稿 %lld 段。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到：逐字稿 %lld 段。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found in %lld transcript segments."
+          }
+        }
+      }
+    },
+    "找到：逐字稿 %lld 段，會議紀錄也有。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到：逐字稿 %lld 段，会议记录也有。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found in %lld transcript segments and in the notes."
+          }
+        }
+      }
+    },
     "找可以畫成圖的地方": {
       "extractionState": "manual",
       "localizations": {
@@ -19472,6 +19726,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "把逐字稿里的错字换成正确写法，会议记录里同样的字也会一起改。区分大小写。"
+          }
+        }
+      }
+    },
+    "把這 %lld 個詞都加進詞彙表": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把这 %lld 个词都加进词汇表"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add these %lld terms to the glossary"
           }
         }
       }
@@ -21249,6 +21520,23 @@
         }
       }
     },
+    "播放": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        }
+      }
+    },
     "播放位置": {
       "extractionState": "manual",
       "localizations": {
@@ -21721,6 +22009,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "放大文字"
+          }
+        }
+      }
+    },
+    "放大時間軸": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大时间轴"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom in timeline"
           }
         }
       }
@@ -24050,6 +24355,40 @@
         }
       }
     },
+    "最近一個月做了哪些決定？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近一个月做了哪些决定？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was decided in the last month?"
+          }
+        }
+      }
+    },
+    "最近一週有哪些待辦？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近一周有哪些待办？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What are the action items from the last week?"
+          }
+        }
+      }
+    },
     "最近加入": {
       "extractionState": "manual",
       "localizations": {
@@ -25192,6 +25531,23 @@
         }
       }
     },
+    "有哪些還沒完成的待辦？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有哪些还没完成的待办？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which action items are still open?"
+          }
+        }
+      }
+    },
     "有回答的題目會交給 %@ 依答案修正會議紀錄；略過的題目直接移除。改錯了可以按「編輯」旁的「復原上一版」。": {
       "extractionState": "manual",
       "localizations": {
@@ -25906,6 +26262,23 @@
         }
       }
     },
+    "標題空白時，整理會議紀錄時會自動取名。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题空白时，整理会议记录时会自动取名。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If the title is empty, a title is chosen when the notes are written."
+          }
+        }
+      }
+    },
     "模型": {
       "extractionState": "manual",
       "localizations": {
@@ -26452,6 +26825,23 @@
         }
       }
     },
+    "正在回答上一個問題": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在回答上一个问题"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still answering the previous question"
+          }
+        }
+      }
+    },
     "正在套用編輯…": {
       "extractionState": "manual",
       "localizations": {
@@ -26979,6 +27369,57 @@
         }
       }
     },
+    "正在處理這場會議，完成後才能修正用詞": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在处理这场会议，完成后才能修正用词"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting is being processed. You can fix wording when that's done"
+          }
+        }
+      }
+    },
+    "正在處理這場會議，完成後才能復原": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在处理这场会议，完成后才能撤销"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting is being processed. You can undo when that's done"
+          }
+        }
+      }
+    },
+    "正在處理這場會議，完成後才能改用這一版": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在处理这场会议，完成后才能改用这一版"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting is being processed. You can use this version when that's done"
+          }
+        }
+      }
+    },
     "正在處理這場會議，完成後才能改說話者": {
       "extractionState": "manual",
       "localizations": {
@@ -26992,6 +27433,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在处理这场会议，完成后才能改说话者"
+          }
+        }
+      }
+    },
+    "正在處理這場會議，完成後才能產生": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在处理这场会议，完成后才能产生"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting is being processed. You can create them when that's done"
+          }
+        }
+      }
+    },
+    "正在處理這場會議，完成後才能產生精簡版": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在处理这场会议，完成后才能产生精简版"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting is being processed. You can create the clean version when that's done"
           }
         }
       }
@@ -27026,6 +27501,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在处理这场会议，完成后才能编辑逐字稿"
+          }
+        }
+      }
+    },
+    "正在處理這場會議，完成後才能送出": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在处理这场会议，完成后才能送出"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting is being processed. You can submit when that's done"
           }
         }
       }
@@ -30679,6 +31171,23 @@
         }
       }
     },
+    "看他的利害關係人分析、一起開過的會議和負責的待辦。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看他的利害关系人分析、一起开过的会议和负责的待办。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See their stakeholder analysis, the meetings you've had together and their action items."
+          }
+        }
+      }
+    },
     "看以前的版本、改用某一版（換範本整理前的紀錄都在這裡）": {
       "extractionState": "manual",
       "localizations": {
@@ -32477,6 +32986,23 @@
         }
       }
     },
+    "編輯這一句": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑这一句"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit This Segment"
+          }
+        }
+      }
+    },
     "編輯這一條": {
       "extractionState": "manual",
       "localizations": {
@@ -32490,23 +33016,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edit This Item"
-          }
-        }
-      }
-    },
-    "編輯這一段": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit This Segment"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编辑这一段"
           }
         }
       }
@@ -34899,6 +35408,23 @@
         }
       }
     },
+    "誰負責什麼？期限是哪一天？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "谁负责什么？期限是哪一天？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who owns what, and when is it due?"
+          }
+        }
+      }
+    },
     "請到「系統設定 → 隱私權與安全性 → 提醒事項」允許拾音，再按一次「加到提醒事項」。": {
       "extractionState": "manual",
       "localizations": {
@@ -36187,6 +36713,23 @@
         }
       }
     },
+    "轉錄模型下載中 %lld%%（%@），下載好之前先用 macOS 內建辨識轉錄。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转录模型下载中 %lld%%（%@），下载好之前先用 macOS 内建识别转录。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcription model downloading, %lld%% (%@). Until it is ready, the macOS built-in recognizer is used."
+          }
+        }
+      }
+    },
     "轉錄模型下載中 %lld%%，下載好之前先用 macOS 內建辨識轉錄。": {
       "extractionState": "manual",
       "localizations": {
@@ -36551,6 +37094,23 @@
         }
       }
     },
+    "這 %lld 個建議都不加，之後也不再建議": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这 %lld 个建议都不加，之后也不再建议"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip these %lld suggestions and don't suggest them again"
+          }
+        }
+      }
+    },
     "這 %lld 個都已經有了，按 Return 選到它們": {
       "extractionState": "manual",
       "localizations": {
@@ -36900,6 +37460,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "這個封包是新版 KelNote 匯出的（格式 %lld），請先更新 KelNote 再匯入"
+          }
+        }
+      }
+    },
+    "這個專案目前的進度和風險？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个项目目前的进度和风险？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's the current status and risk on this project?"
           }
         }
       }
@@ -37658,6 +38235,57 @@
         }
       }
     },
+    "這場會議的重點是什麼？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这场会议的重点是什么？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What are the key points of this meeting?"
+          }
+        }
+      }
+    },
+    "這場會議裡沒有「%@」": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这场会议里没有“%@”"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" isn't in this meeting"
+          }
+        }
+      }
+    },
+    "這場會議裡沒有「%@」。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这场会议里没有“%@”。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" isn't in this meeting."
+          }
+        }
+      }
+    },
     "這場會議還在處理中，完成後再試一次": {
       "extractionState": "manual",
       "localizations": {
@@ -38367,19 +38995,19 @@
         }
       }
     },
-    "選一個人，看他的利害關係人分析、一起開過的會議和負責的待辦": {
+    "選一個人": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select a person to see their stakeholder analysis, shared meetings and action items"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选一个人，看他的利害关系人分析、一起开过的会议和负责的待办"
+            "value": "选一个人"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a Person"
           }
         }
       }
@@ -38794,6 +39422,23 @@
         }
       }
     },
+    "還有哪些問題沒有結論？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有哪些问题没有结论？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which questions are still open?"
+          }
+        }
+      }
+    },
     "還有工作在進行，要結束拾音嗎？": {
       "extractionState": "manual",
       "localizations": {
@@ -38966,6 +39611,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有下载转录模型，请到设置 → 模型与空间下载"
+          }
+        }
+      }
+    },
+    "還沒有修改": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有修改"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing changed yet"
           }
         }
       }
@@ -39386,6 +40048,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not enough evidence yet."
+          }
+        }
+      }
+    },
+    "還沒有逐字稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有逐字稿"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No transcript yet"
           }
         }
       }
@@ -41278,6 +41957,23 @@
         }
       }
     },
+    "錯誤寫法和正確寫法一樣": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "错误写法和正确写法一样"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wrong and correct spellings are the same"
+          }
+        }
+      }
+    },
     "鑰匙圈裡已經有舊的 key，macOS 沒有讓拾音取代它。請打開「鑰匙圈存取」，刪除「拾音 API key（%@）」後再存一次。": {
       "extractionState": "manual",
       "localizations": {
@@ -42874,6 +43570,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "点任何时间点或窗口底部的时间轴就从那里播放，空白键播放或暂停；播放列右边可以选 0.75×～2× 的速度。"
+          }
+        }
+      }
+    },
+    "點逐字稿裡的說話者來認人": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点逐字稿里的说话者来认人"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click a speaker in a transcript to name them"
           }
         }
       }

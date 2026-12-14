@@ -347,8 +347,13 @@ struct EditInfoForm: View {
     @State private var prefilled = ""
 
     var body: some View {
+        let edited = title.trimmingCharacters(in: .whitespaces)
+        // 沒改就不能按（upstream R160.5）；標題清空是交給整理時取名（同匯入的「選填」），可以存
+        let changed = edited != meeting.displayTitle || DateText.string(date) != meeting.meetingDate || participants != prefilled
         VStack(alignment: .leading, spacing: 18) {
-            SheetHeader(title: String(localized: "編輯會議資訊"), subtitle: String(localized: "標題、日期、與會者。"), onClose: onDone)
+            SheetHeader(title: String(localized: "編輯會議資訊"),
+                        subtitle: edited.isEmpty ? String(localized: "標題空白時，整理會議紀錄時會自動取名。") : String(localized: "標題、日期、與會者。"),
+                        onClose: onDone)
             VStack(alignment: .leading, spacing: 6) {
                 SheetFieldLabel(String(localized: "標題"))
                 SheetTextField(placeholder: String(localized: "標題"), text: $title, focusOnAppear: true)
@@ -378,13 +383,14 @@ struct EditInfoForm: View {
                 Button("儲存") {
                     // 標題欄預先填的是顯示用的標題（還沒命名時是檔名）；沒動過就照原樣存，不然會被當成自訂標題鎖住，整理時不會再取名。
                     // 與會者一樣：預先帶入的說話者沒動過就不寫進去（說話者之後改名，這裡才不會留著舊名字）
-                    let edited = title.trimmingCharacters(in: .whitespaces)
                     model.updateInfo(title: edited == meeting.displayTitle ? meeting.title : edited,
                                      date: DateText.string(date), participants: participants == prefilled ? meeting.participants : participants)
                     onDone()
                 }
                 .buttonStyle(SheetPillButtonStyle(.primary))
                 .keyboardShortcut(.defaultAction)
+                .disabled(!changed)
+                .help(changed ? "" : String(localized: "還沒有修改"))
             }
         }
         .sheetChrome()

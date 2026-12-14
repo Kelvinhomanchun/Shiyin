@@ -434,6 +434,8 @@ final class AppModel {
     var splitMeetingRequest: Int64?
     /// 編輯會議的畫面（R107、design §81.5）打開的那場
     var editingMeeting: Int64?
+    /// 人物頁的「錄一段我的聲音…」（upstream R160.10）：設定的「說話者」頁看到就打開錄聲音的彈窗
+    var requestEnrollVoice = false
     /// 正在套用編輯、分成兩場、還原的那場（錄音接檔要幾秒）
     var applyingEdit: Int64?
     /// 「還原成編輯前的樣子…」要確認的那場（R107.8）
@@ -3111,6 +3113,8 @@ final class AppModel {
 
     func addTerm(_ term: String) { perform { try db.addTerm(term) } }
     func dismissGlossarySuggestion(_ term: String) { perform { try db.dismissGlossarySuggestion(term) } }
+    /// 「全部忽略」：一次寫完、重新載入一次（upstream 是一條一條，每條都整個重新載入）
+    func dismissGlossarySuggestions(_ terms: [String]) { perform { try db.dismissGlossarySuggestions(terms) } }
     func deleteTerm(_ id: Int64) { perform { try db.deleteTerm(id) } }
 
     /// 新增詞彙（R94.1）：一次貼上好幾個時用換行、逗號、頓號、分號分開，已經有的跳過。

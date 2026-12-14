@@ -39,11 +39,13 @@ struct AskTab: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: 18) {
             if model.meetingQuestions.isEmpty && !asking {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 10) {
                     Text("問這場會議").font(.songti(18))
-                    Text("例如：「誰負責寄信的部分？」「最後決定的上線日期是哪一天？」回答只根據這場會議的會議紀錄和逐字稿，每一點都附上時間，點了就能聽原話。")
+                    Text("回答只根據這場會議的會議紀錄和逐字稿，每一點都附上時間，點了就能聽原話。")
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    // 例子做成可以點的問題（upstream R160.10）
+                    AskSuggestions(questions: AskSuggestions.forMeeting(detail.notes)) { model.askMeeting($0) }
                 }
             }
             ForEach(model.meetingQuestions) { record in
@@ -248,10 +250,14 @@ struct AskAllView: View {
                     VStack(alignment: .leading, spacing: 18) {
                         if model.allQuestions.isEmpty && model.asking != .all {
                             Text(current == .folder
-                                 ? String(localized: "例如：「這個專案目前的進度和風險？」「有哪些還沒完成的待辦？」拾音會帶上這個資料夾每一場會議的紀錄，再加上跟問題有關的逐字稿片段，請整理工具回答。")
-                                 : String(localized: "例如：「上個月跟客戶談過哪些價格？」「寄信的機制最後怎麼決定的？」拾音會先找出相關的會議片段，再請整理工具回答，回答附上是哪一場會議、哪個時間點。"))
+                                 ? String(localized: "KelNote 會帶上這個資料夾每一場會議的紀錄，再加上跟問題有關的逐字稿片段，請整理工具回答。")
+                                 : String(localized: "KelNote 會先找出相關的會議片段，再請整理工具回答，回答附上是哪一場會議、哪個時間點。"))
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
+                            // 例子做成可以點的問題（upstream R160.10）；問資料夾時換成專案的例子（fork）
+                            AskSuggestions(questions: current == .folder ? AskSuggestions.forFolder : AskSuggestions.forAll) {
+                                model.askAll($0, scope: current)
+                            }
                         }
                         ForEach(model.allQuestions) { record in
                             QuestionView(record: record, meetingTitle: { id in
@@ -288,5 +294,43 @@ struct AskAllView: View {
         .frame(minWidth: 560, minHeight: 480)
         .contentTextScale()
         .onAppear { model.loadAllQuestions() }
+    }
+}
+
+/// 提問頁空白時可以點的例子（upstream R160.10、design §135.4）：點了直接問
+struct AskSuggestions: View {
+    @Environment(AppModel.self) private var model
+    let questions: [String]
+    let ask: (String) -> Void
+
+    var body: some View {
+        FlowLayout(spacing: 8) {
+            ForEach(questions, id: \.self) { question in
+                // 同「提問」按鈕：整理工具不能用、正在回答時停用並寫原因（upstream R160.7）
+                let blocked = model.askUnavailableReason ?? (model.asking != nil ? String(localized: "正在回答上一個問題") : nil)
+                Button(question) { ask(question) }
+                    .buttonStyle(SheetPillButtonStyle(.secondary, compact: true))
+                    .disabled(blocked != nil)
+                    .help(blocked ?? String(localized: "問這一題"))
+            }
+        }
+    }
+
+    /// 這場會議：依紀錄裡有的段落挑，最多 3 個
+    static func forMeeting(_ notes: MeetingNotes?) -> [String] {
+        var list = [String(localized: "這場會議的重點是什麼？")]
+        if notes?.actionItems.isEmpty == false { list.append(String(localized: "誰負責什麼？期限是哪一天？")) }
+        if notes?.decisions.isEmpty == false { list.append(String(localized: "做了哪些決定？為什麼？")) }
+        if list.count < 3, notes?.openQuestions.isEmpty == false { list.append(String(localized: "還有哪些問題沒有結論？")) }
+        return Array(list.prefix(3))
+    }
+
+    static var forAll: [String] {
+        [String(localized: "最近一週有哪些待辦？"), String(localized: "最近一個月做了哪些決定？"), String(localized: "哪些問題一直沒有結論？")]
+    }
+
+    /// 一個資料夾（fork 的問資料夾）：專案的進度、待辦、風險
+    static var forFolder: [String] {
+        [String(localized: "這個專案目前的進度和風險？"), String(localized: "有哪些還沒完成的待辦？"), String(localized: "哪些問題一直沒有結論？")]
     }
 }

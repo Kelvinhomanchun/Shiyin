@@ -184,6 +184,8 @@ struct InlineReviewCard: View {
                     Button(draft.submitTitle(only: shown)) { model.submitReviewDraft(only: shown) }
                         .buttonStyle(SheetPillButtonStyle(.primary, compact: true))
                         .disabled(!draft.hasSomethingToSubmit(only: shown) || model.detailStatus?.isActive == true)
+                        .help(model.detailStatus?.isActive == true ? String(localized: "正在處理這場會議，完成後才能送出")
+                              : draft.hasSomethingToSubmit(only: shown) ? "" : String(localized: "先回答至少一題"))
                 }
             }
             .padding(14)
@@ -458,7 +460,9 @@ struct NotesVersionBanner: View {
             Button("改用這一版") { model.useViewedNotesVersion() }
                 .primaryActionStyle()
                 .disabled(model.detailStatus?.isActive == true)
-                .help("這一版變成目前的會議紀錄，原本的留在版本紀錄裡，可以再換回來")
+                // 停用時寫原因（upstream R160.7）
+                .help(model.detailStatus?.isActive == true ? String(localized: "正在處理這場會議，完成後才能改用這一版")
+                      : String(localized: "這一版變成目前的會議紀錄，原本的留在版本紀錄裡，可以再換回來"))
         }
         .font(.callout)
         .padding(.horizontal, 14)
@@ -516,7 +520,8 @@ struct PeopleNotes: View {
                     Text("這場的會議紀錄還沒有每個人的重點。").foregroundStyle(.secondary)
                     Button("產生每個人的重點", systemImage: "person.2") { model.generatePeopleNotes() }
                         .disabled(model.detailStatus?.isActive == true)
-                        .help("用整理工具依說話者整理每個人的重點；摘要、決議、待辦這些段落不會變")
+                        .help(model.detailStatus?.isActive == true ? String(localized: "正在處理這場會議，完成後才能產生")
+                              : String(localized: "用整理工具依說話者整理每個人的重點；摘要、決議、待辦這些段落不會變"))
                 }
             }
             .contentFont()
@@ -632,7 +637,8 @@ struct EditBar: View {
                 .buttonStyle(.borderless)
                 .foregroundStyle(disabled ? Color.secondary : Color.celadon)
                 .disabled(disabled)
-                .help("換回上一版會議紀錄（再按一次換回更早的）")
+                .help(disabled ? String(localized: "正在處理這場會議，完成後才能復原")
+                      : String(localized: "換回上一版會議紀錄（再按一次換回更早的）"))
                 .accessibilityLabel(Text("復原上一版"))
             }
             if let onRefine {
@@ -804,7 +810,7 @@ struct NotesEditor: View {
                                     TextField("時間", text: topic.start).frame(width: 70 * scale).monospacedDigit()
                                     TextField("議題", text: topic.title).contentTitleFont(16)
                                     Button { if notes.topics.indices.contains(i) { notes.topics.remove(at: i) } } label: { Image(systemName: "trash") }
-                                        .buttonStyle(.borderless).help("刪除這個議題")
+                                        .buttonStyle(.borderless).help("刪除這個議題").accessibilityLabel("刪除這個議題")
                                 }
                                 ItemsEditor(items: topic.points)
                             }
@@ -828,7 +834,7 @@ struct NotesEditor: View {
                                     HStack {
                                         TextField("名字", text: person.name).contentTitleFont(16)
                                         Button { if notes.people.indices.contains(i) { notes.people.remove(at: i) } } label: { Image(systemName: "trash") }
-                                            .buttonStyle(.borderless).help("刪除這個人的重點")
+                                            .buttonStyle(.borderless).help("刪除這個人的重點").accessibilityLabel("刪除這個人的重點")
                                     }
                                     ItemsEditor(items: person.points)
                                 }
@@ -848,7 +854,7 @@ struct NotesEditor: View {
                                     Text(item.question).meetingText()
                                     Spacer()
                                     Button { if notes.reviewItems.indices.contains(index) { notes.reviewItems.remove(at: index) } } label: { Image(systemName: "trash") }
-                                        .buttonStyle(.borderless).help("刪除這一題")
+                                        .buttonStyle(.borderless).help("刪除這一題").accessibilityLabel("刪除這一題")
                                 }
                             }
                         }
@@ -929,9 +935,10 @@ private struct RowButtons: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            Button { move(index - 1) } label: { Image(systemName: "chevron.up") }.disabled(index == 0).help("往上移")
-            Button { move(index + 1) } label: { Image(systemName: "chevron.down") }.disabled(index >= count - 1).help("往下移")
-            Button(action: delete) { Image(systemName: "trash") }.help("刪除")
+            // VoiceOver 唸得出名字（upstream R160.14）
+            Button { move(index - 1) } label: { Image(systemName: "chevron.up") }.disabled(index == 0).help("往上移").accessibilityLabel("往上移")
+            Button { move(index + 1) } label: { Image(systemName: "chevron.down") }.disabled(index >= count - 1).help("往下移").accessibilityLabel("往下移")
+            Button(action: delete) { Image(systemName: "trash") }.help("刪除").accessibilityLabel("刪除")
         }
         .buttonStyle(.borderless)
     }

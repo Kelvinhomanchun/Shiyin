@@ -37,24 +37,31 @@ struct RootView: View {
             }
             .sheet(isPresented: $model.showStopTimerSheet) { StopTimerSheet() }
             .sheet(item: $model.linkImport) { ImportLinkSheet(state: $0) }
-            .alert("出了一點問題", isPresented: Binding(get: { model.errorMessage != nil },
-                                                   set: { if !$0 { model.errorMessage = nil } })) {
-                Button("好") {}
-            } message: {
-                Text(model.errorMessage ?? "")
+            // 錯誤、麥克風權限、錄音的提醒（upstream R160.1、design §135.1）：KelNote 樣式的彈窗，疊在最上層的彈窗上
+            // （匯出、編輯會議開著時也看得到）。initial：主視窗關著時發生的，打開時才出現（同原本的警告框）
+            .onChange(of: model.errorMessage, initial: true) { _, message in
+                guard let message else { return AppDialog.dismiss("error") }
+                AppDialog.present(ConfirmRequest(id: "error", title: String(localized: "出了一點問題"), message: message,
+                                                 confirmTitle: String(localized: "好"), destructive: false, cancelTitle: nil) {
+                    if model.errorMessage == message { model.errorMessage = nil }
+                }, in: AppDialog.mainWindow)
             }
-            .alert("拾音沒有麥克風權限", isPresented: Binding(get: { model.recorder.permissionDenied },
-                                                       set: { model.recorder.permissionDenied = $0 })) {
-                Button("打開系統設定") { Recorder.openPrivacySettings() }
-                Button("取消", role: .cancel) {}
-            } message: {
-                Text("請到「系統設定 → 隱私權與安全性 → 麥克風」打開「拾音」，再重新開始錄音。")
+            .onChange(of: model.recorder.permissionDenied, initial: true) { _, denied in
+                guard denied else { return AppDialog.dismiss("microphone") }
+                AppDialog.present(ConfirmRequest(id: "microphone", title: String(localized: "拾音沒有麥克風權限"),
+                                                 message: String(localized: "請到「系統設定 → 隱私權與安全性 → 麥克風」打開「拾音」，再重新開始錄音。"),
+                                                 confirmTitle: String(localized: "打開系統設定"), destructive: false,
+                                                 onCancel: { model.recorder.permissionDenied = false }) {
+                    model.recorder.permissionDenied = false
+                    Recorder.openPrivacySettings()
+                }, in: AppDialog.mainWindow)
             }
-            .alert("錄音的提醒", isPresented: Binding(get: { model.recorder.failureMessage != nil },
-                                                 set: { if !$0 { model.recorder.failureMessage = nil } })) {
-                Button("好") {}
-            } message: {
-                Text(model.recorder.failureMessage ?? "")
+            .onChange(of: model.recorder.failureMessage, initial: true) { _, message in
+                guard let message else { return AppDialog.dismiss("recording") }
+                AppDialog.present(ConfirmRequest(id: "recording", title: String(localized: "錄音的提醒"), message: message,
+                                                 confirmTitle: String(localized: "好"), destructive: false, cancelTitle: nil) {
+                    if model.recorder.failureMessage == message { model.recorder.failureMessage = nil }
+                }, in: AppDialog.mainWindow)
             }
             .overlay(alignment: .bottom) {
                 VStack(spacing: 8) {
@@ -436,8 +443,9 @@ struct SidebarView: View {
                 }
                 ForEach(ungrouped) { person in personRow(person) }
                 if model.peopleOverview.isEmpty {
-                    Text("在逐字稿點「說話者 1」改成名字，或到設定錄一段你自己的聲音，拾音就會記住這個人。")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    // 一行說怎麼做（upstream R160.10）：長的說明在右邊的空白頁，側欄放不下會被截斷
+                    Text("點逐字稿裡的說話者來認人")
+                        .font(.callout).foregroundStyle(.secondary).lineLimit(2)
                         .selectionDisabled()
                 }
             }
@@ -725,6 +733,8 @@ struct FolderMenu: View {
 /// 全文搜尋結果（R9.1）：依會議分組，顯示摘錄
 struct SearchResultsList: View {
     @Environment(AppModel.self) private var model
+    /// 選到的那一筆（upstream R160.9）：點一下、↑↓ 換選取都打開它。人物是「person:<id>」，會議的結果是 SearchHit.id
+    @State private var selectedHit: String?
 
     var body: some View {
         let groups = Dictionary(grouping: model.searchResults, by: \.meetingId)
@@ -732,28 +742,30 @@ struct SearchResultsList: View {
         let people = model.peopleMatching(model.searchQuery)
         // 這幾場的標題和語言先查好，不要每一筆結果都掃一次整份清單
         let meetings = Dictionary(model.meetings.filter { groups[$0.id] != nil }.map { ($0.id, $0.meeting) }, uniquingKeysWith: { a, _ in a })
-        List {
-            // 人物（fork）：名字、角色、組織對得到的人放最上面，點了打開人物頁
+        List(selection: $selectedHit) {
+            // 人物（fork）：名字、角色、組織對得到的人放最上面，點了打開人物頁。點擊、選取同會議的結果（upstream R160.9）
             if !people.isEmpty {
                 Section("人物") {
                     ForEach(people) { person in
-                        let selected = model.sidebarMode == .people && model.selectedPerson == person.id
-                        Button { model.openPerson(person.id) } label: {
-                            HStack(spacing: 8) {
-                                PersonAvatar(name: person.name, color: Color.person(person.name), size: 22, isMe: person.isMe, scales: false)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(person.name)
-                                    if let role = model.personRoleLine(person.id) {
-                                        Text(role).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                    }
+                        let tag = "person:\(person.id)"   // l10n-skip
+                        let selected = selectedHit == tag || (selectedHit == nil && model.sidebarMode == .people && model.selectedPerson == person.id)
+                        HStack(spacing: 8) {
+                            PersonAvatar(name: person.name, color: Color.person(person.name), size: 22, isMe: person.isMe, scales: false)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(person.name)
+                                if let role = model.personRoleLine(person.id) {
+                                    Text(role).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                 }
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
-                        .listRowBackground(selected ? Color.sidebarSelected : Color.clear)
-                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        // .plain 按鈕會讓 List 的點擊卡住（見 sidebarClick）；「⋯」和右鍵是人物的選單
+                        .sidebarClick { open(tag) }
+                        .floatingRowMenu(selected: selected) { model.personMenu(person) }
+                        .sidebarSelectableRow(selected: selected)
+                        .tag(tag)
+                        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
                     }
                 }
             }
@@ -764,19 +776,39 @@ struct SearchResultsList: View {
             ForEach(order, id: \.self) { meetingId in
                 Section(meetings[meetingId]?.displayTitle ?? String(localized: "會議")) {
                     ForEach(groups[meetingId] ?? []) { hit in
-                        Button { model.openSearchHit(hit) } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(kindLabel(hit.kind)).font(.caption2).foregroundStyle(.secondary)
-                                Text(hit.snippet).font(.callout).lineLimit(3)
-                                    .contentGlyphs(meetings[meetingId]?.meetingLanguage ?? .zh)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(kindLabel(hit.kind)).font(.caption2).foregroundStyle(.secondary)
+                            Text(hit.snippet).font(.callout).lineLimit(3)
+                                .contentGlyphs(meetings[meetingId]?.meetingLanguage ?? .zh)
                         }
-                        .buttonStyle(.plain)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        // 同會議列（upstream R160.9）：點一下不經過 List 的點擊（.plain 按鈕會讓點擊卡住）、灰底選取、
+                        // 「⋯」和右鍵是這場會議的選單；↑↓ 是 List 自己的選取
+                        .sidebarClick { open(hit.id) }
+                        .floatingRowMenu(selected: selectedHit == hit.id) { model.meetingMenu([meetingId]) }
+                        .sidebarSelectableRow(selected: selectedHit == hit.id)
+                        .tag(hit.id)
+                        .accessibilityAddTraits(selectedHit == hit.id ? [.isButton, .isSelected] : .isButton)
                     }
                 }
             }
+        }
+        .onChange(of: selectedHit) { _, id in
+            if let id { show(id) }
+        }
+    }
+
+    /// 點一下：沒選到的先選（onChange 打開），已經選到的再打開一次（例如看了別的又回來點同一筆）
+    private func open(_ id: String) {
+        if selectedHit == id { show(id) } else { selectedHit = id }
+    }
+
+    private func show(_ id: String) {
+        if id.hasPrefix("person:"), let personId = Int64(id.dropFirst("person:".count)) {   // l10n-skip
+            model.openPerson(personId)
+        } else if let hit = model.searchResults.first(where: { $0.id == id }) {
+            model.openSearchHit(hit)
         }
     }
 
@@ -1017,7 +1049,7 @@ struct ImportSheet: View {
                     SheetFieldLabel(String(localized: "大約幾個人"))
                     // 先填人數（design §26.2）
                     SheetMenuField(options: [(0, String(localized: "自動判斷"))] + (2...12).map { ($0, String(localized: "\($0) 人")) },
-                                   selection: $speakerCount)
+                                   selection: $speakerCount, name: String(localized: "大約幾個人"))
                         .help("人多、吵雜或手機放在桌上錄音時，先告訴拾音大約幾個人，說話者會分得比較準")
                 }
             }
@@ -1028,11 +1060,11 @@ struct ImportSheet: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     SheetFieldLabel(String(localized: "範本"))
-                    SheetMenuField(options: model.templates.map { ($0.id, $0.displayName) }, selection: $templateId)
+                    SheetMenuField(options: model.templates.map { ($0.id, $0.displayName) }, selection: $templateId, name: String(localized: "範本"))
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     SheetFieldLabel(String(localized: "會議語言"))
-                    SheetMenuField(options: MeetingLanguage.allCases.map { ($0, $0.name) }, selection: $language)
+                    SheetMenuField(options: MeetingLanguage.allCases.map { ($0, $0.name) }, selection: $language, name: String(localized: "會議語言"))
                         .help("決定轉錄和會議紀錄用的語言")
                 }
             }
