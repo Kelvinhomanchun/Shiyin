@@ -524,6 +524,17 @@ final class AppModel {
                 if !(error is CancellationError) { self.errorMessage = String(localized: "重新辨識說話者失敗：\(error.localizedDescription)") }
             }
         }
+        // 檢查可能聽錯的字做完（upstream GitHub #60）：正在看那場時說找到幾處；失敗只在使用者自己按的時候跳出來
+        runner.onCorrected = { [weak self] id, manual, result in
+            guard let self, self.selection == id else { return }
+            switch result {
+            case .success(let count):
+                self.noticeMessage = count > 0 ? String(localized: "找到 \(count) 個可能聽錯的地方，標在逐字稿上")
+                    : String(localized: "沒有找到可能聽錯的字")
+            case .failure(let error):
+                if manual { self.errorMessage = String(localized: "檢查可能聽錯的字失敗：\(error.localizedDescription)") }
+            }
+        }
         runner.onMoreReview = { [weak self] id, count in
             guard let self, self.selection == id else { return }
             if count > 0 {
@@ -1739,15 +1750,18 @@ final class AppModel {
     }
 
     /// 「拆成兩句…」（R70、design §46）：at 是 UTF-16 的位置，to 是後半句的說話者（nil 是新的說話者）
-    func splitSegment(_ segmentId: Int64, at: Int, to idx: Int?) {
+    /// headTo：前半句換成誰說的（upstream R70.9、GitHub #65）；不給照舊，`.some(nil)` 是新的說話者
+    func splitSegment(_ segmentId: Int64, at: Int, to idx: Int?, headTo: Int?? = nil) {
         guard let id = selection else { return }
         if let problem = speakerEditProblem(id) {
             noticeMessage = problem
             return
         }
-        let target = idx.flatMap { detail?.speakerName($0) } ?? String(localized: "新的說話者")
+        let name = { (idx: Int?) in idx.flatMap { self.detail?.speakerName($0) } ?? String(localized: "新的說話者") }
+        let label = headTo.map { String(localized: "把一句拆成兩句（前半句是「\(name($0))」、後半句是「\(name(idx))」說的）") }
+            ?? String(localized: "把一句拆成兩句（後半句是「\(name(idx))」說的）")
         perform(.detail([.speakers, .segments, .corrections])) {
-            if try db.splitSegment(id, id: segmentId, at: at, to: idx, label: String(localized: "把一句拆成兩句（後半句是「\(target)」說的）")) != nil {
+            if try db.splitSegment(id, id: segmentId, at: at, to: idx, headTo: headTo, label: label) != nil {
                 noticeMessage = String(localized: "已拆成兩句。要復原的話，在逐字稿按右鍵選「復原」。")
             }
         }
@@ -2720,7 +2734,7 @@ final class AppModel {
             return
         }
         if let problem = AppSettings.summarizerProblem { errorMessage = problem.message; return }
-        perform { try db.enqueue(id, kind: .correct) }
+        perform { try db.enqueue(id, kind: .correct, payload: "manual") }
         runner.wake()
     }
 

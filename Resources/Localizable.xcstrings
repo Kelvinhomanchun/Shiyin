@@ -927,6 +927,23 @@
         }
       }
     },
+    "%@（自動）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（自动）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Auto)"
+          }
+        }
+      }
+    },
     "%@（逐字稿）.%@": {
       "extractionState": "manual",
       "localizations": {
@@ -2595,6 +2612,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Codex 还没登录，请打开 %@ 登录之后再整理。"
+          }
+        }
+      }
+    },
+    "Codex 預設的模型 %@ 不能用 ChatGPT 帳號登入使用。請到設定 → 整理工具的「模型」填一個帳號能用的模型（在終端機執行 codex、輸入「/model」可以看到）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 默认的模型 %@ 不能用 ChatGPT 账号登录使用。请到设置 → 整理工具的“模型”填一个账号能用的模型（在终端运行 codex、输入“/model”可以看到）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex's default model %@ isn't available when signed in with a ChatGPT account. Go to Settings → Summarizer and enter a model your account can use in “Model” (run codex in Terminal and type “/model” to see them)."
           }
         }
       }
@@ -9991,6 +10025,23 @@
         }
       }
     },
+    "前半句是": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前半句是"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First part by"
+          }
+        }
+      }
+    },
     "前半句：…%@｜後半句：%@…": {
       "extractionState": "manual",
       "localizations": {
@@ -12546,6 +12597,23 @@
         }
       }
     },
+    "回到播放位置": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到播放位置"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to Playback Position"
+          }
+        }
+      }
+    },
     "回到最新": {
       "extractionState": "manual",
       "localizations": {
@@ -13405,6 +13473,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "大约几个人"
+          }
+        }
+      }
+    },
+    "大約幾個人…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大约几个人…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roughly how many people…"
           }
         }
       }
@@ -19201,6 +19286,23 @@
         }
       }
     },
+    "找到 %lld 個可能聽錯的地方，標在逐字稿上": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 %lld 个可能听错的地方，标在逐字稿上"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found %lld possible misheard words, marked in the transcript"
+          }
+        }
+      }
+    },
     "找到上次沒有正常結束的錄音，已經復原並開始轉錄。": {
       "extractionState": "manual",
       "localizations": {
@@ -19454,6 +19556,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "把“%@”合并到“%@”"
+          }
+        }
+      }
+    },
+    "把一句拆成兩句（前半句是「%@」、後半句是「%@」說的）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把一句拆成两句（前半句是“%@”、后半句是“%@”说的）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split a line (first part by “%@”, second part by “%@”)"
           }
         }
       }
@@ -26296,6 +26415,23 @@
         }
       }
     },
+    "模型 %@ 不能用 ChatGPT 帳號登入的 Codex 使用。請到設定 → 整理工具換一個模型（在終端機執行 codex、輸入「/model」可以看到能用的），或留空用預設。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型 %@ 不能用 ChatGPT 账号登录的 Codex 使用。请到设置 → 整理工具换一个模型（在终端运行 codex、输入“/model”可以看到能用的），或留空用默认。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model %@ isn't available in Codex when signed in with a ChatGPT account. Go to Settings → Summarizer and choose another model (run codex in Terminal and type “/model” to see the ones you can use), or leave it blank to use the default."
+          }
+        }
+      }
+    },
     "模型和 API key 由公司在伺服器的後台設定。": {
       "extractionState": "manual",
       "localizations": {
@@ -26428,6 +26564,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "检查可能听错的字"
+          }
+        }
+      }
+    },
+    "檢查可能聽錯的字失敗：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查可能听错的字失败：%@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't check for misheard words: %@"
           }
         }
       }
@@ -28665,6 +28818,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Found nothing else to confirm"
+          }
+        }
+      }
+    },
+    "沒有找到可能聽錯的字": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有找到可能听错的字"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No possible misheard words found"
           }
         }
       }

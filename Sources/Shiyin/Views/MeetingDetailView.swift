@@ -151,7 +151,9 @@ struct MeetingHeader: View {
             if !more.isEmpty {
                 Menu {
                     ForEach(more, id: \.self) { idx in
-                        Menu(detail.speakers[idx] ?? "") { nameMenu(idx) }
+                        // 聲紋自動帶入的名字照樣標「自動」（同外面的名字，upstream GitHub #61）；系統選單只能放文字
+                        let name = detail.speakers[idx] ?? ""
+                        Menu(detail.speakerSources[idx] == "voiceprint" ? String(localized: "\(name)（自動）") : name) { nameMenu(idx) }
                     }
                 } label: {
                     Text("+\(more.count)")
@@ -315,6 +317,10 @@ struct MeetingHeader: View {
                         }
                     }
                 }
+            } else if meeting.deletedAt == nil {
+                // 錄完才發現人數不對（upstream R22.5、GitHub #57）：打開重新辨識說話者，在那裡選大約幾個人
+                Divider()
+                Button("大約幾個人…", systemImage: "person.3") { model.requestRediarize() }
             }
         } label: {
             Label(recordingThis && meeting.minSpeakers != nil

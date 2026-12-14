@@ -312,6 +312,8 @@ final class JobRunner {
     @ObservationIgnored var onEditedDraftReplaced: ((Int64) -> Void)?
     /// 重新辨識說話者做完（分出幾位）或失敗（design §23.3）
     @ObservationIgnored var onRediarized: ((Int64, Result<Int, Error>) -> Void)?
+    /// 檢查可能聽錯的字做完（找到幾處）或失敗（upstream GitHub #60）；manual：使用者自己從「更多」按的
+    @ObservationIgnored var onCorrected: ((Int64, Bool, Result<Int, Error>) -> Void)?
     /// 再找不確定的地方做完：會議 id、多找到幾題（design §88）
     @ObservationIgnored var onMoreReview: ((Int64, Int) -> Void)?
 
@@ -771,6 +773,8 @@ final class JobRunner {
 
     /// 找出可能聽錯的字，存成待確認的建議。這是輔助功能：失敗只記 log，不影響整理會議紀錄
     private func correct(_ job: Job, lane: JobLane) async {
+        // 使用者從「更多」按的才跳錯誤彈窗；錄完自動跑的失敗照舊只寫 log
+        let manual = job.payload == "manual"
         do {
             guard let meeting = try db.meeting(job.meetingId) else { return }
             let provider = AppSettings.provider
@@ -796,13 +800,17 @@ final class JobRunner {
             guard isStillRunning(job) else { return }
             // 中文會議用簡體時，建議和原因轉成簡體（原文照逐字稿，已經對過，design §47.2）
             let script = { (text: String) in AppSettings.script(text, for: language) }
-            try db.saveCorrections(job.meetingId, suggestions.compactMap { s in
+            let corrections = suggestions.compactMap { s in
                 segments[s.segment].id.map {
                     Correction(meetingId: job.meetingId, segmentId: $0, original: s.original, suggestion: script(s.suggestion), reason: script(s.reason))
                 }
-            })
+            }
+            try db.saveCorrections(job.meetingId, corrections)
+            onCorrected?(job.meetingId, manual, .success(corrections.count))
         } catch {
             log.error("transcript correction failed: \(error.logSummary, privacy: .public)")
+            // 輔助工作不發通知，但正在看這場時要說（upstream GitHub #60：失敗了畫面上什麼都沒有，「沒有反應」）
+            if !(error is CancellationError) { onCorrected?(job.meetingId, manual, .failure(error)) }
         }
     }
 

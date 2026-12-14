@@ -508,7 +508,20 @@ enum DebugControl {
         case "translationoffer":   // translationoffer yes|no：按第一次問的提示列的「翻譯」「不用」
             model.setTranslation(args.count > 1 && args[1] == "yes")
         case "island":   // island hover on|off：等於滑鼠移到錄音島上、移開（design §57.3）
-            if args.count > 2, args[1] == "hover" { RecordingIsland.shared.state.hover = args[2] == "on"; RecordingIsland.shared.update() }
+            // island setting on|off：等於設定頁的「在螢幕上方顯示錄音島」（寫 UserDefaults；共用設定，只在改過 bundle id 的複本用）
+            if args.count > 2, args[1] == "setting" {
+                UserDefaults.standard.set(args[2] == "on", forKey: AppSettings.recordingIslandKey)
+                RecordingIsland.shared.update()
+            }
+            // island hover on|off：等於滑鼠移上去、移開（on 同真的滑過：視窗先放大再展開，RecordingIsland.expand）
+            if args.count > 2, args[1] == "hover" {
+                if args[2] == "on" {
+                    RecordingIsland.shared.expand { RecordingIsland.shared.state.hover = true; RecordingIsland.shared.update() }
+                } else {
+                    RecordingIsland.shared.state.hover = false
+                    RecordingIsland.shared.update()
+                }
+            }
         // reportinfo <輸出.json>：回報問題會附上的內容和網址（不打開瀏覽器、不動剪貼簿，design §21.9）
         case "reportinfo":
             let text = ProblemReport.text(db: model.db)
@@ -535,9 +548,10 @@ enum DebugControl {
             if let content = NSApp.windows.first(where: { $0.identifier?.rawValue == "main" })?.contentView, let text = find(content) {
                 text.setSelectedRange(NSRange(location: Int(args[1]) ?? 0, length: 0))
             }
-        case "splitsegment":   // splitsegment <會議 id> <段落 id> <UTF-16 位置> <說話者|new>：拆成兩句（design §46.2）
+        case "splitsegment":   // splitsegment <會議 id> <段落 id> <UTF-16 位置> <說話者|new> [前半句的說話者|new]：拆成兩句（design §46.2）
             model.selection = id
-            model.splitSegment(Int64(args[2]) ?? 0, at: Int(args[3]) ?? 0, to: args[4] == "new" ? nil : Int(args[4]))
+            let head: Int?? = args.count > 5 ? .some(args[5] == "new" ? nil : Int(args[5])) : nil
+            model.splitSegment(Int64(args[2]) ?? 0, at: Int(args[3]) ?? 0, to: args[4] == "new" ? nil : Int(args[4]), headTo: head)
         case "speakerhint": model.selection = id; if args.count > 2, args[2] == "dismiss" { model.dismissSpeakerHint() }
         case "minspeakers": model.selection = id; model.setMinSpeakers(args[2] == "auto" ? nil : Int(args[2]))   // 錄音中的「人數」選單（design §26.2）
         case "levelhint": if args.count > 1, args[1] == "dismiss" { model.recorder.dismissLevelHint() }   // 收音提醒按「知道了」
@@ -2002,6 +2016,7 @@ enum DebugControl {
             "search": ["query": model.searchQuery, "searched": model.searchedQuery, "rebuilding": model.rebuildingSearch, "results": model.searchResults.map { ["meeting": $0.meetingId, "kind": $0.kind.rawValue, "ref": $0.ref, "snippet": $0.snippet] }],
             "trash": model.trash.map { $0.id },
             "dialogs": AppDialog.openIds,   // 開著的 KelNote 樣式彈窗（upstream R160.1）
+            "pendingDialogs": AppDialog.pendingIds,   // 等主視窗出現才打開的（upstream c4ebea78）
             "dialogText": AppDialog.openTexts,
             "templates": model.templates.map { $0.id },
             "folders": model.folders.map { ["name": $0.name, "count": $0.count] },

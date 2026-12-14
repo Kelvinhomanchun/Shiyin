@@ -41,27 +41,27 @@ struct RootView: View {
             // （匯出、編輯會議開著時也看得到）。initial：主視窗關著時發生的，打開時才出現（同原本的警告框）
             .onChange(of: model.errorMessage, initial: true) { _, message in
                 guard let message else { return AppDialog.dismiss("error") }
-                AppDialog.present(ConfirmRequest(id: "error", title: String(localized: "出了一點問題"), message: message,
+                AppDialog.presentOnMain(ConfirmRequest(id: "error", title: String(localized: "出了一點問題"), message: message,
                                                  confirmTitle: String(localized: "好"), destructive: false, cancelTitle: nil) {
                     if model.errorMessage == message { model.errorMessage = nil }
-                }, in: AppDialog.mainWindow)
+                })
             }
             .onChange(of: model.recorder.permissionDenied, initial: true) { _, denied in
                 guard denied else { return AppDialog.dismiss("microphone") }
-                AppDialog.present(ConfirmRequest(id: "microphone", title: String(localized: "拾音沒有麥克風權限"),
+                AppDialog.presentOnMain(ConfirmRequest(id: "microphone", title: String(localized: "拾音沒有麥克風權限"),
                                                  message: String(localized: "請到「系統設定 → 隱私權與安全性 → 麥克風」打開「拾音」，再重新開始錄音。"),
                                                  confirmTitle: String(localized: "打開系統設定"), destructive: false,
                                                  onCancel: { model.recorder.permissionDenied = false }) {
                     model.recorder.permissionDenied = false
                     Recorder.openPrivacySettings()
-                }, in: AppDialog.mainWindow)
+                })
             }
             .onChange(of: model.recorder.failureMessage, initial: true) { _, message in
                 guard let message else { return AppDialog.dismiss("recording") }
-                AppDialog.present(ConfirmRequest(id: "recording", title: String(localized: "錄音的提醒"), message: message,
+                AppDialog.presentOnMain(ConfirmRequest(id: "recording", title: String(localized: "錄音的提醒"), message: message,
                                                  confirmTitle: String(localized: "好"), destructive: false, cancelTitle: nil) {
                     if model.recorder.failureMessage == message { model.recorder.failureMessage = nil }
-                }, in: AppDialog.mainWindow)
+                })
             }
             .overlay(alignment: .bottom) {
                 VStack(spacing: 8) {
