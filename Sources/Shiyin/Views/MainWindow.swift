@@ -155,8 +155,9 @@ struct MainView: View {
         } else if model.multiSelected.count > 1 {
             MultiSelectionView(ids: model.multiSelected).toolbar { SettingsToolbarItem() }
         } else if let detail = model.detail {
+            // 換會議時不整頁重建（upstream GitHub #66）：工具列照舊更新內容就好，整頁拆掉重建每次要多卡 0.1 秒以上；
+            // 每場會議自己的狀態（頁首、紀錄的編輯、逐字稿和提問的草稿、播放列、錄音畫面）在各自的 view 用 .id 換
             MeetingDetailView(detail: detail)
-                .id(detail.meeting.id)
         } else {
             EmptyDetailView().toolbar { SettingsToolbarItem() }
         }

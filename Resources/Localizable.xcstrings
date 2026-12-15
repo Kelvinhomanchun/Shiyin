@@ -11463,6 +11463,23 @@
         }
       }
     },
+    "取消重點": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Bookmark"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消重点"
+          }
+        }
+      }
+    },
     "只下載聲音，下載和轉錄都在這台電腦。": {
       "extractionState": "manual",
       "localizations": {
