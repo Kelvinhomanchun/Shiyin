@@ -2040,6 +2040,7 @@ enum DebugControl {
             "highlightSegment": model.highlightSegment ?? -1,
             "errorMessage": model.errorMessage ?? "",
             "noticeMessage": model.noticeMessage ?? "",
+            "helperResult": model.helperResult.map { ["meetingId": $0.meetingId, "text": $0.text] } as Any,
             "refineOpen": model.refineRequest?.id ?? "", "refineFocus": model.refineRequest?.text ?? "",
             "refineDraft": model.refineRequest.flatMap { model.refineDraft[$0.id] } ?? model.selection.flatMap { model.refineDraft["\($0)-all"] } ?? "",
             "refineDrafts": model.refineDraft,

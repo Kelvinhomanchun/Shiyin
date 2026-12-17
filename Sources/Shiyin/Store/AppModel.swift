@@ -288,6 +288,7 @@ final class AppModel {
             if oldValue != selection {
                 // 「一起改逐字稿」的建議是那一場的（upstream R163.4）
                 if termFix?.meetingId != selection { termFix = nil }
+                if helperResult?.meetingId != selection { helperResult = nil }
                 reviewExpanded = false
                 userNotesExpanded = false
                 reviewFinished = []
@@ -487,6 +488,9 @@ final class AppModel {
     var transcribeQueue: [Int64] = []
     var errorMessage: String?
     var noticeMessage: String?
+    /// 背景的輔助工作做完的結果（手動檢查沒有找到可能聽錯的字、重新辨識說話者分出幾位）：留在會議頁原本顯示「正在…」的那一行，
+    /// 按「知道了」才收起（upstream GitHub #67：3 秒的提示一下就不見，以為 AI 沒反應）；換會議、再做一次、重新轉錄完時收起
+    var helperResult: HelperResult?
     /// 在紀錄、標題改字之後，建議一起改逐字稿（upstream R163）；這場會議的提示條讀它（Store/TermFix.swift）
     var termFix: TermFixOffer?
     /// 「一起改…」打開的用詞修正，錯誤寫法、正確寫法帶好
@@ -529,20 +533,30 @@ final class AppModel {
         recorder.onLiveFinished = { [weak self] id, duration in self?.enqueueDraftNotes(meetingId: id, duration: duration) }
         runner.onRediarized = { [weak self] id, result in
             guard let self, self.selection == id else { return }
+            if self.helperResult?.meetingId == id { self.helperResult = nil }
             switch result {
             case .success(let count):
-                self.noticeMessage = String(localized: "已重新辨識說話者：分出 \(count) 位。名字請再確認一下；會議紀錄要更新的話，請重新整理會議紀錄。")
+                // 做完的說明留在會議頁（upstream GitHub #67），按「知道了」收起
+                self.helperResult = HelperResult(meetingId: id, text: String(localized: "已重新辨識說話者：分出 \(count) 位。名字請再確認一下；會議紀錄要更新的話，請重新整理會議紀錄。"))
             case .failure(let error):
                 if !(error is CancellationError) { self.errorMessage = String(localized: "重新辨識說話者失敗：\(error.localizedDescription)") }
             }
         }
-        // 檢查可能聽錯的字做完（upstream GitHub #60）：正在看那場時說找到幾處；失敗只在使用者自己按的時候跳出來
+        // 檢查可能聽錯的字做完（upstream GitHub #60、#67）：正在看那場時說找到幾處；失敗只在使用者自己按的時候跳出來
         runner.onCorrected = { [weak self] id, manual, result in
             guard let self, self.selection == id else { return }
+            if self.helperResult?.meetingId == id { self.helperResult = nil }
             switch result {
             case .success(let count):
-                self.noticeMessage = count > 0 ? String(localized: "找到 \(count) 個可能聽錯的地方，標在逐字稿上")
-                    : String(localized: "沒有找到可能聽錯的字")
+                // 找到的話逐字稿上方有一直在的那一條，提示一下就好。自己按的檢查沒找到要留著（#67）；
+                // 轉錄完自動跑的沒找到照舊用提示，不然每場新會議都要按一次「知道了」
+                if count > 0 {
+                    self.noticeMessage = String(localized: "找到 \(count) 個可能聽錯的地方，標在逐字稿上")
+                } else if manual {
+                    self.helperResult = HelperResult(meetingId: id, text: String(localized: "沒有找到可能聽錯的字"))
+                } else {
+                    self.noticeMessage = String(localized: "沒有找到可能聽錯的字")
+                }
             case .failure(let error):
                 if manual { self.errorMessage = String(localized: "檢查可能聽錯的字失敗：\(error.localizedDescription)") }
             }
@@ -1690,6 +1704,7 @@ final class AppModel {
 
     /// 選人數的視窗按「開始」（DEBUG 的 rediarize 也用這個）：記住人數（R22.3），排重新辨識的工作
     func rediarize(meetingId: Int64, minSpeakers: Int?) {
+        if helperResult?.meetingId == meetingId { helperResult = nil }
         perform { try db.setMinSpeakers(meetingId, minSpeakers); try db.enqueue(meetingId, kind: .rediarize) }
         runner.wake()
     }
@@ -2752,6 +2767,7 @@ final class AppModel {
             return
         }
         if let problem = AppSettings.summarizerProblem { errorMessage = problem.message; return }
+        if helperResult?.meetingId == id { helperResult = nil }
         perform { try db.enqueue(id, kind: .correct, payload: "manual") }
         runner.wake()
     }
@@ -3753,6 +3769,8 @@ final class AppModel {
     }
 
     private func jobFinished(_ job: Job, error: Error?) {
+        // 重新轉錄完：上次檢查、重新辨識的結果已經不是這份逐字稿的了（upstream GitHub #67）
+        if job.kind == .transcribe, helperResult?.meetingId == job.meetingId { helperResult = nil }
         guard let meeting = try? db.meeting(job.meetingId) else { return }
         notifier.jobFinished(job, meeting: meeting, error: error)
         // fork：用 AI 修正完成：成功時清掉留著的字、在畫面上說改好了、可以復原；失敗時字留著，重開彈窗會填回去

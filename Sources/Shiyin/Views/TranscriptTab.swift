@@ -79,6 +79,36 @@ struct TranscriptTab: View {
         return segments.filter { $0.speaker == speakerFilter }
     }
 
+    /// 這一句在列表裡（沒有被說話者篩選、精簡版藏起來；規則同 visibleSegments）
+    private func isListed(_ id: Int64) -> Bool {
+        if cleanMode, !detail.cleanLines.isEmpty, detail.cleanLines[id] == "" { return false }
+        guard let speakerFilter else { return true }
+        return detail.segmentIndex[id].map { detail.segments[$0].speaker == speakerFilter } ?? false
+    }
+
+    /// 正在播的那一句被捲出畫面就馬上出現「回到播放位置」、捲回來就收起（upstream GitHub #68：原本要等播到下一句才出現，長的句子等很久）。
+    /// - 自動捲過去的動畫還在跑時不算（要捲到的那一句還沒進畫面），動畫跑完再判斷一次
+    /// - 一列都不算看得到時不判斷：比畫面高很多的長句佔滿畫面時，每一列都不到 30%
+    /// - 可見性的回呼在排版途中，等這一輪排版完才改狀態（design §25.4）
+    private func syncFollowPaused() {
+        guard model.player.isPlaying, editingId == nil, playing.id != nil, !visibleRows.ids.isEmpty else { return }
+        let wait = 0.6 - Date.now.timeIntervalSince(visibleRows.autoScrolledAt)
+        if wait > 0 {
+            guard !visibleRows.recheckPending else { return }
+            visibleRows.recheckPending = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.05) {
+                visibleRows.recheckPending = false
+                syncFollowPaused()
+            }
+            return
+        }
+        DispatchQueue.main.async {
+            guard model.player.isPlaying, editingId == nil, let id = playing.id else { return }
+            let paused = !visibleRows.ids.contains(id) && isListed(id)
+            if followPaused != paused { followPaused = paused }
+        }
+    }
+
     private var matches: [Int64] {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return [] }
@@ -193,6 +223,7 @@ struct TranscriptTab: View {
                     }
                     .onScrollTargetVisibilityChange(idType: Int64?.self, threshold: 0.3) { ids in
                         visibleRows.ids = Set(ids.compactMap { $0 })
+                        syncFollowPaused()
                         #if DEBUG
                         DebugMetrics.bump("transcriptVisibleRows")
                         #endif
@@ -207,9 +238,12 @@ struct TranscriptTab: View {
                                 return
                             }
                             if followPaused { followPaused = false }
+                            // 跳到正在播的同一句：看得到就不用捲（拖時間軸時一直收到）
+                            if id == previous, visibleRows.ids.contains(id) { return }
                             #if DEBUG
                             DebugMetrics.bump("playbackFollowScroll")
                             #endif
+                            visibleRows.autoScrolledAt = .now
                             if reduceMotion { proxy.scrollTo(id, anchor: .center) }
                             else { withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(id, anchor: .center) } }
                         }
@@ -218,11 +252,13 @@ struct TranscriptTab: View {
                         if followPaused && model.player.isPlaying {
                             Button("回到播放位置", systemImage: "scope") {
                                 followPaused = false
+                                visibleRows.autoScrolledAt = .now
                                 if let id = playing.id { proxy.scrollTo(id, anchor: .center) }
                             }
                             .padding(12)
                         }
                     }
+                    .onChange(of: model.player.isPlaying) { _, _ in syncFollowPaused() }
                     .onChange(of: matchJump) { _, _ in
                         if let currentMatch { proxy.scrollTo(currentMatch, anchor: .center) }
                     }
@@ -1111,6 +1147,9 @@ private final class PlayingSegment {
 /// 看得到的段落：一般的 class，捲動時改它不會讓畫面重算
 private final class VisibleRows {
     var ids: Set<Int64> = []
+    /// 上次自動捲到播放中的那一句的時間（syncFollowPaused 在動畫跑完前不算被捲走）、動畫跑完後要再判斷一次
+    var autoScrolledAt = Date.distantPast
+    var recheckPending = false
 }
 
 /// 播放跟隨（design §21.12）：訂閱播放時間（每 0.1 秒變一次，不讓 SwiftUI 觀察），算出目前的段落，換段時才更新
@@ -1122,9 +1161,10 @@ private struct PlaybackFollower: View {
     let onChange: (Int64, Int64?, Bool) -> Void
     @State private var last = LastTime()
 
-    /// 上次收到的播放時間：一般的 class，改它不會讓畫面重算
+    /// 上次收到的播放時間、跳轉次數：一般的 class，改它不會讓畫面重算
     final class LastTime {
         var value: Double?
+        var seeks = 0
     }
 
     var body: some View {
@@ -1136,12 +1176,16 @@ private struct PlaybackFollower: View {
 
     private func follow(_ time: Double) {
         // 播放時每次前進 0.1 秒左右（倍速 2 倍是 0.2 秒）；差得多就是換了位置
-        let jumped = last.value.map { abs(time - $0) > 1.5 } ?? true
+        let sought = model.player.seeks != last.seeks
+        let jumped = sought || (last.value.map { abs(time - $0) > 1.5 } ?? true)
         last.value = time
+        last.seeks = model.player.seeks
         let id = model.player.isPlaying || time > 0 ? detail.segmentId(at: time) : nil
-        guard playing.id != id else { return }
+        // 跳到正在播的同一句（再按一次同一個重點標記，upstream GitHub #68）也要通知：那一句可能已經被捲出畫面。
+        // 只認真的換了位置（seek），不用時間差推測：主執行緒卡一下時差也會超過 1.5 秒，不能把使用者捲走的畫面拉回來
+        guard playing.id != id || (sought && id != nil) else { return }
         let previous = playing.id
-        playing.id = id
+        if previous != id { playing.id = id }
         if let id { onChange(id, previous, jumped) }
     }
 }
