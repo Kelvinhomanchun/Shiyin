@@ -37,6 +37,10 @@ struct MeetingDetailView: View {
         }
         .environment(\.meetingLanguage, detail.meeting.meetingLanguage)   // 內容的字形、標題字型（design §18.6）
         .contentTextScale()   // 會議內容的文字大小（design §38.5）
+        // 提示條的「一起改…」（upstream R163.2）：用詞修正帶好錯誤寫法、正確寫法
+        .sheet(item: $model.replacePrefill) { prefill in
+            ReplaceSheet(initialFind: prefill.find, initialReplacement: prefill.replacement)
+        }
         .navigationTitle(detail.meeting.displayTitle)
         .toolbar {
             if !isRecordingThis {
@@ -76,12 +80,18 @@ struct InfoRowLayout: Layout {
     struct Cache {
         var info: CGSize
         var menus: CGSize
-        /// 換行時資訊在這個寬度下的大小：與會者多、英文介面常走這條，一樣不每次重量
-        var wrapped: (width: CGFloat, info: CGSize)?
+        /// 換行時資訊在各個寬度下的大小：與會者多、英文介面常走這條，一樣不每次重量。
+        /// 排版時也會用很窄的寬度問最小大小，這時與會者的 ViewThatFits 幾種排法都要量過，很花時間（upstream 9c0db2e5）
+        var wrapped: [CGFloat: CGSize] = [:]
     }
 
     func makeCache(subviews: Subviews) -> Cache { measure(subviews) }
-    func updateCache(_ cache: inout Cache, subviews: Subviews) { cache = measure(subviews) }
+
+    /// 會議頁每次重畫（切分頁、資料重讀）都會叫到：資訊、選單的理想大小沒變時，換行的大小也不會變，留著不重量
+    func updateCache(_ cache: inout Cache, subviews: Subviews) {
+        let new = measure(subviews)
+        if new.info != cache.info || new.menus != cache.menus { cache = new }
+    }
 
     private func measure(_ subviews: Subviews) -> Cache {
         Cache(info: subviews[0].sizeThatFits(.unspecified), menus: subviews[1].sizeThatFits(.unspecified))
@@ -92,9 +102,10 @@ struct InfoRowLayout: Layout {
     }
 
     private func wrappedInfo(_ width: CGFloat, _ subviews: Subviews, _ cache: inout Cache) -> CGSize {
-        if let wrapped = cache.wrapped, wrapped.width == width { return wrapped.info }
+        if let info = cache.wrapped[width] { return info }
         let info = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
-        cache.wrapped = (width, info)
+        if cache.wrapped.count >= 8 { cache.wrapped.removeAll() }   // 拉視窗大小時不一直變多
+        cache.wrapped[width] = info
         return info
     }
 
@@ -736,11 +747,39 @@ struct MeetingTop: View {
             if !detail.speakerSuggestions.isEmpty && !isRecording && !trashed {
                 SpeakerSuggestionsBanner(detail: detail)
             }
+            if !isRecording && !trashed { TermFixBanner(meetingId: detail.meeting.id!) }
         }
         .padding(.horizontal, 32)
         .padding(.top, 22)
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// 在紀錄、標題改字之後，建議一起改逐字稿（upstream R163、design §137）：「一起改…」打開帶好字的用詞修正，✕ 收起來。
+/// 同猜到說話者那一條的樣子
+struct TermFixBanner: View {
+    @Environment(AppModel.self) private var model
+    let meetingId: Int64
+
+    var body: some View {
+        if let fix = model.termFix, fix.meetingId == meetingId {
+            HStack(spacing: 10) {
+                Label(String(localized: "逐字稿還有 \(fix.offer.segments) 段寫成「\(fix.offer.from)」，要一起改成「\(fix.offer.to)」嗎？"),
+                      systemImage: "character.cursor.ibeam")
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 8)
+                Button("一起改…") { model.openTermFix() }
+                    .buttonStyle(SheetPillButtonStyle(.secondary, compact: true))
+                    .help(String(localized: "打開用詞修正，把「\(fix.offer.from)」換成「\(fix.offer.to)」"))
+                QuietIconButton(systemImage: "xmark", label: String(localized: "不用"), size: 11) { model.termFix = nil }
+            }
+            .font(.callout)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(Color.celadon.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        }
     }
 }
 

@@ -286,6 +286,8 @@ final class AppModel {
             // 程式換到多選以外的會議（還原、錄音停止後跳到那場）時，多選換成那一場
             if selectedMeetings.count > 1, selection.map({ !selectedMeetings.contains($0) }) ?? true { selectedMeetings = [] }
             if oldValue != selection {
+                // 「一起改逐字稿」的建議是那一場的（upstream R163.4）
+                if termFix?.meetingId != selection { termFix = nil }
                 reviewExpanded = false
                 userNotesExpanded = false
                 reviewFinished = []
@@ -485,6 +487,10 @@ final class AppModel {
     var transcribeQueue: [Int64] = []
     var errorMessage: String?
     var noticeMessage: String?
+    /// 在紀錄、標題改字之後，建議一起改逐字稿（upstream R163）；這場會議的提示條讀它（Store/TermFix.swift）
+    var termFix: TermFixOffer?
+    /// 「一起改…」打開的用詞修正，錯誤寫法、正確寫法帶好
+    var replacePrefill: ReplacePrefill?
     /// 目前這場會議的待辦哪些在提醒事項裡：item 鍵 → 完成了沒（design §52.2）
     var reminderStatus: [String: Bool] = [:]
     var addingReminders = false
@@ -1449,7 +1455,13 @@ final class AppModel {
     /// 沒給的欄位維持原樣；id 沒給就是目前選的這場（準備頁的欄位要寫進自己那一場，不管之後點到哪一場）
     func updateInfo(id: Int64? = nil, title: String? = nil, date: String? = nil, participants: String? = nil) {
         guard let id = id ?? selection else { return }
-        perform { try db.updateInfo(id, title: title, date: date, participants: participants) }
+        // 舊的標題用存的 title：還沒有標題時畫面上是檔名，第一次取名不是「換掉一個詞」（upstream R163.3）
+        let oldTitle = title != nil ? (try? db.meeting(id))?.title : nil
+        let saved = perform { try db.updateInfo(id, title: title, date: date, participants: participants) }
+        // 改了標題、換掉一個詞時建議一起改逐字稿；只改日期、與會者時不動已經出現的提示（upstream R163）
+        if saved, let oldTitle, !oldTitle.isEmpty, let new = title?.trimmingCharacters(in: .whitespacesAndNewlines), !new.isEmpty, new != oldTitle {
+            offerTermFix(meetingId: id, old: oldTitle, new: new)
+        }
     }
 
     /// 改會議語言（design §16.3）：之後的轉錄、整理、匯出都用新的語言，已經有的逐字稿和紀錄不會自動重做

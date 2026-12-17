@@ -75,7 +75,9 @@ extension AppModel {
         switch target {
         case .meeting(let id):
             guard let meeting = try? db.meeting(id), name != currentName(for: target) else { return }
-            perform { try db.updateInfo(id, title: name, date: meeting.meetingDate, participants: meeting.participants) }
+            let saved = perform { try db.updateInfo(id, title: name, date: meeting.meetingDate, participants: meeting.participants) }
+            // 舊的標題用存的 title：還沒有標題時顯示的是檔名，第一次取名不建議（upstream R163.3）
+            if saved, !meeting.title.isEmpty { offerTermFix(meetingId: id, old: meeting.title, new: name) }
         case .folder(let old): renameFolder(old, to: name)
         case .newFolder(let ids):
             // 「+」建的是空的資料夾（R104），從會議的選單建的會把會議移進去

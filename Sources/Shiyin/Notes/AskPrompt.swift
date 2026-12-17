@@ -244,7 +244,10 @@ enum AskPrompt {
     @MainActor
     static func generate<T: Decodable>(_ type: T.Type, provider: LLMProvider, model: String, system: String, prompt: String,
                                        format: LLMClient.OutputFormat, onStart: (Subprocess) -> Void) async throws -> T {
-        let data = try await LLMClient.generateJSON(provider: provider, model: model, system: system, prompt: prompt, format: format, onStart: onStart)
+        // 提問時使用者在等（upstream 704a31b1）
+        let data = try await LLMWaiting.$userWaiting.withValue(true) {
+            try await LLMClient.generateJSON(provider: provider, model: model, system: system, prompt: prompt, format: format, onStart: onStart)
+        }
         do { return try JSONDecoder().decode(T.self, from: data) }
         catch { throw LLMError.badAnswer(error.localizedDescription + provider.badOutputHint) }
     }

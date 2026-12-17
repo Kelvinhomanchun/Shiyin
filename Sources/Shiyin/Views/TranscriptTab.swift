@@ -1020,6 +1020,8 @@ struct ReplaceSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let initialFind: String
+    /// 「一起改…」帶好的正確寫法（upstream R163.2）；逐字稿分頁打開時是空的
+    var initialReplacement = ""
     @State private var find = ""
     @State private var replacement = ""
     @State private var addToGlossary = true
@@ -1072,7 +1074,10 @@ struct ReplaceSheet: View {
             }
         }
         .sheetChrome(width: 480)
-        .onAppear { find = initialFind }
+        .onAppear {
+            find = initialFind
+            replacement = initialReplacement
+        }
         .task(id: find) {
             guard !find.isEmpty, let id = model.detail?.meeting.id else { preview = nil; return }
             try? await Task.sleep(for: .milliseconds(200))

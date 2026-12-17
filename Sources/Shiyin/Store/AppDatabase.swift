@@ -1443,6 +1443,11 @@ final class AppDatabase: @unchecked Sendable {
         return true
     }
 
+    /// 這場逐字稿每一段的字（「一起改逐字稿」的候選在記憶體裡數，規則同 countOccurrences 的段數，upstream R163）
+    func segmentTexts(_ meetingId: Int64) throws -> [String] {
+        try pool.read { db in try String.fetchAll(db, sql: "SELECT text FROM segments WHERE meeting_id = ?", arguments: [meetingId]) }
+    }
+
     /// 取代前先算會改到幾處（upstream c4ebea78、design §135.4）：比對同 replace，逐字稿看這場所有的段落（即時逐字稿的也會被改）
     func countOccurrences(_ meetingId: Int64, find: String) throws -> ReplaceResult {
         guard !find.isEmpty else { return ReplaceResult(segmentsChanged: 0, notesChanged: false) }

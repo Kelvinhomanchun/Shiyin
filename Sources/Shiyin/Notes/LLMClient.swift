@@ -259,6 +259,12 @@ extension LLMProvider {
     }
 }
 
+/// 使用者在等這次的結果（提問、測試整理工具，upstream 704a31b1、design §136.2）：整理工具能加快的就加快，每種整理工具自己決定怎麼做；
+/// 背景的整理會議紀錄不是。KelNote 沒有 upstream 的 LLMUse（那是給雲端的用量標頭），只留這一個旗標
+enum LLMWaiting {
+    @TaskLocal static var userWaiting = false
+}
+
 /// 產生會議紀錄的入口（design §8.4、§19）。
 /// 輸出一律用 JSON schema 限制；逐字稿校正（design §17.4）用同一套呼叫方式，只是格式不同
 @MainActor

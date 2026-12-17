@@ -18,9 +18,11 @@ extension AppModel {
         editingNoteItem = nil
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard canEditNotes, let id = detail?.meeting.id, var notes = detail?.notes, !trimmed.isEmpty,
-              notes.text(at: ref) != trimmed else { return }
+              let old = notes.text(at: ref), old != trimmed else { return }
         notes.setText(trimmed, at: ref)
         saveEditedNotes(notes, meetingId: id)
+        // 換掉一個詞、逐字稿還有舊的寫法時建議一起改（upstream R163）
+        offerTermFix(meetingId: id, old: old, new: trimmed)
     }
 
     /// 開始改一條待辦，游標先放在 field
@@ -49,6 +51,9 @@ extension AppModel {
         notes.actionItems[index].task = task
         notes.actionItems[index].due = due
         saveEditedNotes(notes, meetingId: id)
+        // 負責人、事項換掉一個詞時建議一起改逐字稿（upstream R163；KelNote 的待辦是分欄改的，負責人改名最常用到）
+        if old.owner != owner, !old.owner.isEmpty, !owner.isEmpty { offerTermFix(meetingId: id, old: old.owner, new: owner) }
+        else if old.task != task { offerTermFix(meetingId: id, old: old.task, new: task) }
     }
 
     /// 刪除一條紀錄：不確認，可以用「復原上一版會議紀錄」還原

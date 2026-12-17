@@ -8,6 +8,30 @@ struct ClaudeCLI: LLMBackend {
 
     func generateJSON(system: String, prompt: String, format: LLMClient.OutputFormat, images: [LLMImage],
                       onStart: (Subprocess) -> Void) async throws -> Data {
+        guard LLMWaiting.userWaiting else {
+            return try await run(system: system, prompt: prompt, format: format, images: images, onStart: onStart)
+        }
+        do {
+            return try await run(system: system, prompt: prompt, format: format, images: images, onStart: onStart, effort: Self.waitingEffort)
+        } catch let error as LLMError where Self.mentionsEffort(error) {
+            log.info("claude rejected --effort, retrying without it")
+            return try await run(system: system, prompt: prompt, format: format, images: images, onStart: onStart)
+        }
+    }
+
+    /// 使用者在等（LLMWaiting.userWaiting）時用 Claude Code 自己那層的 --effort low（upstream b5f05784、704a31b1）：跟模型無關，
+    /// 模型照設定。使用者自己的設定可能是最高的思考強度（xhigh 時一題問 4 分鐘還沒出字）；背景的整理照使用者的設定
+    nonisolated static let waitingEffort = "low"
+
+    /// 舊版不認得這個參數（「error: unknown option '--effort'」這類）時拿掉再試一次。只看到 effort 不算：
+    /// 值不支援時的警告也會出現在錯誤的尾巴，別的原因失敗時不能因為它把整題再跑一次（upstream f579a940）
+    nonisolated static func mentionsEffort(_ error: LLMError) -> Bool {
+        let message = error.localizedDescription.lowercased()
+        return message.contains("effort") && (message.contains("unknown option") || message.contains("unrecognized"))
+    }
+
+    private func run(system: String, prompt: String, format: LLMClient.OutputFormat, images: [LLMImage],
+                     onStart: (Subprocess) -> Void, effort: String? = nil) async throws -> Data {
         guard let exe = Paths.findTool("claude") else { throw LLMError.notInstalled("claude") }
         let dir = try Paths.makeTempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -17,6 +41,7 @@ struct ClaudeCLI: LLMBackend {
         var args = ["-p"] + (streaming ? ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] : ["--output-format", "json"])
             + ["--tools", "", "--no-session-persistence", "--strict-mcp-config", "--system-prompt", system, "--json-schema", format.schema]
         if !model.isEmpty { args += ["--model", model] }
+        if let effort { args += ["--effort", effort] }
         let process = Subprocess(exe, args, directory: dir)
         onStart(process)
         let input = streaming ? try Self.streamMessage(prompt, images: images) : Data(prompt.utf8)

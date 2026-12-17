@@ -251,6 +251,10 @@ struct NotesPage: View {
     @State private var base: MeetingNotes?
     /// 心智圖的縮放（design §65）：換會議時這個 view 跟著換，回到預設；切回條列時清掉
     @State private var mindMapZoom: Double?
+    /// 條列分批畫到第幾塊（upstream design §21.12）：換會議時這個 view 跟著換；從編輯、心智圖、人物切回條列時歸零，一樣分批畫
+    @State private var shownBlocks = 0
+    /// 畫完一次了：之後紀錄變了（多一段、看別的版本）一律整頁畫，不然前面多出一段時後面的段落會暫時不見、正在就地改的字也跟著不見
+    @State private var drawnAll = false
 
     var body: some View {
         if let current = editing {
@@ -265,19 +269,23 @@ struct NotesPage: View {
                 PeopleNotes(detail: detail, notes: notes)
             }
         } else if let notes = detail.notes, !notes.isEmpty {
+            // 分批畫（upstream 9c0db2e5）：長會議的紀錄一次排版要 0.2 秒以上，先畫頁首和填滿畫面的前幾段，其他的一塊一塊補上，
+            // 中間讓出主執行緒。圖、工作坊（fork）跟摘要一起在第一次畫
+            let blocks = NotesBlocks(notes)
+            let visible = snapshotMode || drawnAll ? .max : max(shownBlocks, blocks.initial)
             ReadingColumn {
                 header(notes)
-                if !notes.summary.isEmpty {
+                if blocks.shows(.summary, within: visible) {
                     NotesSection(title: String(localized: "摘要"), copyText: MeetingNotes.copyText(notes.summary)) { ItemList(items: notes.summary, detail: detail) { .summary($0) } }
                 }
                 // 會議紀錄的圖（fork）：摘要後面；使用者按了才建議、才畫
                 DiagramsSection(detail: detail)
                 // 工作坊（fork）：範本是工作坊的會議
                 if detail.isWorkshop { WorkshopSection(detail: detail) }
-                if !notes.decisions.isEmpty {
+                if blocks.shows(.decisions, within: visible) {
                     NotesSection(title: String(localized: "決議"), copyText: MeetingNotes.copyText(notes.decisions)) { ItemList(items: notes.decisions, detail: detail) { .decisions($0) } }
                 }
-                if !notes.actionItems.isEmpty {
+                if blocks.shows(.actionItems, within: visible) {
                     NotesSection(title: String(localized: "待辦"), copyText: MeetingNotes.copyText(notes.actionItems)) {
                         // 加到提醒事項（design §52.2、R76.1）：垃圾桶裡的會議不顯示
                         if detail.meeting.deletedAt == nil {
@@ -291,34 +299,53 @@ struct NotesPage: View {
                         ActionItemsTable(items: notes.actionItems, detail: detail) { .actionItems($0) }
                     }
                 }
-                if !notes.openQuestions.isEmpty {
+                if blocks.shows(.openQuestions, within: visible) {
                     NotesSection(title: String(localized: "未決問題"), copyText: MeetingNotes.copyText(notes.openQuestions)) { ItemList(items: notes.openQuestions, detail: detail) { .openQuestions($0) } }
                 }
-                if !notes.topics.isEmpty {
+                if blocks.shows(.topics(0), within: visible) {
                     NotesSection(title: String(localized: "議題"), copyText: MeetingNotes.copyText(notes.topics)) {
                         VStack(alignment: .leading, spacing: 22) {
                             ForEach(Array(notes.topics.enumerated()), id: \.offset) { t, topic in
-                                VStack(alignment: .leading, spacing: 10) {
-                                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                        TimeButton(time: topic.start)
-                                        Text(NotesSearch.highlight(topic.title, model.notesQuery)).contentTitleFont(16)
+                                if blocks.shows(NotesBlocks.topic(t), within: visible) {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                            TimeButton(time: topic.start)
+                                            Text(NotesSearch.highlight(topic.title, model.notesQuery)).contentTitleFont(16)
+                                        }
+                                        ItemList(items: topic.points, detail: detail) { .topicPoint(t, $0) }
                                     }
-                                    ItemList(items: topic.points, detail: detail) { .topicPoint(t, $0) }
                                 }
                             }
                         }
                     }
                 }
                 ForEach(Array(notes.custom.enumerated()), id: \.offset) { c, section in
-                    if !section.items.isEmpty {
+                    if blocks.shows(.custom(c), within: visible) {
                         NotesSection(title: section.title, copyText: MeetingNotes.copyText(section.items)) { ItemList(items: section.items, detail: detail) { .custom(c, $0) } }
                     }
                 }
-                if let by = detail.meeting.notesBy {
+                if let by = detail.meeting.notesBy, visible >= blocks.count {
                     Text("由 \(LLMProvider(rawValue: by)?.shortLabel ?? by) 整理．\(templateName)")
                         .contentFont(.caption)
                         .foregroundStyle(.tertiary)
                 }
+            }
+            // 每塊之間睡一下：讓主執行緒畫出這一塊、處理滑鼠鍵盤，再補下一塊；換會議、換分頁時 view 不見了就停。
+            // 還沒畫完時紀錄換了（看別的版本）照新的段落重新補到底
+            .task(id: blocks) {
+                while !drawnAll {
+                    if max(shownBlocks, blocks.initial) >= blocks.count {
+                        drawnAll = true
+                        break
+                    }
+                    try? await Task.sleep(for: .milliseconds(1))
+                    if Task.isCancelled { return }
+                    shownBlocks = max(shownBlocks, blocks.initial) + 1
+                }
+            }
+            .onDisappear {   // 切到編輯、心智圖、人物：回來時再分批畫
+                shownBlocks = 0
+                drawnAll = false
             }
         } else if detail.isWorkshop {
             // 工作坊（fork）：還沒錄音、還沒整理時，頁面就是「事前準備」
@@ -1020,5 +1047,61 @@ struct NotesSearchField: View {
         // ⌘F：在會議紀錄分頁時聚焦這裡（逐字稿分頁有自己的 ⌘F）
         .background(Button("搜尋") { focused = true }.keyboardShortcut("f").hidden())
         .onChange(of: model.detail?.meeting.id) { _, _ in model.notesQuery = "" }
+    }
+}
+
+/// 條列分批畫的塊（design §21.12）：依畫面上的順序，摘要、決議、待辦、未決問題各一塊，議題每 4 個一塊，自訂段落各一塊；
+/// 空的段落不算（不畫，也不多等一輪）。頁首、提示條一開始就畫，頁尾「由…整理」跟最後一塊一起出現。
+/// 條列加了段落要在這裡加一種，畫面用 `shows` 問
+struct NotesBlocks: Equatable {
+    enum Kind: Hashable {
+        case summary, decisions, actionItems, openQuestions
+        /// 第幾組議題（每組 topicsPerBlock 個）
+        case topics(Int)
+        /// 第幾個自訂段落
+        case custom(Int)
+    }
+
+    static let topicsPerBlock = 4
+    /// 第一次畫的條數：大約填滿一個畫面多一點（一條一到三行）
+    static let initialItems = 24
+
+    let kinds: [Kind]
+    /// 第一次畫幾塊：累積到 initialItems 條為止，至少一塊
+    let initial: Int
+    /// 每一段在第幾塊（`shows` 每個議題都問一次）
+    private let position: [Kind: Int]
+
+    init(_ notes: MeetingNotes) {
+        var blocks: [(kind: Kind, items: Int)] = []
+        for (kind, count) in [(Kind.summary, notes.summary.count), (.decisions, notes.decisions.count),
+                              (.actionItems, notes.actionItems.count), (.openQuestions, notes.openQuestions.count)] where count > 0 {
+            blocks.append((kind, count))
+        }
+        for start in stride(from: 0, to: notes.topics.count, by: Self.topicsPerBlock) {
+            let group = notes.topics[start..<min(start + Self.topicsPerBlock, notes.topics.count)]
+            blocks.append((.topics(start / Self.topicsPerBlock), group.reduce(0) { $0 + 1 + $1.points.count }))   // 議題名稱算一條
+        }
+        for (c, section) in notes.custom.enumerated() where !section.items.isEmpty {
+            blocks.append((.custom(c), section.items.count))
+        }
+        kinds = blocks.map(\.kind)
+        position = Dictionary(uniqueKeysWithValues: kinds.enumerated().map { ($1, $0) })
+        var total = 0, shown = 0
+        while shown < blocks.count, total < Self.initialItems {
+            total += blocks[shown].items
+            shown += 1
+        }
+        initial = max(shown, 1)
+    }
+
+    var count: Int { kinds.count }
+
+    /// 第 t 個議題在哪一組
+    static func topic(_ t: Int) -> Kind { .topics(t / topicsPerBlock) }
+
+    /// 畫到 visible 塊時這一段畫不畫；空的段落不畫
+    func shows(_ kind: Kind, within visible: Int) -> Bool {
+        position[kind].map { $0 < visible } ?? false
     }
 }
