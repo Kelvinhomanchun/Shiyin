@@ -59,7 +59,12 @@ struct TranscriptionOptions: Codable {
         var qwenGuard: Bool?
         var qwenCutsAny: Bool?
         var qwenSplitMixed: Bool?
+        /// whisper 照 Qwen3-ASR 的分段（先辨識說話者、在換人處和安靜處切，每段最長 qwenChunkSeconds）；nil 照模型（`whisperByTurns`）
+        var whisperTurns: Bool?
     }
+
+    /// whisper 照說話者和安靜處切成短段再轉（design §138.5、D269）：large-v3-turbo 一次轉長的一段會跳過整句；Breeze 照舊從檔案依序讀
+    var whisperByTurns: Bool { tuning?.whisperTurns ?? (model == nil && language.usesTurbo) }
 
     init() {}
 
@@ -194,6 +199,7 @@ struct TranscriptionPipeline {
             let channels = try await AudioDecoder.decodeChannels(audio)
             if channels.count == 2 { return try await runSplit(microphone: channels[0], system: channels[1]) }
         }
+        if options.engine == .breeze, options.whisperByTurns { return try await runWhisperTurns(audio) }
         if options.engine == .breeze { return try await runStreaming(audio) }
         let samples = try await AudioDecoder.decode(audio)
         guard shouldContinue() else { return nil }
@@ -302,10 +308,33 @@ struct TranscriptionPipeline {
                                    diarizationQuality: quality)
     }
 
-    // MARK: Qwen3-ASR（design §32.4）
+    // MARK: 先辨識說話者再分段轉錄：Qwen3-ASR（design §32.4）、large-v3-turbo（§138.5）
 
-    /// 先解碼整段、先辨識說話者，再依說話者片段和安靜處分段轉錄；段落的時間就是分段的時間，說話者是那一段重疊最多的人
+    /// Qwen3-ASR：照說話者和安靜處切的段一段一段轉（design §32.4）
     private func runQwen(_ audio: URL) async throws -> TranscriptionResult? {
+        let (language, glossary, retry, useGuard) = (options.language, options.glossary, options.tuning?.qwenRetry ?? true, options.tuning?.qwenGuard ?? true)
+        let (modelPath, encoderPath) = (ModelStore.path(.qwen).path, ModelStore.path(.qwenEncoder).path)
+        return try await runByTurns(audio) { samples, chunks, control in
+            try QwenEngine.transcribe(samples: samples, chunks: chunks, modelPath: modelPath, encoderPath: encoderPath, language: language,
+                                      glossary: glossary, control: control, retry: retry, guard: useGuard)
+        }
+    }
+
+    /// large-v3-turbo（日文、韓文，design §138.5、D269）：一次轉長的一段（從檔案依序讀，每段 10 分鐘）turbo 會跳過整句，改照 Qwen3-ASR 的分段
+    private func runWhisperTurns(_ audio: URL) async throws -> TranscriptionResult? {
+        let prompt = WhisperEngine.prompt(glossary: options.glossary, language: options.language, style: options.tuning?.promptStyle)
+        let (path, code, tuning, glossary) = (modelPath, options.language.whisperCode, options.tuning, options.glossary)
+        return try await runByTurns(audio) { samples, chunks, control in
+            try WhisperEngine.transcribe(samples: samples, chunks: chunks.map(\.range), modelPath: path, prompt: prompt, glossary: glossary,
+                                         language: code, control: control, tuning: tuning)
+        }
+    }
+
+    /// 先解碼整段、先辨識說話者，再依說話者片段和安靜處分段（`QwenEngine.chunks`），transcribe 在背景一段一段轉；
+    /// 段落的時間就是分段的時間，說話者是那一段重疊最多的人
+    private func runByTurns(_ audio: URL,
+                            transcribe: @escaping @Sendable ([Float], [QwenEngine.Chunk], WhisperEngine.Control) throws -> [TranscribedSegment])
+        async throws -> TranscriptionResult? {
         stage(String(localized: "讀取錄音"))
         let samples = try await AudioDecoder.decode(audio)
         guard shouldContinue() else { return nil }
@@ -329,12 +358,7 @@ struct TranscriptionPipeline {
         setCancel { control.cancel() }
         let chunks = QwenEngine.chunks(samples, turns: output?.turns ?? [], maxSeconds: options.tuning?.qwenChunkSeconds ?? QwenEngine.maxChunkSeconds,
                                        anyChange: options.tuning?.qwenCutsAny ?? false, splitMixed: options.tuning?.qwenSplitMixed ?? true)
-        let (language, glossary, retry, useGuard) = (options.language, options.glossary, options.tuning?.qwenRetry ?? true, options.tuning?.qwenGuard ?? true)
-        let (modelPath, encoderPath) = (ModelStore.path(.qwen).path, ModelStore.path(.qwenEncoder).path)
-        let segments = try await Task.detached(priority: .userInitiated) {
-            try QwenEngine.transcribe(samples: samples, chunks: chunks, modelPath: modelPath, encoderPath: encoderPath, language: language,
-                                      glossary: glossary, control: control, retry: retry, guard: useGuard)
-        }.value
+        let segments = try await Task.detached(priority: .userInitiated) { try transcribe(samples, chunks, control) }.value
         guard shouldContinue() else { return nil }
         var speakers: [Int?] = segments.map { _ in nil }
         var voices: [Int: SpeakerVoice] = [:]
