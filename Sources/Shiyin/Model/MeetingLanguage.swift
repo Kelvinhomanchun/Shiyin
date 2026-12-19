@@ -21,6 +21,8 @@ struct LanguageProfile: Decodable {
         let qwen: String?
         /// Qwen3-ASR 的輸出轉台灣繁體（design §32.5）
         let traditional: Bool
+        /// fork：用 Qwen3-ASR 的微調版（粵語是 cantonese，Koelony 的香港廣東話版）；nil 用標準版
+        let qwenVariant: String?
     }
     struct WhisperPrompt: Decodable {
         let base: String

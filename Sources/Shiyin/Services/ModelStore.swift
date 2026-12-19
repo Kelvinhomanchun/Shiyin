@@ -8,7 +8,10 @@ import Observation
 @Observable
 final class ModelStore: NSObject {
     enum Model: String, CaseIterable, Sendable {
-        case breeze, japanese, languageDetection, qwen, qwenEncoder
+        case breeze, japanese, languageDetection, qwen, qwenEncoder, cantonese, cantoneseEncoder
+
+        /// Qwen3-ASR 的語言模型（標準版或廣東話微調版）
+        var isQwen: Bool { self == .qwen || self == .cantonese }
     }
 
     struct ModelInfo: Sendable {
@@ -74,6 +77,22 @@ final class ModelStore: NSObject {
         size: 355_709_344,
         sha256: "46c1d533af3f354ceb37ce855dbceff7da7fa7cf1e6a523df3b13440bd164c0d")
 
+    /// fork：Koelony 的香港廣東話微調版 Qwen3-ASR 1.7B q8_0 和它的音訊編碼器，固定 commit（Apache-2.0）。
+    /// 2026-12-20 用使用者的 8 場廣東話會議比過：使用者改過的 77 個字，標準版自己寫對 13 個、微調版 31 個，速度一樣
+    nonisolated static let cantonese = ModelInfo(
+        name: String(localized: "Qwen3-ASR 1.7B 廣東話（香港）（q8_0）"),
+        filename: "qwen3-asr-1.7b-cantonese-hk-q8_0.gguf",
+        url: URL(string: "https://huggingface.co/koelony/Qwen3-ASR-1.7B-Cantonese-HK-GGUF/resolve/5ac783d9aea3e614c4aaed465c5c6cd9afabd209/Qwen3-ASR-1.7B-Cantonese-HK-Q8_0.gguf")!,
+        size: 1_834_422_208,
+        sha256: "318043e4f24251529987ca7ee1ba13ea27f609fb53bb81dde5507796ec0bc8a5")
+
+    nonisolated static let cantoneseEncoder = ModelInfo(
+        name: String(localized: "Qwen3-ASR 廣東話（香港）音訊編碼器（q8_0）"),
+        filename: "qwen3-asr-1.7b-cantonese-hk-mmproj-q8_0.gguf",
+        url: URL(string: "https://huggingface.co/koelony/Qwen3-ASR-1.7B-Cantonese-HK-GGUF/resolve/5ac783d9aea3e614c4aaed465c5c6cd9afabd209/Qwen3-ASR-1.7B-Cantonese-HK.mmproj-Q8_0.gguf")!,
+        size: 355_709_216,
+        sha256: "41335001caef035a1fd426a5409b4825a5804b0908937cf73e64d1b2a30745b5")
+
     nonisolated static func info(_ model: Model) -> ModelInfo {
         switch model {
         case .breeze: return breeze
@@ -81,6 +100,8 @@ final class ModelStore: NSObject {
         case .languageDetection: return languageDetection
         case .qwen: return qwen
         case .qwenEncoder: return qwenEncoder
+        case .cantonese: return cantonese
+        case .cantoneseEncoder: return cantoneseEncoder
         }
     }
 
@@ -90,13 +111,30 @@ final class ModelStore: NSObject {
         let t = language.profile.transcription
         switch t.model {
         case "turbo": return .japanese
-        case "qwen": return .qwen
+        // fork：語言檔有 qwenVariant（粵語的 cantonese）就用微調版
+        case "qwen": return t.qwenVariant == "cantonese" ? .cantonese : .qwen
         default: return t.engineSetting && t.qwen != nil && AppSettings.transcriptionEngine == "qwen" ? .qwen : .breeze
         }
     }
 
     /// 這個模型要的檔案：Qwen3-ASR 是語言模型加音訊編碼器兩個檔，一起下載、一起算裝好
-    nonisolated static func files(of model: Model) -> [Model] { model == .qwen ? [.qwen, .qwenEncoder] : [model] }
+    nonisolated static func files(of model: Model) -> [Model] {
+        switch model {
+        case .qwen: return [.qwen, .qwenEncoder]
+        case .cantonese: return [.cantonese, .cantoneseEncoder]
+        default: return [model]
+        }
+    }
+
+    /// Qwen3-ASR 這一場實際要用的模型（fork）：要用的那一個下載好了就用它；廣東話微調版還沒下載好、標準版已經有時先用標準版，
+    /// 不用 macOS 內建（微調版在背景下載，好了以後的會議才用它）。都沒有是 nil
+    nonisolated static func qwenModel(for language: MeetingLanguage) -> Model? {
+        let wanted = transcription(for: language)
+        guard wanted.isQwen else { return nil }
+        if isDownloaded(wanted) { return wanted }
+        if wanted == .cantonese && isDownloaded(.qwen) { return .qwen }
+        return nil
+    }
 
     nonisolated static func path(_ model: Model) -> URL { Paths.modelsDir.appendingPathComponent(info(model).filename) }
 

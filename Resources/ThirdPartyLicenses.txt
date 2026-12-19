@@ -9,6 +9,10 @@ Shiyin uses the following open-source software. Their license terms follow, verb
 - FluidAudio 0.17.7 (Apache-2.0) https://github.com/FluidInference/FluidAudio
   and the third-party components it includes (FluidAudio ThirdPartyLicenses/)
 
+Speech models KelNote downloads when needed (not bundled): Breeze ASR 25, Whisper, Qwen3-ASR 1.7B (Apache-2.0),
+and for Cantonese meetings the Hong Kong Cantonese fine-tune of Qwen3-ASR 1.7B by Koelony (Apache-2.0)
+https://huggingface.co/koelony/Qwen3-ASR-1.7B-Cantonese-HK-GGUF
+
 
 ================================================================================
 whisper.cpp b5454: LICENSE

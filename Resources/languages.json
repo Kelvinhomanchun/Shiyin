@@ -230,7 +230,8 @@
     "engineSetting": false,
     "whisper": "yue",
     "qwen": "Cantonese",
-    "traditional": true
+    "traditional": true,
+    "qwenVariant": "cantonese"
    },
    "scriptFixes": [
     {

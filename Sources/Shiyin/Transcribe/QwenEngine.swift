@@ -197,7 +197,8 @@ enum QwenEngine {
 
     /// 載入模型、逐段轉錄、釋放模型。回傳的段落時間是分段的時間（秒）。中文會議的文字已經轉成台灣繁體
     static func transcribe(samples: [Float], chunks: [Chunk], modelPath: String, encoderPath: String, language: MeetingLanguage,
-                           glossary: [String], control: WhisperEngine.Control, retry: Bool = true, guard useGuard: Bool = true) throws -> [TranscribedSegment] {
+                           glossary: [String], control: WhisperEngine.Control, retry: Bool = true, guard useGuard: Bool = true,
+                           tuned: Bool = false) throws -> [TranscribedSegment] {
         let threads = Int32(max(2, min(8, ProcessInfo.processInfo.activeProcessorCount - 2)))
         guard let engine = qwen_load(modelPath, encoderPath, contextTokens, threads, true) else { throw WhisperError.loadFailed }
         // 算進結束 app 時要等的 context（design §20.12）：還在 GPU 上算的時候 exit 會 abort
@@ -215,6 +216,7 @@ enum QwenEngine {
                                      retry: retry, guardMedian: useGuard ? median : nil, depth: 0) {
                     var text = piece.text
                     if language.profile.transcription.traditional { text = language.profile.fixScript(ChineseScript.toTaiwan(text)) }
+                    if tuned { text = tunedText(text) }
                     guard !text.isEmpty else { continue }
                     // 詞彙表被照抄成一句（design §6.2）：輸出是簡體，詞彙可能是繁體或簡體，轉換前後都比
                     if [piece.text, text].contains(where: { WhisperEngine.echoesGlossary($0, prompt: context, glossary: glossary) }) { continue }
@@ -227,6 +229,18 @@ enum QwenEngine {
         }
         if segments.isEmpty { throw WhisperError.empty }
         return segments
+    }
+
+    /// fork：廣東話微調版的輸出大多是香港繁體（返、畀、噉照留），但還會夾幾個簡體字（户、帮、个、吓），所以照樣先轉繁體、套粵語的字（上面）；
+    /// 這裡只把中文和英文之間的空格拿掉，跟標準版、以前的逐字稿同一種寫法（搜尋、用詞修正、詞彙表比對都照舊）；英文字和英文字之間的空格留著
+    static func tunedText(_ text: String) -> String {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "debugTunedRaw") { return text }   // 評估用：看微調版原本的輸出
+        #endif
+        let cjk = "[\\u3000-\\u303F\\u3400-\\u9FFF\\uF900-\\uFAFF\\uFF00-\\uFFEF]"
+        var out = text.replacingOccurrences(of: "(?<=\(cjk)) +(?=[A-Za-z0-9])", with: "", options: .regularExpression)
+        out = out.replacingOccurrences(of: "(?<=[A-Za-z0-9.%]) +(?=\(cjk))", with: "", options: .regularExpression)
+        return out
     }
 
     /// 一段：壞掉（到達 max_tokens、壓縮比 > 2.4、同一片段連續重複 5 次以上）就重試、切半、修剪（§32.4）

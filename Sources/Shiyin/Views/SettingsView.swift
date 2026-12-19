@@ -1161,7 +1161,7 @@ struct RecordingSettings: View {
         let space = MeetingLanguage.ui(zh: "", en: " ")
         var text = space + String(localized: "\(MeetingLanguage.uiNames(model: "turbo"))會議改用 Whisper large-v3-turbo（574 MB）。")
         let qwen = MeetingLanguage.uiNames(model: "qwen")
-        if !qwen.isEmpty { text += space + String(localized: "\(qwen)會議一律用 Qwen3-ASR。") }
+        if !qwen.isEmpty { text += space + String(localized: "\(qwen)會議一律用 Qwen3-ASR 的香港廣東話版。") }
         return text
     }
     @AppStorage(AppSettings.defaultMeetingLanguageKey) private var meetingLanguage: MeetingLanguage = .systemDefault
@@ -1413,9 +1413,13 @@ struct ModelRows: View {
                  start: { model.models.startAll(.qwen) }, pause: { model.models.pauseAll(.qwen) },
                  delete: { model.models.deleteAll(.qwen); model.refreshEnvironment() }, deleteDisabled: transcribing,
                  speed: { model.models.speed(.qwen) })
-        Text(MeetingLanguage.uiNames(model: "qwen").isEmpty ? String(localized: "正式轉錄選「Qwen3-ASR」時用，2.5 GB。")
-             : String(localized: "正式轉錄選「Qwen3-ASR」時用；\(MeetingLanguage.uiNames(model: "qwen"))會議一律用。2.5 GB。"))
-            .font(.caption).foregroundStyle(.secondary)
+        Text("正式轉錄選「Qwen3-ASR」時用，2.5 GB。廣東話會議的香港版還沒下載好時也先用它。").font(.caption).foregroundStyle(.secondary)
+        // fork：廣東話會議用 Koelony 的香港廣東話微調版
+        ModelRow(title: String(localized: "Qwen3-ASR 1.7B 廣東話（香港）（q8_0，含音訊編碼器）"), state: model.models.combinedState(.cantonese),
+                 start: { model.models.startAll(.cantonese) }, pause: { model.models.pauseAll(.cantonese) },
+                 delete: { model.models.deleteAll(.cantonese); model.refreshEnvironment() }, deleteDisabled: transcribing,
+                 speed: { model.models.speed(.cantonese) })
+        Text("廣東話會議用，2.2 GB。香港廣東話的微調版（Koelony），照香港口語寫、中英夾雜比較準。").font(.caption).foregroundStyle(.secondary)
         ModelRow(title: ModelStore.japanese.name, state: model.models.state(.japanese),
                  start: { model.models.start(.japanese) }, pause: { model.models.pause(.japanese) },
                  delete: { model.models.delete(.japanese); model.refreshEnvironment() }, deleteDisabled: transcribing,

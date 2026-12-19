@@ -482,6 +482,7 @@ struct TranscriptTab: View {
         case .japanese:
             return String(localized: "這場會議是在模型下載好之前，用 macOS 內建辨識轉錄的。可以用\(MeetingLanguage.uiNames(model: "turbo"))轉錄模型重新轉錄，通常比較準。")
         case .qwen: return String(localized: "這場會議是在模型下載好之前，用 macOS 內建辨識轉錄的。可以用 Qwen3-ASR 重新轉錄，通常比較準。")
+        case .cantonese: return String(localized: "這場會議是在模型下載好之前，用 macOS 內建辨識轉錄的。可以用 Qwen3-ASR 的香港廣東話版重新轉錄，通常比較準。")
         default: return String(localized: "這場會議是在模型下載好之前，用 macOS 內建辨識轉錄的。可以用 Breeze 重新轉錄，通常比較準。")
         }
     }

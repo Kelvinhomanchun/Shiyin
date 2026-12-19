@@ -69,7 +69,11 @@ struct TranscriptionOptions: Codable {
     init() {}
 
     /// 寫進 meetings.transcribed_with（design §21.17）
-    var transcribedWith: String { engine == .system ? "system" : engine == .qwen ? "qwen" : language.usesTurbo ? "japanese" : "breeze" }
+    /// fork：粵語用香港版 Qwen3-ASR 轉的記成 qwen-yue（標準版還是 qwen），看得出哪一場是用哪一版轉的
+    var transcribedWith: String {
+        engine == .system ? "system" : engine == .qwen ? (ModelStore.qwenModel(for: language) == .cantonese ? "qwen-yue" : "qwen")
+            : language.usesTurbo ? "japanese" : "breeze"
+    }
 
     /// local：使用者在這一場按了「改在這台電腦轉錄」（R50.5），不用企業伺服器
     @MainActor
@@ -84,8 +88,10 @@ struct TranscriptionOptions: Codable {
         // 企業伺服器（R50.1）：登入失效時也照樣選它，工作停著等重新登入（R49.4）
         if AppSettings.usesEnterpriseTranscription && !local { options.engine = .server }
         else if AppSettings.useSystemTranscriber { options.engine = .system }
-        else if ModelStore.isDownloaded(wanted) { options.engine = wanted == .qwen ? .qwen : .breeze }
-        else if wanted == .qwen && language.profile.transcription.engineSetting && ModelStore.isDownloaded(.breeze) { options.engine = .breeze }
+        else if ModelStore.isDownloaded(wanted) { options.engine = wanted.isQwen ? .qwen : .breeze }
+        // fork：廣東話微調版還沒下載好、已經有標準版 Qwen3-ASR 時先用標準版（runQwen 依 ModelStore.qwenModel 選檔）
+        else if wanted.isQwen && ModelStore.qwenModel(for: language) != nil { options.engine = .qwen }
+        else if wanted.isQwen && language.profile.transcription.engineSetting && ModelStore.isDownloaded(.breeze) { options.engine = .breeze }
         else { options.engine = .system }
         options.language = language
         options.glossary = glossary
@@ -190,7 +196,7 @@ struct TranscriptionPipeline {
     private func runFile(_ audio: URL) async throws -> TranscriptionResult? {
         if options.engine == .server { return try await runServer(audio) }
         if options.engine == .qwen {
-            guard ModelStore.isDownloaded(.qwen) else { throw WhisperError.modelMissing }
+            guard ModelStore.qwenModel(for: options.language) != nil else { throw WhisperError.modelMissing }
             return try await runQwen(audio)
         }
         guard options.engine == .system || FileManager.default.fileExists(atPath: modelPath) else { throw WhisperError.modelMissing }
@@ -313,10 +319,13 @@ struct TranscriptionPipeline {
     /// Qwen3-ASR：照說話者和安靜處切的段一段一段轉（design §32.4）
     private func runQwen(_ audio: URL) async throws -> TranscriptionResult? {
         let (language, glossary, retry, useGuard) = (options.language, options.glossary, options.tuning?.qwenRetry ?? true, options.tuning?.qwenGuard ?? true)
-        let (modelPath, encoderPath) = (ModelStore.path(.qwen).path, ModelStore.path(.qwenEncoder).path)
+        // fork：粵語用廣東話微調版（還沒下載好時用標準版）；兩個檔照 ModelStore.files 成對
+        let files = ModelStore.files(of: ModelStore.qwenModel(for: language) ?? .qwen)
+        let (modelPath, encoderPath) = (ModelStore.path(files[0]).path, ModelStore.path(files[1]).path)
+        let tuned = files[0] == .cantonese
         return try await runByTurns(audio) { samples, chunks, control in
             try QwenEngine.transcribe(samples: samples, chunks: chunks, modelPath: modelPath, encoderPath: encoderPath, language: language,
-                                      glossary: glossary, control: control, retry: retry, guard: useGuard)
+                                      glossary: glossary, control: control, retry: retry, guard: useGuard, tuned: tuned)
         }
     }
 

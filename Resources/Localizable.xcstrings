@@ -512,19 +512,19 @@
         }
       }
     },
-    "%@會議一律用 Qwen3-ASR。": {
+    "%@會議一律用 Qwen3-ASR 的香港廣東話版。": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ meetings always use Qwen3-ASR."
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@会议一律用 Qwen3-ASR。"
+            "value": "%@会议一律用 Qwen3-ASR 的香港广东话版。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ meetings always use the Hong Kong Cantonese version of Qwen3-ASR."
           }
         }
       }
@@ -3019,6 +3019,40 @@
         }
       }
     },
+    "Qwen3-ASR 1.7B 廣東話（香港）（q8_0）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3-ASR 1.7B 广东话（香港）（q8_0）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3-ASR 1.7B Cantonese (Hong Kong) (q8_0)"
+          }
+        }
+      }
+    },
+    "Qwen3-ASR 1.7B 廣東話（香港）（q8_0，含音訊編碼器）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3-ASR 1.7B 广东话（香港）（q8_0，含音频编码器）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3-ASR 1.7B Cantonese (Hong Kong) (q8_0, with audio encoder)"
+          }
+        }
+      }
+    },
     "Qwen3-ASR 1.7B（q8_0）": {
       "extractionState": "manual",
       "localizations": {
@@ -3066,6 +3100,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Qwen3-ASR 1.7B（阿里巴巴）"
+          }
+        }
+      }
+    },
+    "Qwen3-ASR 廣東話（香港）音訊編碼器（q8_0）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3-ASR 广东话（香港）音频编码器（q8_0）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3-ASR Cantonese (Hong Kong) audio encoder (q8_0)"
           }
         }
       }
@@ -14684,6 +14735,23 @@
         }
       }
     },
+    "已下載（2.2 GB）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已下载（2.2 GB）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloaded (2.2 GB)"
+          }
+        }
+      }
+    },
     "已下載（2.5 GB）": {
       "extractionState": "manual",
       "localizations": {
@@ -16927,6 +16995,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Red lines and what triggers push-back"
+          }
+        }
+      }
+    },
+    "廣東話會議用，2.2 GB。香港廣東話的微調版（Koelony），照香港口語寫、中英夾雜比較準。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "广东话会议用，2.2 GB。香港广东话的微调版（Koelony），照香港口语写、中英夹杂比较准。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For Cantonese meetings, 2.2 GB. A Hong Kong Cantonese fine-tune (Koelony): writes spoken Hong Kong Cantonese and handles Cantonese mixed with English better."
           }
         }
       }
@@ -27970,36 +28055,19 @@
         }
       }
     },
-    "正式轉錄選「Qwen3-ASR」時用，2.5 GB。": {
+    "正式轉錄選「Qwen3-ASR」時用，2.5 GB。廣東話會議的香港版還沒下載好時也先用它。": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Used when final transcription is set to Qwen3-ASR, 2.5 GB."
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正式转录选“Qwen3-ASR”时用，2.5 GB。"
+            "value": "正式转录选“Qwen3-ASR”时用，2.5 GB。广东话会议的香港版还没下载好时也先用它。"
           }
-        }
-      }
-    },
-    "正式轉錄選「Qwen3-ASR」時用；%@會議一律用。2.5 GB。": {
-      "extractionState": "manual",
-      "localizations": {
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Used when final transcription is set to Qwen3-ASR; %@ meetings always use it. 2.5 GB."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正式转录选“Qwen3-ASR”时用；%@会议一律用。2.5 GB。"
+            "value": "Used when transcription is set to Qwen3-ASR, 2.5 GB. Cantonese meetings also use it until the Hong Kong version has downloaded."
           }
         }
       }
@@ -36934,6 +37002,23 @@
         }
       }
     },
+    "轉錄模型 Qwen3-ASR 1.7B 廣東話（香港）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转录模型 Qwen3-ASR 1.7B 广东话（香港）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcription model Qwen3-ASR 1.7B Cantonese (Hong Kong)"
+          }
+        }
+      }
+    },
     "轉錄模型下載中 %lld%%（%@），下載好之前先用 macOS 內建辨識轉錄。": {
       "extractionState": "manual",
       "localizations": {
@@ -37321,7 +37406,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "文字稿还有 %lld 段写成“%@”，要一起改成“%@”吗？"
+            "value": "逐字稿还有 %lld 段写成“%@”，要一起改成“%@”吗？"
           }
         },
         "en": {
@@ -38282,6 +38367,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "这场会议是在模型下载好之前，用 macOS 内建识别转录的。可以用 Breeze 重新转录，通常比较准。"
+          }
+        }
+      }
+    },
+    "這場會議是在模型下載好之前，用 macOS 內建辨識轉錄的。可以用 Qwen3-ASR 的香港廣東話版重新轉錄，通常比較準。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这场会议是在模型下载好之前，用 macOS 内建识别转录的。可以用 Qwen3-ASR 的香港广东话版重新转录，通常比较准。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting was transcribed with macOS's built-in recognition before the model finished downloading. You can transcribe it again with the Hong Kong Cantonese version of Qwen3-ASR, which is usually more accurate."
           }
         }
       }

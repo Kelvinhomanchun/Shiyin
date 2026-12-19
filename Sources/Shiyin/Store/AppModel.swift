@@ -772,7 +772,8 @@ final class AppModel {
     func canUpgradeTranscript(_ meeting: Meeting) -> Bool {
         guard !AppSettings.useSystemTranscriber, !AppSettings.usesEnterpriseTranscription, meeting.hasAudio, meeting.deletedAt == nil,
               models.isInstalled(transcriptionFor: meeting.meetingLanguage) else { return false }
-        let older = ModelStore.transcription(for: meeting.meetingLanguage) == .qwen ? ["system", "breeze"] : ["system"]
+        // fork：粵語換成香港版之後，用標準版轉的舊會議不提示重新轉錄（重新轉錄會蓋掉使用者在逐字稿改過的字；要的話用選單的「重新轉錄」）
+        let older = ModelStore.transcription(for: meeting.meetingLanguage).isQwen ? ["system", "breeze"] : ["system"]
         return older.contains(meeting.transcribedWith)
     }
 
