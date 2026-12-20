@@ -64,7 +64,7 @@ final class ModelStore: NSObject {
 
     /// llama.cpp 官方轉檔的 Qwen3-ASR 1.7B q8_0 和它的音訊編碼器（mmproj），固定 commit（design §32.3、D105）
     nonisolated static let qwen = ModelInfo(
-        name: String(localized: "Qwen3-ASR 1.7B（q8_0）"),
+        name: String(localized: "Qwen3-ASR 1.7B 標準版（q8_0）"),
         filename: "qwen3-asr-1.7b-q8_0.gguf",
         url: URL(string: "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/36a678687ba7d07a74ca70ccb0e36902e005fb80/Qwen3-ASR-1.7B-Q8_0.gguf")!,
         size: 2_165_034_944,

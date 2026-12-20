@@ -74,7 +74,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
              String(localized: "偵測到線上會議時提醒錄音"), String(localized: "會議結束時自動停止錄音"), String(localized: "在螢幕上方顯示錄音島"),
              String(localized: "提醒與快捷鍵"), String(localized: "字幕"), "Zoom", "Teams", "Google Meet"]
         case .transcription:
-            [String(localized: "正式轉錄"), String(localized: "轉錄時辨識說話者"), String(localized: "說話者辨識的模型"),
+            [String(localized: "中文、英文的正式轉錄"), String(localized: "正式轉錄"), String(localized: "轉錄時辨識說話者"), String(localized: "說話者辨識的模型"),
              String(localized: "轉錄前消除喇叭的回音"),
              String(localized: "錄音中顯示即時逐字稿"), String(localized: "預設會議語言"), String(localized: "中文的字"),
              String(localized: "自動偵測會議語言"), String(localized: "翻譯"), String(localized: "顯示方式"), "Breeze", "Qwen", "Whisper", "Nemotron"]
@@ -1149,19 +1149,21 @@ struct RecordingSettings: View {
         case "system":
             return String(localized: "不用下載模型，速度快很多；但不參考詞彙表，英文專有名詞、人名比較容易錯。")
         case "qwen":
-            return String(localized: "會參考詞彙表，多人會議的漏字和同音字比 Breeze 少、速度快三成；阿里巴巴開源的模型，全程在這台 Mac 上跑、不連網，輸出會轉成台灣繁體；需要下載約 2.5 GB 的模型。")
+            return String(localized: "中文、英文會議用這個。會參考詞彙表，多人會議的漏字和同音字比 Breeze 少、速度快三成；阿里巴巴開源的模型，全程在這台 Mac 上跑、不連網，輸出會轉成台灣繁體；需要下載約 2.5 GB 的模型。")
                 + Self.otherEngines
         default:
-            return String(localized: "會參考詞彙表，中英夾雜、專有名詞比較準；聯發科開源的台灣模型，需要下載約 1.7 GB。") + Self.otherEngines
+            return String(localized: "中文、英文會議用這個。會參考詞彙表，中英夾雜、專有名詞比較準；聯發科開源的台灣模型，需要下載約 1.7 GB。") + Self.otherEngines
         }
     }
 
     /// 不跟著這個設定的語言（design §41.3）：「日文和韓文會議改用 Whisper large-v3-turbo（574 MB）。廣東話會議一律用 Qwen3-ASR。」
     static var otherEngines: String {
         let space = MeetingLanguage.ui(zh: "", en: " ")
-        var text = space + String(localized: "\(MeetingLanguage.uiNames(model: "turbo"))會議改用 Whisper large-v3-turbo（574 MB）。")
+        // fork：說清楚這兩種語言不跟這個設定，用自己的模型（使用者以為選單裡只有 1.7B 標準版、找不到廣東話版）
+        var text = space + String(localized: "不跟這個設定的語言：")
+        text += space + String(localized: "\(MeetingLanguage.uiNames(model: "turbo"))會議用 Whisper large-v3-turbo（574 MB）。")
         let qwen = MeetingLanguage.uiNames(model: "qwen")
-        if !qwen.isEmpty { text += space + String(localized: "\(qwen)會議一律用 Qwen3-ASR 的香港廣東話版。") }
+        if !qwen.isEmpty { text += space + String(localized: "\(qwen)會議用 Qwen3-ASR 1.7B 廣東話（香港）版，到「模型與空間」看得到。") }
         return text
     }
     @AppStorage(AppSettings.defaultMeetingLanguageKey) private var meetingLanguage: MeetingLanguage = .systemDefault
@@ -1292,13 +1294,13 @@ struct RecordingSettings: View {
     private var transcriptionSections: some View {
         Section("轉錄") {
             // 正式轉錄引擎（R4.1、design §6.2.1、D11；Qwen3-ASR 見 §32.6）
-            Picker("正式轉錄", selection: $engine) {
+            Picker("中文、英文的正式轉錄", selection: $engine) {
                 // 企業伺服器（R50.1）：登入過才有
                 if let account = EnterpriseServer.shared.account {
                     Text("企業伺服器（\(account.serverName)）").tag("server")
                 }
                 Text("Breeze ASR 25（聯發科，建議）").tag("breeze")
-                Text("Qwen3-ASR 1.7B（阿里巴巴）").tag("qwen")
+                Text("Qwen3-ASR 1.7B 標準版（阿里巴巴）").tag("qwen")
                 Text("macOS 內建").tag("system")
             }
             .onChange(of: engine) { _, _ in
@@ -1409,11 +1411,11 @@ struct ModelRows: View {
                  delete: { model.models.delete(); model.refreshEnvironment() }, deleteDisabled: transcribing,
                  speed: { model.models.speed(.breeze) })
         Text("中文、英文會議用，1.66 GB。").font(.caption).foregroundStyle(.secondary)
-        ModelRow(title: String(localized: "Qwen3-ASR 1.7B（q8_0，含音訊編碼器）"), state: model.models.combinedState(.qwen),
+        ModelRow(title: String(localized: "Qwen3-ASR 1.7B 標準版（q8_0，含音訊編碼器）"), state: model.models.combinedState(.qwen),
                  start: { model.models.startAll(.qwen) }, pause: { model.models.pauseAll(.qwen) },
                  delete: { model.models.deleteAll(.qwen); model.refreshEnvironment() }, deleteDisabled: transcribing,
                  speed: { model.models.speed(.qwen) })
-        Text("正式轉錄選「Qwen3-ASR」時用，2.5 GB。廣東話會議的香港版還沒下載好時也先用它。").font(.caption).foregroundStyle(.secondary)
+        Text("中文、英文會議的正式轉錄選「Qwen3-ASR 1.7B 標準版」時用，2.5 GB。廣東話會議的香港版還沒下載好時也先用它。").font(.caption).foregroundStyle(.secondary)
         // fork：廣東話會議用 Koelony 的香港廣東話微調版
         ModelRow(title: String(localized: "Qwen3-ASR 1.7B 廣東話（香港）（q8_0，含音訊編碼器）"), state: model.models.combinedState(.cantonese),
                  start: { model.models.startAll(.cantonese) }, pause: { model.models.pauseAll(.cantonese) },

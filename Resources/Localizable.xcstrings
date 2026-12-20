@@ -512,36 +512,36 @@
         }
       }
     },
-    "%@會議一律用 Qwen3-ASR 的香港廣東話版。": {
+    "%@會議用 Qwen3-ASR 1.7B 廣東話（香港）版，到「模型與空間」看得到。": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@会议一律用 Qwen3-ASR 的香港广东话版。"
+            "value": "%@会议用 Qwen3-ASR 1.7B 广东话（香港）版，到“模型与空间”看得到。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ meetings always use the Hong Kong Cantonese version of Qwen3-ASR."
+            "value": "%@ meetings use Qwen3-ASR 1.7B Cantonese (Hong Kong), listed under Models & Storage."
           }
         }
       }
     },
-    "%@會議改用 Whisper large-v3-turbo（574 MB）。": {
+    "%@會議用 Whisper large-v3-turbo（574 MB）。": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ meetings use Whisper large-v3-turbo (574 MB) instead."
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@会议改用 Whisper large-v3-turbo（574 MB）。"
+            "value": "%@会议用 Whisper large-v3-turbo（574 MB）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ meetings use Whisper large-v3-turbo (574 MB)."
           }
         }
       }
@@ -3053,53 +3053,53 @@
         }
       }
     },
-    "Qwen3-ASR 1.7B（q8_0）": {
+    "Qwen3-ASR 1.7B 標準版（q8_0）": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qwen3-ASR 1.7B (q8_0)"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3-ASR 1.7B（q8_0）"
+            "value": "Qwen3-ASR 1.7B 标准版（q8_0）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3-ASR 1.7B standard (q8_0)"
           }
         }
       }
     },
-    "Qwen3-ASR 1.7B（q8_0，含音訊編碼器）": {
+    "Qwen3-ASR 1.7B 標準版（q8_0，含音訊編碼器）": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qwen3-ASR 1.7B (q8_0, with audio encoder)"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3-ASR 1.7B（q8_0，含音频编码器）"
+            "value": "Qwen3-ASR 1.7B 标准版（q8_0，含音频编码器）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3-ASR 1.7B standard (q8_0, with audio encoder)"
           }
         }
       }
     },
-    "Qwen3-ASR 1.7B（阿里巴巴）": {
+    "Qwen3-ASR 1.7B 標準版（阿里巴巴）": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qwen3-ASR 1.7B (Alibaba)"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qwen3-ASR 1.7B（阿里巴巴）"
+            "value": "Qwen3-ASR 1.7B 标准版（阿里巴巴）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen3-ASR 1.7B standard (Alibaba)"
           }
         }
       }
@@ -5115,6 +5115,23 @@
         }
       }
     },
+    "不跟這個設定的語言：": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不跟这个设置的语言："
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not affected by this setting:"
+          }
+        }
+      }
+    },
     "不連到流程": {
       "extractionState": "manual",
       "localizations": {
@@ -5217,6 +5234,40 @@
         }
       }
     },
+    "中文、英文會議用這個。會參考詞彙表，中英夾雜、專有名詞比較準；聯發科開源的台灣模型，需要下載約 1.7 GB。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中文、英文会议用这个。会参考词汇表，中英夹杂、专有名词比较准；联发科开源的台湾模型，需要下载约 1.7 GB。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used for Chinese and English meetings. Uses your glossary; more accurate with mixed Chinese and English and with names and terms. An open-source Taiwanese model from MediaTek; requires about a 1.7 GB download."
+          }
+        }
+      }
+    },
+    "中文、英文會議用這個。會參考詞彙表，多人會議的漏字和同音字比 Breeze 少、速度快三成；阿里巴巴開源的模型，全程在這台 Mac 上跑、不連網，輸出會轉成台灣繁體；需要下載約 2.5 GB 的模型。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中文、英文会议用这个。会参考词汇表，多人会议的漏字和同音字比 Breeze 少、速度快三成；阿里巴巴开源的模型，全程在这台 Mac 上跑、不连网，输出会转成台湾繁体；需要下载约 2.5 GB 的模型。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used for Chinese and English meetings. Uses your glossary; drops fewer words in multi-speaker meetings and confuses fewer homophones than Breeze, about 30% faster. An open-source model from Alibaba that runs entirely on this Mac with no network access; Chinese output is converted to Taiwanese Traditional. Requires a 2.5 GB model download."
+          }
+        }
+      }
+    },
     "中文、英文會議用，1.66 GB。": {
       "extractionState": "manual",
       "localizations": {
@@ -5230,6 +5281,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "中文、英文会议用，1.66 GB。"
+          }
+        }
+      }
+    },
+    "中文、英文會議的正式轉錄選「Qwen3-ASR 1.7B 標準版」時用，2.5 GB。廣東話會議的香港版還沒下載好時也先用它。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中文、英文会议的正式转录选“Qwen3-ASR 1.7B 标准版”时用，2.5 GB。广东话会议的香港版还没下载好时也先用它。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used for Chinese and English meetings when transcription is set to “Qwen3-ASR 1.7B standard”, 2.5 GB. Cantonese meetings also use it until the Hong Kong version has downloaded."
+          }
+        }
+      }
+    },
+    "中文、英文的正式轉錄": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中文、英文的正式转录"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcription for Chinese and English"
           }
         }
       }
@@ -24712,40 +24797,6 @@
         }
       }
     },
-    "會參考詞彙表，中英夾雜、專有名詞比較準；聯發科開源的台灣模型，需要下載約 1.7 GB。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uses your glossary, so mixed Chinese-English and proper nouns come out better; MediaTek's open-source Taiwanese model, about 1.7 GB to download."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会参考词汇表，中英夹杂、专有名词比较准；联发科开源的台湾模型，需要下载约 1.7 GB。"
-          }
-        }
-      }
-    },
-    "會參考詞彙表，多人會議的漏字和同音字比 Breeze 少、速度快三成；阿里巴巴開源的模型，全程在這台 Mac 上跑、不連網，輸出會轉成台灣繁體；需要下載約 2.5 GB 的模型。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uses your glossary; drops fewer words in multi-speaker meetings and confuses fewer homophones than Breeze, about 30% faster. An open-source model from Alibaba that runs entirely on this Mac with no network access; Chinese output is converted to Taiwanese Traditional. Requires a 2.5 GB model download."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会参考词汇表，多人会议的漏字和同音字比 Breeze 少、速度快三成；阿里巴巴开源的模型，全程在这台 Mac 上跑、不连网，输出会转成台湾繁体；需要下载约 2.5 GB 的模型。"
-          }
-        }
-      }
-    },
     "會從「人物」拿掉，也會刪掉他的聲音特徵。會議裡已經帶入的名字會留著，之後的會議不會再自動認出他。": {
       "extractionState": "manual",
       "localizations": {
@@ -28051,23 +28102,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正式转录用企业服务器（%@），这台 Mac 不用下载转录模型。"
-          }
-        }
-      }
-    },
-    "正式轉錄選「Qwen3-ASR」時用，2.5 GB。廣東話會議的香港版還沒下載好時也先用它。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正式转录选“Qwen3-ASR”时用，2.5 GB。广东话会议的香港版还没下载好时也先用它。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Used when transcription is set to Qwen3-ASR, 2.5 GB. Cantonese meetings also use it until the Hong Kong version has downloaded."
           }
         }
       }
