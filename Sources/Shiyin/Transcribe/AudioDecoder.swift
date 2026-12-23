@@ -1,4 +1,7 @@
 import AVFoundation
+import os
+
+private let log = Logger(subsystem: "com.weiwei.shiyin", category: "decode")
 
 enum AudioDecoderError: LocalizedError {
     case noAudioTrack
@@ -55,18 +58,50 @@ enum AudioDecoder {
     }
 
     /// 依序讀出 16 kHz Float32，不用一次解碼整段（長錄音分段轉錄，design §21.16）。只能在同一個執行緒依序用
+    ///
+    /// 讀到壞掉的一小段（Teams 下載的錄音常有幾個壞的 AAC 封包，AVAssetReader 會在那裡整個停掉，-11800／-50）：
+    /// 從壞掉的地方往後跳一點重新開始讀，跳過的時間補靜音，後面的時間點才對得上（KelNote）
     final class Stream {
-        private let reader: AVAssetReader
-        private let output: AVAssetReaderTrackOutput
+        private let asset: AVURLAsset
+        private let track: AVAssetTrack
+        private let channels: Int
+        private var reader: AVAssetReader
+        private var output: AVAssetReaderTrackOutput
         /// 依檔案長度估計的取樣數（每個聲道），算進度用
         let estimatedCount: Int
         private(set) var finished = false
+        /// 跳過了幾段壞掉的地方、一共幾秒（補成靜音）
+        private(set) var skips = 0
+        private(set) var skippedSeconds = 0.0
+        /// 已經交出去的長度（秒）：下一個取樣應該在的時間
+        private var position = 0.0
+        /// 重新開始讀之後，第一個 buffer 前面要補多少靜音
+        private var resumed = false
+        /// 同一個地方一直讀不過去時，越跳越遠
+        private var skipStep = 0.5
+        private static let maxSkips = 200
 
         init(_ url: URL, channels: Int = 1) async throws {
-            let asset = AVURLAsset(url: url)
+            asset = AVURLAsset(url: url)
             guard let track = try await asset.loadTracks(withMediaType: .audio).first else { throw AudioDecoderError.noAudioTrack }
+            self.track = track
+            self.channels = channels
+            (reader, output) = try Self.start(asset, track, channels: channels, from: 0)
+            if let duration = try? await asset.load(.duration).seconds, duration.isFinite {
+                estimatedCount = Int(duration * sampleRate)
+            } else {
+                estimatedCount = 0
+            }
+        }
+
+        private static func start(_ asset: AVURLAsset, _ track: AVAssetTrack, channels: Int, from seconds: Double) throws
+            -> (AVAssetReader, AVAssetReaderTrackOutput) {
+            let reader: AVAssetReader
             do { reader = try AVAssetReader(asset: asset) } catch { throw AudioDecoderError.unreadable(error.localizedDescription) }
-            output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            if seconds > 0 {
+                reader.timeRange = CMTimeRange(start: CMTime(seconds: seconds, preferredTimescale: 1000), end: .positiveInfinity)
+            }
+            let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
                 AVFormatIDKey: kAudioFormatLinearPCM,
                 AVSampleRateKey: sampleRate,
                 AVNumberOfChannelsKey: channels,
@@ -80,11 +115,7 @@ enum AudioDecoder {
             guard reader.startReading() else {
                 throw AudioDecoderError.unreadable(reader.error?.localizedDescription ?? String(localized: "無法開始讀取"))
             }
-            if let duration = try? await asset.load(.duration).seconds, duration.isFinite {
-                estimatedCount = Int(duration * sampleRate)
-            } else {
-                estimatedCount = 0
-            }
+            return (reader, output)
         }
 
         /// 接著讀，直到 samples 至少有 count 個取樣或讀完
@@ -92,7 +123,8 @@ enum AudioDecoder {
             while samples.count < count, !finished {
                 guard let buffer = output.copyNextSampleBuffer() else {
                     if reader.status == .failed {
-                        throw AudioDecoderError.unreadable(reader.error?.localizedDescription ?? String(localized: "讀取中斷"))
+                        try skipDamage(after: reader.error)
+                        continue
                     }
                     finished = true
                     return
@@ -100,13 +132,43 @@ enum AudioDecoder {
                 guard let block = CMSampleBufferGetDataBuffer(buffer) else { continue }
                 let length = CMBlockBufferGetDataLength(block)
                 guard length >= 4 else { continue }
+                if resumed {
+                    resumed = false
+                    let at = CMSampleBufferGetPresentationTimeStamp(buffer).seconds
+                    if at.isFinite, at > position {
+                        let gap = Int(((at - position) * sampleRate).rounded())
+                        samples.append(contentsOf: repeatElement(0, count: gap * channels))
+                        position += Double(gap) / sampleRate
+                        skippedSeconds += Double(gap) / sampleRate
+                    }
+                }
                 // block buffer 不一定連續，用複製的方式最保險
                 var chunk = [Float](repeating: 0, count: length / 4)
                 let status = chunk.withUnsafeMutableBytes {
                     CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: (length / 4) * 4, destination: $0.baseAddress!)
                 }
-                if status == kCMBlockBufferNoErr { samples.append(contentsOf: chunk) }
+                if status == kCMBlockBufferNoErr {
+                    samples.append(contentsOf: chunk)
+                    position += Double(chunk.count / channels) / sampleRate
+                    skipStep = 0.5
+                }
             }
+        }
+
+        /// 讀到壞掉的地方：從目前的位置往後跳一點重新開始。一開始就讀不了、跳太多次，照原本回報讀不到
+        private func skipDamage(after error: Error?) throws {
+            let reason = error?.localizedDescription ?? String(localized: "讀取中斷")
+            let duration = Double(estimatedCount) / sampleRate
+            guard position > 0, skips < Self.maxSkips, duration == 0 || position + skipStep < duration else {
+                if position > 0, duration > 0, position + skipStep >= duration { finished = true; return }   // 壞在最後面：前面的照用
+                throw AudioDecoderError.unreadable(reason)
+            }
+            skips += 1
+            let from = position + skipStep
+            skipStep = min(skipStep * 2, 30)
+            log.info("audio decode: damaged at \(String(format: "%.2f", self.position), privacy: .public)s (\(reason, privacy: .public)), resuming at \(String(format: "%.2f", from), privacy: .public)s")
+            (reader, output) = try Self.start(asset, track, channels: channels, from: from)
+            resumed = true
         }
     }
 
