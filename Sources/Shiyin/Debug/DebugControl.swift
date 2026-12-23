@@ -1305,6 +1305,12 @@ enum DebugControl {
         // pressbutton <按鈕的字> [視窗編號]：按 AppKit 的按鈕（確認對話框的 NSAlert 在桌面層時 AX 看不到、clickat 點不到）
         case "settingspage":   // settingspage <頁面代號>：開著的設定視窗換到那一頁（同會議頁的「打開設定」指定頁面）
             if args.count > 1 { UserDefaults.standard.set(args[1], forKey: SettingsPage.storageKey) }
+        // batch 15 的確認（upstream b1a4ebd6）：等於按那個按鈕、選單
+        case "requestretranscribe": model.selection = id; model.requestRetranscribe()   // requestretranscribe <會議 id>
+        case "confirmmerge":   // confirmmerge <人的 id> <合併到的人的 id>
+            if let id, let into = model.peopleOverview.first(where: { $0.id == Int64(args[2]) }) { model.confirmMergePerson(id, into: into) }
+        case "confirmclearquestions": model.confirmClearQuestions(meetingId: id == 0 ? nil : id, count: 1)   // confirmclearquestions <會議 id，0 是所有會議>
+        case "openfromcitation": if let id { model.openCitation(meetingId: id, time: args.count > 2 ? args[2] : "00:10") }   // openfromcitation <會議 id> [時間]
         case "dialogbutton":   // dialogbutton <彈窗 id> confirm|cancel：按 KelNote 樣式彈窗（AppDialog）的按鈕
             if args.count > 2 { AppDialog.debugPress(args[1], confirm: args[2] == "confirm") }
         case "errormessage":   // errormessage <文字>：等於出錯，驗證 KelNote 樣式的錯誤彈窗、疊在別的彈窗上（upstream R160.1）
