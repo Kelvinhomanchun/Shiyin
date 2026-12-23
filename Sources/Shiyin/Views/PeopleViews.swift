@@ -117,8 +117,7 @@ struct PersonPage: View {
                 Menu {
                     ForEach(others) { other in
                         Button(other.name) {
-                            model.renamePerson(person.id, to: other.name)
-                            model.selectedPerson = other.id
+                            model.confirmMergePerson(person.id, into: other)
                         }
                     }
                 } label: {
@@ -231,8 +230,7 @@ struct PersonMenuItems: View {
                 Menu("合併到", systemImage: "person.2") {
                     ForEach(others) { other in
                         Button(other.name) {
-                            model.renamePerson(person.id, to: other.name)
-                            model.selectedPerson = other.id
+                            model.confirmMergePerson(person.id, into: other)
                         }
                     }
                 }

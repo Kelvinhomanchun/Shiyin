@@ -3766,6 +3766,23 @@
         }
       }
     },
+    "「%@」的會議、認得的聲音都改成「%@」，合併之後分不回來。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”的会议、认得的声音都改成“%@”，合并之后分不回来。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meetings and learned voices for “%@” will belong to “%@”. This can’t be undone."
+          }
+        }
+      }
+    },
     "「%@」自動加入的條件": {
       "extractionState": "manual",
       "localizations": {
@@ -9668,6 +9685,23 @@
         }
       }
     },
+    "刪除 %@ 的 API key？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除 %@ 的 API key？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the API key for %@?"
+          }
+        }
+      }
+    },
     "刪除 %@ 的畫面？": {
       "extractionState": "manual",
       "localizations": {
@@ -9719,19 +9753,19 @@
         }
       }
     },
-    "刪除 key": {
+    "刪除 key…": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete Key"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "删除 key"
+            "value": "删除 key…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Key…"
           }
         }
       }
@@ -11224,6 +11258,23 @@
         }
       }
     },
+    "即時逐字稿中斷了，錄音照常進行，錄完會正式轉錄": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时逐字稿中断了，录音照常进行，录完会正式转录"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The live transcript stopped. Recording continues, and the meeting will be fully transcribed when you finish."
+          }
+        }
+      }
+    },
     "即時逐字稿已在設定中關閉，錄音結束後會正式轉錄。": {
       "extractionState": "manual",
       "localizations": {
@@ -12525,6 +12576,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "问所有会议"
+          }
+        }
+      }
+    },
+    "問所有會議的 %lld 題問答都會刪掉，不能復原。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "问所有会议的 %lld 题问答都会删掉，不能撤销。"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld question and answer about all meetings will be deleted. This can’t be undone."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "All %lld questions and answers about all meetings will be deleted. This can’t be undone."
+                }
+              }
+            }
           }
         }
       }
@@ -19781,6 +19861,23 @@
         }
       }
     },
+    "把「%@」合併到「%@」？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把“%@”合并到“%@”？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge “%@” into “%@”?"
+          }
+        }
+      }
+    },
     "把一句拆成兩句（前半句是「%@」、後半句是「%@」說的）": {
       "extractionState": "manual",
       "localizations": {
@@ -24814,6 +24911,23 @@
         }
       }
     },
+    "會從鑰匙圈刪掉，之後要用得再貼一次。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会从钥匙串删掉，之后要用得再贴一次。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It will be removed from your keychain. You’ll need to paste it again to use it later."
+          }
+        }
+      }
+    },
     "會打開 %@ 的登入頁，用公司帳號登入。登入後錄音交給公司的伺服器轉錄，整理也用公司設定的模型。": {
       "extractionState": "manual",
       "localizations": {
@@ -25349,6 +25463,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "会议记录整理好了"
+          }
+        }
+      }
+    },
+    "會議紀錄會回到編輯前的樣子。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议记录会回到编辑前的样子。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The notes will go back to how they were before you started editing."
           }
         }
       }
@@ -29627,19 +29758,36 @@
         }
       }
     },
-    "清除問答紀錄": {
+    "清除問答紀錄…": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear Questions"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "清除问答记录"
+            "value": "清除问答记录…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Questions…"
+          }
+        }
+      }
+    },
+    "清除問答紀錄？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除问答记录？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear questions?"
           }
         }
       }
@@ -37366,6 +37514,23 @@
         }
       }
     },
+    "逐字稿會整份換成新的，改過的文字、接受過的校正、拆開或合併過的句子都不會留下，也不能復原。說話者的名字會留著。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐字稿会整份换成新的，改过的文字、接受过的校正、拆开或合并过的句子都不会留下，也不能撤销。说话者的名字会留着。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The whole transcript will be replaced. Text you edited, corrections you accepted, and sentences you split or merged won’t be kept, and this can’t be undone. Speaker names are kept."
+          }
+        }
+      }
+    },
     "逐字稿裡找不到這句原話，確認前請對照錄音。找不到的話，匯出給客戶時不會列為證據。": {
       "extractionState": "manual",
       "localizations": {
@@ -37544,6 +37709,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "这一条要更详细，补上逐字稿里讲到的细节"
+          }
+        }
+      }
+    },
+    "這一段不能是空的": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一段不能是空的"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This paragraph can’t be empty"
           }
         }
       }
@@ -38588,6 +38770,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "这场会议没有录音，没办法重新识别说话者"
+          }
+        }
+      }
+    },
+    "這場會議的 %lld 題問答都會刪掉，不能復原。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这场会议的 %lld 题问答都会删掉，不能撤销。"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld question and answer about this meeting will be deleted. This can’t be undone."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "All %lld questions and answers about this meeting will be deleted. This can’t be undone."
+                }
+              }
+            }
           }
         }
       }
@@ -41123,19 +41334,53 @@
         }
       }
     },
-    "重新轉錄（含說話者辨識）": {
+    "重新轉錄…": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transcribe Again (with speaker recognition)"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "重新转录（含说话者识别）"
+            "value": "重新转录…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe Again…"
+          }
+        }
+      }
+    },
+    "重新轉錄這場會議？": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新转录这场会议？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe this meeting again?"
+          }
+        }
+      }
+    },
+    "重新轉錄（含說話者辨識）…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新转录（含说话者识别）…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe Again (with speaker recognition)…"
           }
         }
       }

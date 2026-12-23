@@ -576,6 +576,7 @@ enum DebugControl {
                 monitor.fakeDefault = "fake-mic-1"
             }
         case "micswitch": model.switchMicrophone(args[1] == "default" ? "" : args[1])
+        case "livefail": model.recorder.debugFailLive()   // livefail：當成系統的即時辨識出錯（upstream 1cd35c06）
         case "michint": if args.count > 1, args[1] == "dismiss" { model.recorder.dismissMicHint() }
         // textsize <−1～5|bigger|smaller|actual>：會議內容的文字大小（design §38.7；寫共用設定，測完 defaults delete contentTextSize）
         case "textsize":

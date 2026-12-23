@@ -83,6 +83,11 @@ struct Meeting: SnakeCaseRecord, Identifiable, Hashable {
     var audioURL: URL { Paths.audioDir.appendingPathComponent(audioFile) }
     var hasAudio: Bool { !audioFile.isEmpty && FileManager.default.fileExists(atPath: audioURL.path) }
 
+    /// 還沒錄完的（upstream 77a6aacd）：錄音檔、長度都是停止錄音時才寫，只看「沒有錄音檔」不夠
+    var isUnfinishedRecording: Bool { source == "recording" && audioFile.isEmpty && durationSeconds == nil }
+    /// 同 isUnfinishedRecording，給 SQL 用
+    static let unfinishedRecordingSQL = "(source = 'recording' AND audio_file = '' AND duration_seconds IS NULL)"
+
     var participantList: [String] {
         participants.split(whereSeparator: { $0 == "," || $0 == "，" || $0 == "、" })  // l10n-skip
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }

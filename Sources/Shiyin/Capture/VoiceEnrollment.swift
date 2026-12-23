@@ -7,7 +7,8 @@ import Observation
 @Observable
 final class VoiceEnrollment {
     enum Phase: Equatable {
-        case idle, recording, computing
+        /// recorded：錄滿 40 秒自動停了，等使用者按「完成」或重錄（upstream 1cd35c06）
+        case idle, recording, recorded, computing
         case failed(String)
     }
 
@@ -30,7 +31,7 @@ final class VoiceEnrollment {
     @ObservationIgnored private var processed = 0
     @ObservationIgnored private var zeroSeconds = 0.0
 
-    var canFinish: Bool { phase == .recording && voicedSeconds >= Self.minVoicedSeconds }
+    var canFinish: Bool { (phase == .recording || phase == .recorded) && voicedSeconds >= Self.minVoicedSeconds }
 
     func start() {
         stopCapture()
@@ -68,7 +69,10 @@ final class VoiceEnrollment {
         seconds = Double(samples.count) / CaptureFormat.sampleRate
         let silent = zeroSeconds >= 3
         if silent != micSilent { micSilent = silent }
-        if seconds >= Self.maxSeconds { stopCapture() }
+        if seconds >= Self.maxSeconds {
+            stopCapture()
+            phase = .recorded
+        }
     }
 
     func cancel() {

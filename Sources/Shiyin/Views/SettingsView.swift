@@ -354,11 +354,19 @@ struct ProviderSettings: View {
                     Button("儲存 key", action: saveKey)
                         .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
                     if keySaved {
-                        Button("刪除 key", role: .destructive) {
-                            Keychain.delete(current.keychainAccount)
-                            keySaved = false
-                            availableModels = []
-                            model.refreshEnvironment()
+                        // 刪掉要再去服務商那裡拿一把，先確認（upstream b1a4ebd6、R160.4）
+                        Button("刪除 key…", role: .destructive) {
+                            let provider = current
+                            AppDialog.present(ConfirmRequest(id: "deleteAPIKey", title: String(localized: "刪除 \(provider.label) 的 API key？"),
+                                                             message: String(localized: "會從鑰匙圈刪掉，之後要用得再貼一次。"),
+                                                             confirmTitle: String(localized: "刪除")) {
+                                Keychain.delete(provider.keychainAccount)
+                                if provider == current {
+                                    keySaved = false
+                                    availableModels = []
+                                }
+                                model.refreshEnvironment()
+                            })
                         }
                     }
                 }
@@ -1097,9 +1105,11 @@ struct VoiceEnrollmentSheet: View {
                     .keyboardShortcut(.cancelAction)
                 switch enrollment.phase {
                 case .recording:
-                    Button("完成") { save() }
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(!enrollment.canFinish || name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    finishButton
+                case .recorded:
+                    // 錄滿 40 秒自動停了：照樣按「完成」存，或重錄（原本「完成」不見了，唸完整段反而存不了；upstream 1cd35c06）
+                    Button("重新開始") { enrollment.start() }
+                    finishButton
                 case .computing:
                     ProgressView().controlSize(.small)
                 case .idle, .failed:
@@ -1114,9 +1124,15 @@ struct VoiceEnrollmentSheet: View {
         .onDisappear { enrollment.cancel() }
     }
 
+    private var finishButton: some View {
+        Button("完成") { save() }
+            .keyboardShortcut(.defaultAction)
+            .disabled(!enrollment.canFinish || name.trimmingCharacters(in: .whitespaces).isEmpty)
+    }
+
     private var status: String {
         switch enrollment.phase {
-        case .recording:
+        case .recording, .recorded:
             return String(localized: "已錄 \(Int(enrollment.seconds)) 秒・有聲音的部分 \(Int(enrollment.voicedSeconds)) 秒（要 10 秒以上）")
         case .computing:
             return String(localized: "正在算聲音特徵…第一次要先下載說話者辨識的模型")

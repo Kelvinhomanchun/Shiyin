@@ -27,13 +27,17 @@ struct AskTab: View {
             Divider()
             AskInputBar(question: $question, placeholder: String(localized: "問這場會議，例如：誰負責寄信的部分？"),
                         busy: model.asking != nil, onClear: model.meetingQuestions.isEmpty ? nil : {
-                            model.clearQuestions(meetingId: detail.meeting.id)
+                            model.confirmClearQuestions(meetingId: detail.meeting.id, count: model.meetingQuestions.count)
                         }) {
                 model.askMeeting(question)
                 question = ""
             }
         }
-        .onAppear { model.loadMeetingQuestions(detail.meeting.id!) }
+        .onAppear {
+            model.loadMeetingQuestions(detail.meeting.id!)
+            question = model.askDrafts["meeting:\(detail.meeting.id!)"] ?? ""
+        }
+        .onChange(of: question) { _, text in model.askDrafts["meeting:\(detail.meeting.id!)"] = text }
     }
 
     private var list: some View {
@@ -95,7 +99,7 @@ struct AskInputBar: View {
                     .disabled(busy || question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.askUnavailableReason != nil)
                 if let onClear {
                     Menu {
-                        DestructiveMenuButton(String(localized: "清除問答紀錄"), action: onClear)
+                        DestructiveMenuButton(String(localized: "清除問答紀錄…"), action: onClear)
                     } label: { Image(systemName: "ellipsis.circle") }
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
@@ -219,6 +223,9 @@ struct AskAllView: View {
         })
     }
 
+    /// 打到一半的提問記在哪（upstream b1a4ebd6）：問所有會議一份、每個資料夾各一份
+    private var allDraftKey: String { model.askFolder.map { "folder:\($0)" } ?? "all" }
+
     var body: some View {
         let current = folderScope.wrappedValue
         VStack(spacing: 0) {
@@ -286,14 +293,21 @@ struct AskAllView: View {
                         placeholder: current == .folder
                             ? String(localized: "問「\(FolderPath.display(model.askFolder ?? ""))」裡的會議，例如：還有哪些待辦沒完成？")
                             : String(localized: "問所有會議，例如：寄信的機制最後怎麼決定的？"),
-                        busy: model.asking != nil, onClear: model.allQuestions.isEmpty ? nil : { model.clearQuestions(meetingId: nil) }) {
+                        busy: model.asking != nil, onClear: model.allQuestions.isEmpty ? nil : {
+                            model.confirmClearQuestions(meetingId: nil, count: model.allQuestions.count)
+                        }) {
                 model.askAll(question, scope: current)
                 question = ""
             }
         }
         .frame(minWidth: 560, minHeight: 480)
         .contentTextScale()
-        .onAppear { model.loadAllQuestions() }
+        .onAppear {
+            model.loadAllQuestions()
+            question = model.askDrafts[allDraftKey] ?? ""
+        }
+        .onChange(of: question) { _, text in model.askDrafts[allDraftKey] = text }
+        .onChange(of: allDraftKey) { _, key in question = model.askDrafts[key] ?? "" }
     }
 }
 

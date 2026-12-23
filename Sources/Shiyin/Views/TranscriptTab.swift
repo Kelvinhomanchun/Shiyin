@@ -109,10 +109,32 @@ struct TranscriptTab: View {
         }
     }
 
-    private var matches: [Int64] {
+    /// 搜尋符合的段落：字、篩選、內容變了才重算（原本每次重畫找好幾遍，長會議打字會卡；upstream b1a4ebd6）
+    @State private var matches: [Int64] = []
+    private struct MatchKey: Equatable {
+        var query: String
+        var speaker: Int?
+        var clean: [Int64: String]?
+        var segments: [Segment]
+    }
+    private var matchKey: MatchKey {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        return q.isEmpty ? MatchKey(query: "", segments: [])
+            : MatchKey(query: q, speaker: speakerFilter, clean: cleanMode ? detail.cleanLines : nil, segments: detail.segments)
+    }
+
+    private func findMatches() -> [Int64] {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return [] }
         return visibleSegments.filter { $0.text.localizedCaseInsensitiveContains(q) }.compactMap(\.id)
+    }
+
+    /// 打的字沒變、列出來的段落變了（換說話者篩選、原文／精簡、改了一段）：還在的話停在同一段，不在了回到第一個
+    private func refreshMatches(queryChanged: Bool) {
+        matches = findMatches()
+        if !queryChanged, let currentMatch, let at = matches.firstIndex(of: currentMatch) { matchCursor = at; return }
+        matchCursor = 0
+        currentMatch = matches.first
     }
 
 
@@ -263,9 +285,7 @@ struct TranscriptTab: View {
                         if let currentMatch { proxy.scrollTo(currentMatch, anchor: .center) }
                     }
                     .onChange(of: query) { _, _ in
-                        matchCursor = 0
-                        currentMatch = matches.first
-                        if let first = matches.first { proxy.scrollTo(first, anchor: .center) }
+                        if let first = findMatches().first { proxy.scrollTo(first, anchor: .center) }
                     }
                     // 單段編輯的草稿（design §21.15、R20.6）：換分頁、換會議、結束拾音都還在
                     .onAppear(perform: restoreEditDraft)
@@ -311,6 +331,7 @@ struct TranscriptTab: View {
                 }
             }
         }
+        .onChange(of: matchKey) { old, new in refreshMatches(queryChanged: old.query != new.query) }
         .sheet(isPresented: $showReplace) {
             ReplaceSheet(initialFind: query)
         }
@@ -494,7 +515,7 @@ struct TranscriptTab: View {
             Text(upgradeText)
             // 不能加 fixedSize：在 HStack 裡量最小高度時會用很窄的寬度，算出很高的高度，整個視窗的內容被往上推
             Spacer()
-            Button("重新轉錄") { model.retranscribe() }
+            Button("重新轉錄…") { model.requestRetranscribe() }
                 .primaryActionStyle()
                 .help("逐字稿裡改過的文字會換成新的逐字稿，說話者的名字會留著")
         }
@@ -663,8 +684,7 @@ struct TranscriptTab: View {
                         Button("取消") { cancelEdit() }
                             .buttonStyle(SheetPillButtonStyle(.secondary, compact: true))
                             .keyboardShortcut(.cancelAction)
-                        Button("儲存") { saveEdit(segment) }
-                            .buttonStyle(SheetPillButtonStyle(.primary, compact: true))
+                        SegmentSaveButton(buffer: edit) { saveEdit(segment) }
                     }
                 }
             } else {
@@ -920,12 +940,14 @@ struct TranscriptTab: View {
         // 正在改別段的話，那一段的草稿不留（跟按取消一樣）
         if editingId != nil && editingId != segment.id { cancelEdit() }
         edit.text = segment.text
+        edit.focusOnAppear = true
         editingId = segment.id
     }
 
     private func saveEdit(_ segment: Segment) {
         let text = edit.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let id = segment.id, !text.isEmpty, text != segment.text { model.updateSegment(id, text: text) }
+        guard !text.isEmpty else { return }   // 全部刪掉不是取消：留在編輯，「儲存」停用、寫原因
+        if let id = segment.id, text != segment.text { model.updateSegment(id, text: text) }
         clearEditDraft()
         editingId = nil
     }
@@ -964,6 +986,7 @@ struct TranscriptTab: View {
               let id = Int64(draft.key.dropFirst("segment:".count)),
               detail.segments.contains(where: { $0.id == id }) else { return }
         edit.text = draft.text
+        edit.focusOnAppear = false   // 自己回到編輯的，不搶焦點（切到這個分頁時空白鍵是播放）
         editingId = id
         model.flashSegment(id)
     }
@@ -1297,7 +1320,7 @@ private final class DoubleClickRegistry {
                   let self, let window = event.window else { return event }
             let hit = self.views.allObjects.first { view in
                 view.window === window && !view.isHiddenOrHasHiddenAncestor
-                    && view.bounds.contains(view.convert(event.locationInWindow, from: nil))
+                    && view.showsPoint(view.convert(event.locationInWindow, from: nil))   // 捲出去的列不算（同 RightClickRegistry）
             }
             guard let action = hit?.action else { return event }
             action()
@@ -1311,6 +1334,8 @@ private final class DoubleClickRegistry {
 @Observable
 final class SegmentEditBuffer {
     var text = ""
+    /// 使用者按了編輯才給焦點
+    @ObservationIgnored var focusOnAppear = false
     /// 存草稿的計時（打字停 0.8 秒）：不讓畫面觀察，重排計時不會重畫逐字稿
     @ObservationIgnored var draftTask: Task<Void, Never>?
 }
@@ -1320,11 +1345,32 @@ private struct SegmentEditField: View {
     @Bindable var buffer: SegmentEditBuffer
     let onChange: () -> Void
     let onSubmit: () -> Void
+    @FocusState private var focused: Bool
 
     var body: some View {
         TextField("段落內容", text: $buffer.text, axis: .vertical).meetingText()
             .textFieldStyle(.sheet)
+            .focused($focused)
+            .onAppear {
+                guard buffer.focusOnAppear else { return }
+                buffer.focusOnAppear = false
+                DispatchQueue.main.async { focused = true }
+            }
             .onSubmit(onSubmit)
             .onChange(of: buffer.text) { _, _ in onChange() }
+    }
+}
+
+/// 「儲存」：沒有字時停用。自己的 view 讀編輯中的字，打字時不重算整份逐字稿（upstream b1a4ebd6）
+private struct SegmentSaveButton: View {
+    let buffer: SegmentEditBuffer
+    let action: () -> Void
+
+    var body: some View {
+        let empty = buffer.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        Button("儲存", action: action)
+            .buttonStyle(SheetPillButtonStyle(.primary, compact: true))
+            .disabled(empty)
+            .help(empty ? "這一段不能是空的" : "")
     }
 }

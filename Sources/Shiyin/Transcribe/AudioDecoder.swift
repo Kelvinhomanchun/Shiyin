@@ -1,7 +1,7 @@
 import AVFoundation
 import os
 
-private let log = Logger(subsystem: "com.weiwei.shiyin", category: "decode")
+private let decodeLog = Logger(subsystem: "com.weiwei.shiyin", category: "decode")
 
 enum AudioDecoderError: LocalizedError {
     case noAudioTrack
@@ -166,7 +166,7 @@ enum AudioDecoder {
             skips += 1
             let from = position + skipStep
             skipStep = min(skipStep * 2, 30)
-            log.info("audio decode: damaged at \(String(format: "%.2f", self.position), privacy: .public)s (\(reason, privacy: .public)), resuming at \(String(format: "%.2f", from), privacy: .public)s")
+            decodeLog.info("audio decode: damaged at \(String(format: "%.2f", self.position), privacy: .public)s (\(reason, privacy: .public)), resuming at \(String(format: "%.2f", from), privacy: .public)s")
             (reader, output) = try Self.start(asset, track, channels: channels, from: from)
             resumed = true
         }

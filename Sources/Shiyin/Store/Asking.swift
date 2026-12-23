@@ -91,6 +91,17 @@ extension AppModel {
         }
     }
 
+    /// 「清除問答紀錄…」（會議頁、問所有會議、資料夾）：整串刪掉、沒有復原，先確認（upstream b1a4ebd6、R160.4）
+    func confirmClearQuestions(meetingId: Int64?, count: Int) {
+        AppDialog.present(ConfirmRequest(
+            id: "clearQuestions", title: String(localized: "清除問答紀錄？"),
+            message: meetingId == nil ? String(localized: "問所有會議的 \(count) 題問答都會刪掉，不能復原。")
+                                      : String(localized: "這場會議的 \(count) 題問答都會刪掉，不能復原。"),
+            confirmTitle: String(localized: "清除")) { [weak self] in
+                self?.clearQuestions(meetingId: meetingId)
+            })
+    }
+
     func clearQuestions(meetingId: Int64?) {
         if meetingId == nil {
             // 只清掉目前看到的這一份（這個資料夾的，或沒有綁資料夾的）
@@ -355,6 +366,7 @@ extension AppModel {
     func openCitation(meetingId: Int64, time: String) {
         openMainWindow?()
         showTrash = false
+        sidebarMode = .meetings
         selection = meetingId
         tab = .transcript
         guard let seconds = TimeFormat.seconds(time) else { return }

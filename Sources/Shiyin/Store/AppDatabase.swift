@@ -786,10 +786,25 @@ final class AppDatabase: @unchecked Sendable {
         }
     }
 
-    /// 錄音中途當掉、連錄音檔都沒有的會議（design §20.6）
+    /// 還沒錄完的會議（不在垃圾桶裡的）：啟動時看錄音檔是不是已經搬到 audio/、只差寫進資料庫（design §20.6，upstream 6e782941）
+    func unfinishedRecordings() throws -> [Int64] {
+        try pool.read { db in
+            try Int64.fetchAll(db, sql: "SELECT id FROM meetings WHERE \(Meeting.unfinishedRecordingSQL) AND deleted_at IS NULL")
+        }
+    }
+
+    /// 錄音中途當掉、什麼都沒留下的會議（design §20.6）：這些會在啟動時永久刪除，所以每一樣內容都要確認是空的
+    /// （沒錄完、沒有逐字稿、紀錄、筆記、標記、文件；準備好的工作坊也不刪，upstream 77a6aacd）
     func emptyRecordingMeetings() throws -> [Int64] {
         try pool.read { db in
-            try Int64.fetchAll(db, sql: "SELECT id FROM meetings WHERE source = 'recording' AND audio_file = '' AND deleted_at IS NULL AND id NOT IN (SELECT meeting_id FROM workshop_plans)")
+            try Int64.fetchAll(db, sql: """
+                SELECT id FROM meetings WHERE \(Meeting.unfinishedRecordingSQL) AND deleted_at IS NULL
+                    AND id NOT IN (SELECT meeting_id FROM workshop_plans)
+                    AND COALESCE(notes, '') = '' AND user_notes = ''
+                    AND NOT EXISTS (SELECT 1 FROM segments WHERE meeting_id = meetings.id)
+                    AND NOT EXISTS (SELECT 1 FROM bookmarks WHERE meeting_id = meetings.id)
+                    AND NOT EXISTS (SELECT 1 FROM documents WHERE meeting_id = meetings.id)
+                """)
         }
     }
 

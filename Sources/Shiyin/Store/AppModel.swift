@@ -1226,6 +1226,7 @@ final class AppModel {
             recorder.start(meetingId: meeting.id!, source: source, language: meeting.meetingLanguage)
             reload()
             showTrash = false
+            sidebarMode = .meetings   // 停在詞彙、人物頁時按快捷鍵開始錄音：切到會議才看得到錄音畫面（upstream b1a4ebd6）
             selection = meeting.id
             tab = .transcript
         } catch {
@@ -1359,9 +1360,13 @@ final class AppModel {
             }
             runner.wake()
             reload()
+            sidebarMode = .meetings
             selection = result.meetingId
         } catch {
-            errorMessage = String(localized: "錄音存檔失敗：\(error.localizedDescription)（檔案還在 \(result.file?.path ?? "")）")
+            // 搬不回 recording/ 時還在 audio/，下次開啟一樣會接回來（recoverRecordings）
+            let moved = Paths.audioDir.appendingPathComponent("\(result.meetingId).wav")
+            let kept = [result.file, moved].compactMap { $0 }.first { FileManager.default.fileExists(atPath: $0.path) } ?? result.file
+            errorMessage = String(localized: "錄音存檔失敗：\(error.localizedDescription)（檔案還在 \(kept?.path ?? "")）")
         }
     }
 
@@ -1392,10 +1397,23 @@ final class AppModel {
 
     /// 啟動時處理上次沒正常結束的錄音（R1.5）
     private func recoverRecordings() {
+        // 錄音檔已經搬到 audio/、會議還沒寫好就當掉（或斷電）：搬回 recording/，走下面同一條路（upstream 6e782941、5008b4bf、ef29a731）。
+        // 不接的話，會議會被當成沒有錄音的空會議刪掉，錄音留在資料夾裡找不到
+        func stray(_ id: Int64) -> URL { Paths.audioDir.appendingPathComponent("\(id).wav") }
+        func recordingIds() -> Set<Int64> {
+            Set(((try? FileManager.default.contentsOfDirectory(at: Paths.recordingDir, includingPropertiesForKeys: nil)) ?? [])
+                .compactMap { Int64($0.deletingPathExtension().lastPathComponent.split(separator: "-").first ?? "") })
+        }
+        // recording/ 裡已經有這場的檔案時，這一份另外變成一場（檔名不帶會議 id）：兩個檔接到同一場的話，後面那個會蓋掉前面的
+        let waiting = recordingIds()
+        for id in (try? db.unfinishedRecordings()) ?? [] where recorder.meetingId != id && FileManager.default.fileExists(atPath: stray(id).path) {
+            let name = waiting.contains(id) ? "moved" : "\(id)"
+            try? FileManager.default.moveItem(at: stray(id), to: Paths.recordingDir.appendingPathComponent("\(name)-\(UUID().uuidString).wav"))
+        }
         let files = (try? FileManager.default.contentsOfDirectory(at: Paths.recordingDir, includingPropertiesForKeys: nil)) ?? []
         for file in files where file.pathExtension.lowercased() == "wav" {
             do {
-                try WAVRepair.repair(file)
+                let seconds = try WAVRepair.repair(file)
                 // 檔名是 <會議id>-<uuid>.wav；找不到會議就建一場新的
                 let id = Int64(file.deletingPathExtension().lastPathComponent.split(separator: "-").first ?? "")
                 if let id, var meeting = try db.meeting(id) {
@@ -1405,6 +1423,8 @@ final class AppModel {
                     let original = meeting
                     do {
                         meeting.audioFile = destination.lastPathComponent
+                        // 長度也寫上：不然看起來跟錄到一半的空會議一樣（upstream 93228194）
+                        if let seconds { meeting.durationSeconds = max(1, Int(seconds.rounded())) }
                         if meeting.title.isEmpty { meeting.title = String(localized: "復原的錄音") }
                         try db.updateMeeting(meeting)
                         try db.enqueue(id, kind: .transcribe)
@@ -1425,9 +1445,9 @@ final class AppModel {
         }
         // 錄音中途當掉、連錄音檔都沒有的空會議（design §20.6）。直接查資料庫（這時 meetings 還沒載入）；
         // recording/ 裡還有錄音檔的會議是這次沒復原成功的，留著下次再試
-        let remaining = Set(((try? FileManager.default.contentsOfDirectory(at: Paths.recordingDir, includingPropertiesForKeys: nil)) ?? [])
-            .compactMap { Int64($0.deletingPathExtension().lastPathComponent.split(separator: "-").first ?? "") })
-        for id in (try? db.emptyRecordingMeetings()) ?? [] where !remaining.contains(id) && recorder.meetingId != id {
+        let remaining = recordingIds()
+        for id in (try? db.emptyRecordingMeetings()) ?? [] where !remaining.contains(id) && recorder.meetingId != id
+            && !FileManager.default.fileExists(atPath: stray(id).path) {
             try? db.deleteMeeting(id)
         }
     }
@@ -1681,6 +1701,20 @@ final class AppModel {
         }
         perform { try db.enqueue(id, kind: .transcribe) }
         runner.wake()
+    }
+
+    /// 「重新轉錄…」（選單、升級的提示列）：會整份換掉逐字稿、沒有復原，先確認（upstream b1a4ebd6、R160.4）；還沒有正式逐字稿時直接轉
+    func requestRetranscribe() {
+        guard let id = selection, readyForAction(id) else { return }
+        guard detail?.meeting.hasAudio == true, detail?.segments.contains(where: { $0.kind == "final" }) == true else { return retranscribe() }
+        AppDialog.present(ConfirmRequest(
+            id: "retranscribe", title: String(localized: "重新轉錄這場會議？"),
+            message: String(localized: "逐字稿會整份換成新的，改過的文字、接受過的校正、拆開或合併過的句子都不會留下，也不能復原。說話者的名字會留著。"),
+            confirmTitle: String(localized: "重新轉錄")) { [weak self] in
+                // 確認開著時可能換了會議
+                guard let self, selection == id else { return }
+                retranscribe()
+            }, in: AppDialog.mainWindow)
     }
 
     /// 「更多 → 重新辨識說話者…」（design §23.4）：按下時檢查能不能做（R22.4），可以才打開選人數的視窗
@@ -2129,6 +2163,7 @@ final class AppModel {
         try? db.updateMeeting(updated)
         recorder.start(meetingId: meetingId, source: source, language: meeting.meetingLanguage)
         reload()
+        sidebarMode = .meetings
         selection = meetingId
     }
 
@@ -3033,6 +3068,9 @@ final class AppModel {
 
     /// 正在問哪裡：一場會議或所有會議
     var asking: AskTarget?
+    /// 提問打到一半、還沒送出的字（會議 id；「問所有會議」是 0，資料夾是負的雜湊不用，照 askFolder 另外記）：換分頁、換會議再回來都還在。
+    /// 只在記憶體，不讓畫面觀察（打字時不重畫別的地方；upstream b1a4ebd6）
+    @ObservationIgnored var askDrafts: [String: String] = [:]
     /// 目前會議的問答紀錄、問所有會議的問答紀錄
     var meetingQuestions: [QuestionRecord] = []
     var allQuestions: [QuestionRecord] = []
@@ -3113,6 +3151,18 @@ final class AppModel {
         perform { try db.renamePerson(id, to: name) }
         reloadPeople()
         if let target, AppSettings.stakeholderAnalysis, (try? db.stakeholderProfile(target.id)) != nil { analyzeStakeholder(target.id) }
+    }
+
+    /// 「合併到」（人物頁、側欄的選單）：兩個人的聲音、會議併成一個，分不回來，先確認（upstream b1a4ebd6、R160.4）
+    func confirmMergePerson(_ id: Int64, into other: PersonOverview) {
+        guard let person = peopleOverview.first(where: { $0.id == id }) else { return }
+        AppDialog.present(ConfirmRequest(
+            id: "mergePerson", title: String(localized: "把「\(person.name)」合併到「\(other.name)」？"),
+            message: String(localized: "「\(person.name)」的會議、認得的聲音都改成「\(other.name)」，合併之後分不回來。"),
+            confirmTitle: String(localized: "合併")) { [weak self] in
+                self?.renamePerson(id, to: other.name)
+                self?.selectedPerson = other.id
+            }, in: AppDialog.mainWindow)
     }
 
     func deletePerson(_ id: Int64) {

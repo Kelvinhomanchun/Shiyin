@@ -258,7 +258,10 @@ struct NotesPage: View {
 
     var body: some View {
         if let current = editing {
-            NotesEditor(notes: Binding(draft: $editing, fallback: current)) { finish($0) }
+            NotesEditor(notes: Binding(draft: $editing, fallback: current)) { save in
+                // 改過之後按「取消」、Esc：先確認，不然整份改的字一下就不見（upstream b1a4ebd6、R160.4）
+                if save || editing == base { finish(save) } else { confirmDiscard() }
+            }
                 .onDisappear { finish(true, automatically: true) }   // 切到別的分頁、別場會議：自動存，不丟掉打的字
         } else if let notes = detail.notes, !notes.isEmpty, notesView == "mindMap" {
             mindMapPage(notes)
@@ -414,6 +417,12 @@ struct NotesPage: View {
             }
         }
         .onDisappear { mindMapZoom = nil }   // 切回條列、編輯、換分頁時回到預設（R91.3）
+    }
+
+    private func confirmDiscard() {
+        AppDialog.present(ConfirmRequest(id: "discardNotesEdit", title: String(localized: "放棄這些改動？"),
+                                         message: String(localized: "會議紀錄會回到編輯前的樣子。"),
+                                         confirmTitle: String(localized: "放棄")) { finish(false) })
     }
 
     private func finish(_ save: Bool, automatically: Bool = false) {

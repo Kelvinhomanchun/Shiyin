@@ -152,6 +152,9 @@ final class Recorder {
     /// 忘了停止錄音（design §35、R48）：最後有人說話的錄音秒數；即時逐字稿有沒有接上音訊
     @ObservationIgnored private var lastSpeechAt: Double = 0
     @ObservationIgnored private var liveActive = false
+    /// 這一場即時逐字稿自己中斷、重新開始了幾次（最多 liveRestartLimit 次，之後只錄音）
+    @ObservationIgnored private var liveRestarts = 0
+    static let liveRestartLimit = 3
     /// 即時逐字稿最後一次有新的字（錄音的秒數）：太久沒有新字時改看電腦聲音（§35.1，即時辨識中途沒反應）
     @ObservationIgnored private var lastLiveTextAt: Double = 0
     /// 好像沒人在說話了，要停止錄音嗎？（錄音畫面、選單列顯示）
@@ -656,6 +659,7 @@ final class Recorder {
             lastSpeechAt = 0
             lastLiveTextAt = 0
             liveActive = false
+            liveRestarts = 0
             idlePrompt = false
             liveLines = []
             volatileText = ""
@@ -714,6 +718,10 @@ final class Recorder {
             }
             self.onLiveFinal?(meetingId, start, end, text)
         }
+        live.onEnded = { [weak self, weak live] error in
+            guard let self, let live, self.live === live else { return }
+            self.liveEnded(error, writer: writer, meetingId: meetingId)
+        }
         Task {
             do {
                 try await live.start()
@@ -728,6 +736,31 @@ final class Recorder {
             }
         }
     }
+
+    /// 即時逐字稿自己中斷了（upstream 1cd35c06、ce9ce8e1）：接著重新開始（最多 3 次）。liveActive 要改掉：沒人說話多久改看聲音，
+    /// 不然還在開的會 30 分鐘後會被當成沒人說話、自動停止（design §35.1）
+    private func liveEnded(_ error: Error?, writer: RecordingWriter, meetingId: Int64) {
+        tap.setLive(nil)
+        liveActive = false
+        volatileText = ""
+        onVolatileText?("")
+        // 舊的要收尾：結果斷了，系統的辨識器還開著
+        if let old = live { Task { await old.finish() } }
+        guard isRecording, self.meetingId == meetingId else { return }
+        if liveRestarts < Self.liveRestartLimit {
+            liveRestarts += 1
+            log.info("live transcription restarting (\(self.liveRestarts))")
+            startLive(writer: writer, meetingId: meetingId, restarted: true)
+        } else {
+            live = nil
+            liveStatus = String(localized: "即時逐字稿中斷了，錄音照常進行，錄完會正式轉錄")
+        }
+    }
+
+    #if DEBUG
+    /// shiyinctl livefail：當成系統的辨識出錯
+    func debugFailLive() { live?.onEnded?(nil) }
+    #endif
 
     // MARK: 自動偵測主要語言（design §18.8、R16、D21）
 
@@ -780,6 +813,7 @@ final class Recorder {
         let old = live
         old?.onFinal = nil
         old?.onVolatile = nil
+        old?.onEnded = nil
         volatileText = ""
         Task { await old?.finish() }
         startLive(writer: writer, meetingId: meetingId, restarted: true)

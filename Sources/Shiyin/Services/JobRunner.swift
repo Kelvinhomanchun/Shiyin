@@ -280,6 +280,8 @@ final class JobRunner {
         var server: ServerNote?
         var provider: LLMProvider?
         @ObservationIgnored var cancelAction: (() -> Void)?
+        /// 按了取消、還沒停下來（載入模型時停不了）：畫面不再寫「轉錄中」（upstream 01a2bb27）
+        var cancelled = false
 
         /// 預估剩餘秒數：已經過時間 ÷ 目前進度
         var remaining: TimeInterval? {
@@ -347,13 +349,14 @@ final class JobRunner {
     /// 畫面上顯示的執行中工作：轉錄優先，其次是整理（使用者在等的）；背景的輔助工作（壓縮、校正、猜說話者）不算
     func runningJob(for meetingId: Int64) -> Running? {
         JobLane.allCases.lazy.compactMap { self.running[$0] }
-            .first { $0.job.meetingId == meetingId && !$0.job.kind.isAuxiliary }
+            .first { $0.job.meetingId == meetingId && !$0.job.kind.isAuxiliary && !$0.cancelled }
     }
 
     func cancel(meetingId: Int64) {
         do {
             let ids = try db.cancelJobs(meetingId)
-            for state in running.values where ids.contains(state.job.id ?? -1) {
+            for (lane, state) in running where ids.contains(state.job.id ?? -1) {
+                running[lane]?.cancelled = true
                 state.cancelAction?()
             }
         } catch {
