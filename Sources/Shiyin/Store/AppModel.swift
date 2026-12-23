@@ -2915,7 +2915,10 @@ final class AppModel {
 
     /// 與會者的利害關係人分析排一次更新（會議紀錄已經好了才排，同一場會議只排一個）
     func refreshStakeholders(_ meetingId: Int64) {
-        guard AppSettings.summarizerReady, (try? db.enqueueStakeholderRefresh(meetingId)) == true else { return }
+        guard AppSettings.summarizerReady else { return }
+        // 知識層：說話者換了名字、對到別人，這場的事實要重抽（已經抽過才需要；與會者分析等它抽完）
+        let reextract = ((try? db.knowledgeExtracted(meetingId)) ?? false) && ((try? db.enqueueKnowledge(meetingId, force: true)) ?? false)
+        guard (try? db.enqueueStakeholderRefresh(meetingId)) == true || reextract else { return }
         runner.wake()
     }
 

@@ -1760,6 +1760,10 @@ final class AppDatabase: @unchecked Sendable {
                     kind IN ('stakeholders', 'coaching') AND payload IS NULL AND (created_at > ? OR EXISTS (
                         SELECT 1 FROM jobs j WHERE j.meeting_id = jobs.meeting_id AND j.kind IN ('summarize', 'revise')
                             AND j.status IN ('queued', 'running'))))
+                AND NOT (
+                    -- 與會者分析從事實寫（知識層 step 2）：這場會議的事實還在抽，等抽完再寫
+                    kind = 'stakeholders' AND EXISTS (
+                        SELECT 1 FROM jobs k WHERE k.meeting_id = jobs.meeting_id AND k.kind = 'knowledge' AND k.status IN ('queued', 'running')))
                 """, arguments: StatementArguments([JobStatus.queued.rawValue] + kinds + [settle]))
                 .order(Column("priority").desc, Column("id")).fetchOne(db) else { return nil }
             job.status = .running

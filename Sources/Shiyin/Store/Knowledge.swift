@@ -158,6 +158,112 @@ enum KnowledgePrompt {
     }
 }
 
+// MARK: 從事實寫人物的分析（step 2）
+
+/// 一個人累積的所有事實（現在成立的、被取代的），給人物分析用
+struct PersonKnowledge {
+    struct Line {
+        var fact: KGFact
+        var about: String
+        var evidence: [(meetingId: Int64, time: String, quote: String)]
+        var replacedBy: Int64?
+    }
+    var current: [Line]
+    var history: [Line]
+    var meetingIds: Set<Int64>
+    var isEmpty: Bool { current.isEmpty && history.isEmpty }
+}
+
+extension StakeholderPrompt {
+    /// 每一類事實最多送幾條（最常看到、最近的先）：事實多的人（好幾十場會議）提示詞也不會無限長
+    static let factsPerKind = 40
+
+    /// 從事實寫分析：材料是這個人全部的事實（不是上一版的分析），上一版只拿來寫「這次改了什麼」
+    static func factPrompt(person: String, knowledge: PersonKnowledge, meetings: [Int64: (date: String, title: String, folder: String)],
+                           previous: StakeholderProfile?, userRole: String, userOrg: String, userNotes: String, me: String?,
+                           recentLines: [StakeholderPrompt.MeetingMaterial]) -> String {
+        var out: [String] = []
+        out.append("Target person: \(person)")
+        out.append("The user (who will read this analysis): " + (me ?? "the person who recorded these meetings (not identified in the transcript)"))
+        if !userRole.isEmpty || !userOrg.isEmpty || !userNotes.isEmpty {
+            out.append("")
+            out.append("Facts from the user (ground truth):")
+            if !userRole.isEmpty { out.append("- Role / title: \(userRole)") }
+            if !userOrg.isEmpty { out.append("- Organization: \(userOrg)") }
+            if !userNotes.isEmpty { out.append("- What the user knows: \(userNotes)") }
+        }
+        out.append("")
+        out.append("Meetings this person was in (oldest first):")
+        for (id, m) in meetings.sorted(by: { ($0.value.date, $0.key) < ($1.value.date, $1.key) }) where knowledge.meetingIds.contains(id) {
+            out.append("[Meeting id=\(id)] \(m.date) · \(m.title)" + (m.folder.isEmpty ? "" : " — project/folder: \(m.folder)"))
+        }
+        func render(_ line: PersonKnowledge.Line) -> [String] {
+            let f = line.fact
+            let about = line.about.isEmpty ? "" : " · about \(line.about)"
+            let value = f.value.isEmpty ? "" : " [\(f.value)]"
+            let span = f.validUntil.map { "\(f.validFrom) → \($0)" } ?? "since \(f.validFrom)"
+            var rows = ["- \(f.kind)\(about)\(value) (\(span); seen in \(f.seenCount) meeting\(f.seenCount == 1 ? "" : "s"); \(f.certainty)" + (f.folder.isEmpty ? "" : "; \(f.folder)") + "): \(f.statement)"]
+            for e in line.evidence.prefix(3) {
+                rows.append("    evidence: meetingId \(e.meetingId), time \(e.time): \"\(e.quote)\"")
+            }
+            return rows
+        }
+        out.append("")
+        out.append("CURRENT facts about \(person), accumulated over all their meetings (each with evidence you may cite):")
+        for kind in KGFact.kinds {
+            let lines = knowledge.current.filter { $0.fact.kind == kind }
+            guard !lines.isEmpty else { continue }
+            out.append("\(kind):")
+            for l in lines.prefix(factsPerKind) { out += render(l) }
+        }
+        if !knowledge.history.isEmpty {
+            out.append("")
+            out.append("EARLIER facts that later changed (history: use them for changes, attitudeTrend and how the person has evolved; they are no longer true):")
+            for l in knowledge.history.prefix(factsPerKind * 2) { out += render(l) }
+        }
+        // 時間線：每場會議第一次出現的事（看得出這個人怎麼變，不只看被取代的那幾條）
+        let byMeeting = Dictionary(grouping: (knowledge.current + knowledge.history).filter { $0.fact.meetingId != nil }) { $0.fact.meetingId! }
+        let timeline = byMeeting.compactMap { id, lines -> (String, String)? in
+            guard let m = meetings[id] else { return nil }
+            let kinds = lines.map { "\($0.fact.kind)" + ($0.about.isEmpty ? "" : " on \($0.about)") }
+            return (m.date, "\(m.date) · \(m.title): " + Array(Set(kinds)).sorted().prefix(8).joined(separator: "; "))
+        }.sorted { $0.0 < $1.0 }
+        if timeline.count > 1 {
+            out.append("")
+            out.append("First raised (what appeared new in each meeting, oldest first):")
+            out += timeline.map { "- " + $0.1 }
+        }
+        if !recentLines.isEmpty {
+            out.append("")
+            out.append("Their own words from the most recent meetings (for tone, readings and how they work with the user; the target's lines are marked ★, the user's ▲):")
+            for m in recentLines {
+                out.append("[Meeting id=\(m.id)] \(m.date) · \(m.title)")
+                out += m.lines
+            }
+        }
+        if let previous {
+            out.append("")
+            out.append("Previous profile (JSON), for the changes field only. Build the profile from the facts above; do not copy it:")
+            out.append(previous.jsonString())
+        }
+        return out.joined(separator: "\n")
+    }
+
+    /// 從事實寫的時候多加的規則（接在 system 後面）
+    static let factRules = """
+
+        You are given ACCUMULATED FACTS extracted from every meeting with the target, not raw transcripts. Additional rules:
+        A. The facts are the material. Weigh them by how often they were seen and across how many meetings: a pattern seen in many meetings outranks something said once, \
+        unless the newer fact explicitly changed it. Cover the whole period, not just the latest meetings.
+        B. Evidence: cite only the meetingId / time / quote given with the facts (or the recent excerpts). Never invent quotes or times.
+        C. Use EARLIER facts only for history: changes, attitudeTrend, and commitments that were later done. Do not present an earlier fact as current.
+        C2. changes: 2 to 5 items describing how the person has evolved over the WHOLE period, in date order, using the EARLIER facts and the "First raised" timeline: \
+        when new priorities, concerns, stances or roles first appeared, and what they replaced. Name the dates as in rule 2. Only leave it empty when they were in a single meeting.
+        D. A commitment fact whose value ends in "done" is done; "open" is open.
+        E. If the facts are thin for a section, keep that section short or empty rather than padding it.
+        """
+}
+
 // MARK: 資料庫
 
 extension AppDatabase {
@@ -407,6 +513,53 @@ extension AppDatabase {
                            arguments: [id, id])
         }
         try db.execute(sql: "DELETE FROM kg_meetings WHERE meeting_id = ?", arguments: [meetingId])
+    }
+
+    /// 一個人全部的事實（現在成立的照看到的次數、最近排；被取代的照時間排）
+    func personKnowledge(_ personId: Int64) throws -> PersonKnowledge {
+        try pool.read { db in
+            guard let subject = try Int64.fetchOne(db, sql: "SELECT id FROM kg_entities WHERE kind = 'person' AND person_id = ?", arguments: [personId]) else {
+                return PersonKnowledge(current: [], history: [], meetingIds: [])
+            }
+            let facts = try KGFact.filter(Column("subject_id") == subject).fetchAll(db)
+            let names = Dictionary(uniqueKeysWithValues: try Row.fetchAll(db, sql: "SELECT id, name FROM kg_entities").map { ($0["id"] as Int64, $0["name"] as String) })
+            var evidence: [Int64: [(Int64, String, String)]] = [:]
+            for row in try Row.fetchAll(db, sql: """
+                SELECT e.fact_id, e.meeting_id, e.time, e.quote FROM kg_evidence e JOIN kg_facts f ON f.id = e.fact_id JOIN meetings m ON m.id = e.meeting_id
+                WHERE f.subject_id = ? AND m.deleted_at IS NULL ORDER BY m.meeting_date DESC
+                """, arguments: [subject]) {
+                evidence[row["fact_id"], default: []].append((row["meeting_id"], row["time"], row["quote"]))
+            }
+            let live = Set(try Int64.fetchAll(db, sql: "SELECT id FROM meetings WHERE deleted_at IS NULL"))
+            func line(_ f: KGFact) -> PersonKnowledge.Line {
+                PersonKnowledge.Line(fact: f, about: f.objectId.flatMap { names[$0] } ?? "", evidence: (evidence[f.id ?? 0] ?? []).map { ($0.0, $0.1, $0.2) },
+                                     replacedBy: f.supersededBy)
+            }
+            // 垃圾桶裡的會議來的事實不算（第一次看到的會議被刪了、也沒有別的出處）
+            let usable = facts.filter { f in f.meetingId.map(live.contains) ?? true || !(evidence[f.id ?? 0] ?? []).isEmpty }
+            let current = usable.filter { $0.validUntil == nil }
+                .sorted { ($0.seenCount, $0.lastSeen, $0.id ?? 0) > ($1.seenCount, $1.lastSeen, $1.id ?? 0) }.map(line)
+            let history = usable.filter { $0.validUntil != nil }.sorted { ($0.validFrom, $0.id ?? 0) < ($1.validFrom, $1.id ?? 0) }.map(line)
+            var meetings = Set(usable.compactMap(\.meetingId)).intersection(live)
+            for list in evidence.values { for e in list where live.contains(e.0) { meetings.insert(e.0) } }
+            return PersonKnowledge(current: current, history: history, meetingIds: meetings)
+        }
+    }
+
+    /// 這個人參加、已經有正式紀錄、但還沒抽過事實的會議（抽完才從事實寫分析）
+    func meetingsAwaitingKnowledge(_ personId: Int64) throws -> [Int64] {
+        try pool.read { db in
+            try Int64.fetchAll(db, sql: """
+                SELECT DISTINCT m.id FROM speakers s JOIN meetings m ON m.id = s.meeting_id
+                WHERE s.person_id = ? AND m.deleted_at IS NULL AND m.notes IS NOT NULL AND m.notes <> '' AND m.notes_draft = 0
+                  AND EXISTS (SELECT 1 FROM segments g WHERE g.meeting_id = m.id AND g.kind = 'final')
+                  AND NOT EXISTS (SELECT 1 FROM kg_meetings k WHERE k.meeting_id = m.id)
+                """, arguments: [personId])
+        }
+    }
+
+    func knowledgeExtracted(_ meetingId: Int64) throws -> Bool {
+        try pool.read { db in try Bool.fetchOne(db, sql: "SELECT 1 FROM kg_meetings WHERE meeting_id = ?", arguments: [meetingId]) ?? false }
     }
 
     /// 給畫面、測試用：每個人的事實數（現在成立的、被取代的）
