@@ -421,6 +421,7 @@ final class JobRunner {
             case .stakeholders: try await stakeholders(job, lane: lane)
             case .coaching: try await coaching(job, lane: lane)
             case .diagrams: try await diagrams(job, lane: lane)
+            case .knowledge: try await knowledge(job, lane: lane)
             case .workshop: try await workshop(job, lane: lane)
             case .nameSpeakers: await nameSpeakers(job, lane: lane)
             case .rediarize: try await rediarize(job, lane: lane)
@@ -688,7 +689,10 @@ final class JobRunner {
             let count = Set(assigned.compactMap { $0 }).count
             log.info("rediarized meeting \(job.meetingId): \(count) speakers, \(inherited.count) names kept")
             // 誰說了哪句換過了：與會者的分析重送這場會議
-            if AppSettings.summarizerReady { try db.enqueueStakeholderRefresh(job.meetingId); try db.enqueueCoachingRefresh(job.meetingId) }
+            if AppSettings.summarizerReady {
+                try db.enqueueStakeholderRefresh(job.meetingId); try db.enqueueCoachingRefresh(job.meetingId)
+                try db.enqueueKnowledge(job.meetingId, force: true)   // 誰說了哪句換過了：事實重抽
+            }
             onRediarized?(job.meetingId, .success(count))
             wake()
         } catch {
@@ -846,6 +850,78 @@ final class JobRunner {
     }
 
     // MARK: 利害關係人分析（fork）
+
+    struct KnowledgePayload: Codable { var force = false }
+
+    /// 知識層（Store/Knowledge.swift）：一場會議一次 AI，抽出所有與會者有日期、出處的事實，跟已有的比對後累積。
+    /// 比這場早的會議還在排的話先讓它們做（照時間順序，取代關係才對）
+    private func knowledge(_ job: Job, lane: JobLane) async throws {
+        let provider = AppSettings.provider
+        guard provider != .none, AppSettings.stakeholderAnalysis, var meeting = try db.meeting(job.meetingId), meeting.deletedAt == nil else { return }
+        if try db.knowledgeWaitsForEarlier(job.meetingId) {
+            // 放回去排，前面的先做；排隊的順序是 priority、id，所以換一個新的 id 排在後面
+            try db.enqueueKnowledgeRequeue(job)
+            return
+        }
+        running[lane]?.provider = provider
+        running[lane]?.stage = String(localized: "累積知識")
+        let meIds = try db.myPersonIds()
+        let overview = try db.peopleOverview()
+        let meName = overview.first { meIds.contains($0.id) }?.name
+        let speakers = try db.speakers(job.meetingId)
+        let language = meeting.meetingLanguage
+        var people: [String: Int64] = [:]
+        for s in speakers { if let pid = s.personId, !meIds.contains(pid), let name = overview.first(where: { $0.id == pid })?.name { people[name] = pid } }
+        let names = Dictionary(uniqueKeysWithValues: speakers.map { ($0.idx, $0.name) })
+        let myIdx = Set(speakers.filter { $0.personId.map(meIds.contains) == true }.map(\.idx))
+        var lines = try db.segments(job.meetingId).map { s -> String in
+            let who = s.speaker.map { names[$0] ?? language.defaultSpeaker($0) } ?? "?"
+            return (s.speaker.map(myIdx.contains) == true ? "▲ " : "") + "[\(TimeFormat.string(s.start))] \(who): \(s.text)"
+        }
+        // 太長的會議：平均地拿掉中間的句子不好，照順序截到上限（前 70%、後 30%，同工作坊的做法）
+        let total = lines.reduce(0) { $0 + $1.count }
+        if total > KnowledgePrompt.characterLimit {
+            var head: [String] = [], tail: [String] = [], h = 0, t = 0
+            for l in lines { if h + l.count > KnowledgePrompt.characterLimit * 7 / 10 { break }; head.append(l); h += l.count }
+            for l in lines.reversed() { if t + l.count > KnowledgePrompt.characterLimit * 3 / 10 { break }; tail.insert(l, at: 0); t += l.count }
+            lines = head + ["… (middle of the meeting omitted) …"] + tail   // l10n-skip
+        }
+        guard !people.isEmpty, !lines.isEmpty else {
+            _ = try db.saveKnowledge(KnowledgeExtraction(entities: [], facts: []), meeting: meeting, people: [:], allowedExisting: [], model: AppSettings.stakeholderModel)
+            return
+        }
+        let notes = meeting.decodedNotes
+        let context = ((notes?.summary ?? []) + (notes?.decisions ?? [])).map(\.text)
+        try db.seedProjectEntity(folder: meeting.folder)
+        let (entities, aliases) = try db.knowledgeEntities()
+        let personEntityIds = try db.personEntityIds(Array(people.values))
+        let current = try db.currentFacts(subjects: Array(personEntityIds.values))
+        let entityNames = Dictionary(uniqueKeysWithValues: entities.compactMap { e in e.id.map { ($0, e.name) } })
+        let subjectNames = Dictionary(uniqueKeysWithValues: personEntityIds.compactMap { pid, eid in overview.first { $0.id == pid }.map { (eid, $0.name) } })
+        let existing = current.compactMap { f -> (number: Int64, subject: String, fact: KGFact, about: String)? in
+            guard let id = f.id, let subject = subjectNames[f.subjectId] else { return nil }
+            return (id, subject, f, f.objectId.flatMap { entityNames[$0] } ?? "")
+        }
+        // 事實已經很多的人：送最常看到、最近的（其他的還在資料庫，只是這次不比對）
+        let trimmed = existing.count > 400 ? Array(existing.sorted { ($0.fact.seenCount, $0.fact.lastSeen) > ($1.fact.seenCount, $1.fact.lastSeen) }.prefix(400)) : existing
+        let outLanguage = AppSettings.defaultNotesLanguage ?? MeetingLanguage.interface
+        let system = KnowledgePrompt.system(outLanguage)
+        let prompt = KnowledgePrompt.prompt(meeting: meeting, folder: meeting.folder, people: people.keys.sorted(), me: meName,
+                                            entities: entities.filter { $0.kind != "person" || people.keys.contains($0.name) == false }, aliases: aliases,
+                                            existing: trimmed, context: context, lines: lines)
+        let data = try await callLLM(lane) { onStart in
+            try await LLMClient.generateJSON(provider: provider, model: AppSettings.stakeholderModel, system: system, prompt: prompt,
+                                             format: KnowledgeExtraction.format, onStart: onStart)
+        }
+        guard isStillRunning(job) else { return }
+        let decoded: KnowledgeExtraction
+        do { decoded = try JSONDecoder().decode(KnowledgeExtraction.self, from: data) }
+        catch { throw LLMError.badAnswer(error.localizedDescription + provider.badOutputHint) }
+        meeting = try db.meeting(job.meetingId) ?? meeting
+        let result = try db.saveKnowledge(decoded, meeting: meeting, people: people, allowedExisting: Set(trimmed.map(\.number)),
+                                          model: AppSettings.stakeholderModel)
+        log.info("knowledge \(job.meetingId): +\(result.added) new, \(result.reinforced) reinforced, \(result.superseded) superseded, \(result.entities) new entities")
+    }
 
     struct StakeholderPayload: Codable { var personId: Int64; var rebuild: Bool = true }
 
@@ -1473,6 +1549,8 @@ final class JobRunner {
         if AppSettings.summarizerReady, try db.enqueueStakeholderRefresh(job.meetingId) { wake() }
         // 我的表現：我在這場會議，教練建議也更新（同樣等會議紀錄定下來）
         if AppSettings.summarizerReady, try db.enqueueCoachingRefresh(job.meetingId) { wake() }
+        // 知識層：這場會議第一次有正式的紀錄時抽事實（之後重新整理不重抽；說話者改了才重抽）
+        if AppSettings.summarizerReady, try db.enqueueKnowledge(job.meetingId) { wake() }
         // 整理完有標題了，照資料夾的條件放（design §72）
         if let folder = try db.autoFile(job.meetingId) { onOrganized?(job.meetingId, folder) }
         return answers != nil || hadDraft == 0

@@ -253,6 +253,7 @@ enum JobKind: String, Codable, CaseIterable {
     case coaching   // 我的表現（fork）：從我的所有會議寫整體的教練建議；payload 有 rebuild 時從頭重寫
     case diagrams   // 會議紀錄的圖（fork）：整理完判斷要不要畫流程圖等，畫了存在 meeting_diagrams
     case workshop   // 工作坊（fork）：依準備的草稿、問題和逐字稿整理驗證結果、需求、RAID，存在 workshop_plans
+    case knowledge   // 知識層（fork）：從一場會議抽出有日期、出處的事實，累積在 kg_facts（Store/Knowledge.swift）
     case download   // 從網址匯入：下載影片、音檔的聲音（upstream design §131.5）
 
     /// 轉錄線、整理線、輔助線（design §21.2）：校正、猜說話者在輔助線，跟整理同時跑
@@ -260,16 +261,16 @@ enum JobKind: String, Codable, CaseIterable {
         switch self {
         case .transcribe, .compress, .rediarize: return .transcribe
         case .summarize, .revise: return .llm
-        case .correct, .nameSpeakers, .clean, .stakeholders, .coaching, .diagrams, .workshop: return .assist
+        case .correct, .nameSpeakers, .clean, .stakeholders, .coaching, .diagrams, .workshop, .knowledge: return .assist
         case .download: return .download
         }
     }
 
     /// 要用整理工具的工作（design §34）
-    var usesSummarizer: Bool { self == .summarize || self == .revise || self == .correct || self == .nameSpeakers || self == .clean || self == .stakeholders || self == .coaching || self == .diagrams || self == .workshop }
+    var usesSummarizer: Bool { self == .summarize || self == .revise || self == .correct || self == .nameSpeakers || self == .clean || self == .stakeholders || self == .coaching || self == .diagrams || self == .workshop || self == .knowledge }
 
     /// 背景的輔助工作：不發通知、不改會議的狀態
-    var isAuxiliary: Bool { self == .compress || self == .correct || self == .nameSpeakers || self == .rediarize || self == .clean || self == .stakeholders || self == .coaching || self == .diagrams }
+    var isAuxiliary: Bool { self == .compress || self == .correct || self == .nameSpeakers || self == .rediarize || self == .clean || self == .stakeholders || self == .coaching || self == .diagrams || self == .knowledge }
 }
 
 /// download：從網址匯入的下載（upstream design §131.5），不排在轉錄後面、也不擋轉錄

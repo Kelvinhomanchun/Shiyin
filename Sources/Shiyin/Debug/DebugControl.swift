@@ -1311,6 +1311,13 @@ enum DebugControl {
             if let id, let into = model.peopleOverview.first(where: { $0.id == Int64(args[2]) }) { model.confirmMergePerson(id, into: into) }
         case "confirmclearquestions": model.confirmClearQuestions(meetingId: id == 0 ? nil : id, count: 1)   // confirmclearquestions <會議 id，0 是所有會議>
         case "openfromcitation": if let id { model.openCitation(meetingId: id, time: args.count > 2 ? args[2] : "00:10") }   // openfromcitation <會議 id> [時間]
+        // 知識層（Store/Knowledge.swift）
+        case "knowledge": if let id { _ = try? model.db.enqueueKnowledge(id, force: args.count > 2 && args[2] == "force"); model.runner.wake() }   // knowledge <會議 id> [force]
+        case "knowledgebackfill": _ = try? model.db.enqueueKnowledgeBackfill(); model.runner.wake()
+        case "knowledgestats":   // knowledgestats <檔案>
+            if let s = try? model.db.knowledgeStats() {
+                write(["entities": s.entities, "facts": s.facts, "current": s.current, "superseded": s.superseded, "meetings": s.meetings], to: args[1])
+            }
         case "dialogbutton":   // dialogbutton <彈窗 id> confirm|cancel：按 KelNote 樣式彈窗（AppDialog）的按鈕
             if args.count > 2 { AppDialog.debugPress(args[1], confirm: args[2] == "confirm") }
         case "errormessage":   // errormessage <文字>：等於出錯，驗證 KelNote 樣式的錯誤彈窗、疊在別的彈窗上（upstream R160.1）

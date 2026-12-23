@@ -546,8 +546,65 @@ final class AppDatabase: @unchecked Sendable {
         migrator.registerMigration("fork-source-url") { db in
             try db.execute(sql: "ALTER TABLE meetings ADD COLUMN source_url TEXT NOT NULL DEFAULT ''")
         }
+        // 知識層（fork，2026-12-23 設計文件）：語意層的實體＋別名、知識層一條一條有時間和出處的事實；每場會議抽一次，永遠不覆寫
+        migrator.registerMigration("fork-knowledge") { db in
+            try db.execute(sql: Self.knowledgeSQL)
+        }
         return migrator
     }
+
+    /// 知識層的表（Store/Knowledge.swift）
+    nonisolated static let knowledgeSQL = """
+        CREATE TABLE kg_entities (
+          id          INTEGER PRIMARY KEY AUTOINCREMENT,
+          kind        TEXT NOT NULL,              -- person / organization / project / topic / system
+          name        TEXT NOT NULL,
+          definition  TEXT NOT NULL DEFAULT '',
+          person_id   INTEGER REFERENCES people(id) ON DELETE SET NULL,
+          folder      TEXT NOT NULL DEFAULT '',   -- project：資料夾名稱（照名字，同 KelNote 的資料夾）
+          created_at  TEXT NOT NULL,
+          UNIQUE(kind, name COLLATE NOCASE)
+        );
+        CREATE TABLE kg_aliases (
+          entity_id INTEGER NOT NULL REFERENCES kg_entities(id) ON DELETE CASCADE,
+          alias     TEXT NOT NULL COLLATE NOCASE,
+          PRIMARY KEY (entity_id, alias)
+        );
+        CREATE INDEX kg_aliases_alias ON kg_aliases(alias);
+        CREATE TABLE kg_facts (
+          id            INTEGER PRIMARY KEY AUTOINCREMENT,
+          subject_id    INTEGER NOT NULL REFERENCES kg_entities(id) ON DELETE CASCADE,
+          kind          TEXT NOT NULL,            -- role / stance / concern / goal / commitment / relationship / decision / preference / trait / reading
+          object_id     INTEGER REFERENCES kg_entities(id) ON DELETE SET NULL,
+          statement     TEXT NOT NULL,
+          value         TEXT NOT NULL DEFAULT '', -- stance: support / oppose / concerned / neutral；commitment: open / done；relationship: reports to …
+          certainty     TEXT NOT NULL DEFAULT 'observed',   -- observed / inferred / user
+          folder        TEXT NOT NULL DEFAULT '',
+          meeting_id    INTEGER REFERENCES meetings(id) ON DELETE SET NULL,   -- 第一次看到的會議
+          valid_from    TEXT NOT NULL,            -- 會議日期
+          valid_until   TEXT,                     -- 被新的事實取代的那場會議的日期；NULL 是現在還成立
+          superseded_by INTEGER REFERENCES kg_facts(id) ON DELETE SET NULL,
+          seen_count    INTEGER NOT NULL DEFAULT 1,
+          last_seen     TEXT NOT NULL,
+          created_at    TEXT NOT NULL
+        );
+        CREATE INDEX kg_facts_subject ON kg_facts(subject_id, kind);
+        CREATE INDEX kg_facts_object ON kg_facts(object_id);
+        CREATE TABLE kg_evidence (
+          fact_id    INTEGER NOT NULL REFERENCES kg_facts(id) ON DELETE CASCADE,
+          meeting_id INTEGER NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+          time       TEXT NOT NULL DEFAULT '',
+          quote      TEXT NOT NULL DEFAULT '',
+          PRIMARY KEY (fact_id, meeting_id, time)
+        );
+        CREATE INDEX kg_evidence_meeting ON kg_evidence(meeting_id);
+        CREATE TABLE kg_meetings (
+          meeting_id   INTEGER PRIMARY KEY REFERENCES meetings(id) ON DELETE CASCADE,
+          extracted_at TEXT NOT NULL,
+          facts        INTEGER NOT NULL DEFAULT 0,
+          model        TEXT NOT NULL DEFAULT ''
+        );
+        """
 
     /// migration v20 的 SQL（design §100.1；Windows 的 MigrationSql.V20 逐字相同）
     nonisolated static let glossaryGroupsSQL = """

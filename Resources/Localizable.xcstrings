@@ -44682,6 +44682,40 @@
           }
         }
       }
+    },
+    "累積知識": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Building knowledge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累积知识"
+          }
+        }
+      }
+    },
+    "累積知識：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Building knowledge: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累积知识：%@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

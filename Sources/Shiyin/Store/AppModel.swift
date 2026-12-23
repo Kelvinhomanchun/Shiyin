@@ -657,6 +657,13 @@ final class AppModel {
         recoverRecordings()
         // 與會者分析裡已經不在的資料夾（改名前留下的）
         if (try? db.pruneStakeholderProjects()) ?? 0 > 0 { stakeholderCache = [:] }
+        // 知識層（fork，2026-12-23）：第一次開新版時，把以前的會議照日期排進去抽一次事實（之後每場會議整理完自己排）
+        if AppSettings.summarizerReady, AppSettings.stakeholderAnalysis, !UserDefaults.standard.bool(forKey: "knowledgeBackfilled") {
+            if let n = try? db.enqueueKnowledgeBackfill() {
+                UserDefaults.standard.set(true, forKey: "knowledgeBackfilled")
+                log.info("knowledge backfill: \(n) meetings queued")
+            }
+        }
         runner.start()
         // AI 工具（本地 MCP）在另一個程序改了資料庫（upstream design §133.4）
         MCPChangeNotice.observe { AppModel.shared.externalChange() }
