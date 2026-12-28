@@ -131,6 +131,23 @@
         }
       }
     },
+    "%@ 到 %@ · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 到 %@ · %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ to %2$@ · %3$@"
+          }
+        }
+      }
+    },
     "%@ 回傳 HTTP %lld%@：%@": {
       "extractionState": "manual",
       "localizations": {
@@ -1392,6 +1409,35 @@
         }
       }
     },
+    "%lld 場會議": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 场会议"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld meeting"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld meetings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld 場會議・最近 %@": {
       "extractionState": "manual",
       "localizations": {
@@ -1521,6 +1567,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld 條現在成立 · %lld 條改變過 · %lld 場會議": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条现在成立 · %lld 条改变过 · %lld 场会议"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld current · %2$lld changed · %3$lld meetings"
           }
         }
       }
@@ -1895,6 +1958,23 @@
           "stringUnit": {
             "state": "translated",
             "value": ".shiyin 文件包"
+          }
+        }
+      }
+    },
+    "1 場會議": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 场会议"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 meeting"
           }
         }
       }
@@ -5472,6 +5552,40 @@
         }
       }
     },
+    "之前（從 %@）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之前（从 %@）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before (from %@)"
+          }
+        }
+      }
+    },
+    "之後": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之后"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After"
+          }
+        }
+      }
+    },
     "之後再設定（先不整理）": {
       "extractionState": "manual",
       "localizations": {
@@ -6058,6 +6172,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "以下是整理时不确定的地方。直接回答就好；看不懂或不重要的可以略过。"
+          }
+        }
+      }
+    },
+    "以前成立、後來改變的": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前成立、后来改变的"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earlier, since changed"
           }
         }
       }
@@ -7590,6 +7721,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "What was decided, and why?"
+          }
+        }
+      }
+    },
+    "做事的偏好": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "做事的偏好"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How they like to work"
           }
         }
       }
@@ -10144,6 +10292,23 @@
         }
       }
     },
+    "到目前為止沒有改變過的事實。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到目前为止没有改变过的事实。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing has changed so far."
+          }
+        }
+      }
+    },
     "到設定的「模型與空間」下載": {
       "extractionState": "manual",
       "localizations": {
@@ -11771,6 +11936,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "只影响中文会议的逐字稿、会议记录和导出，界面文字不变。已经做好的会议不会变，重新转录或重新整理后才会换。"
+          }
+        }
+      }
+    },
+    "只有一場會議，還看不出改變。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有一场会议，还看不出改变。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only one meeting so far, so no changes yet."
           }
         }
       }
@@ -17811,6 +17993,23 @@
         }
       }
     },
+    "從 %@ · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 %@ · %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Since %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "從 %@ 分成兩場：%@ 和 %@，後面那場叫「%@（2）」。": {
       "extractionState": "manual",
       "localizations": {
@@ -18045,6 +18244,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read from a file…"
+          }
+        }
+      }
+    },
+    "從每場會議記下的事實，有日期和他的原話；不用整理工具，跟上面的分析分開。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从每场会议记下的事实，有日期和他的原话；不用整理工具，跟上面的分析分开。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Facts recorded from each meeting, with dates and their own words. No AI involved, separate from the analysis above."
           }
         }
       }
@@ -19753,6 +19969,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Find a term, or type a new one and press Return to add it"
+          }
+        }
+      }
+    },
+    "承諾": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承诺"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commitments"
           }
         }
       }
@@ -22076,6 +22309,23 @@
         }
       }
     },
+    "擔心的事": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "担心的事"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concerns"
+          }
+        }
+      }
+    },
     "支持": {
       "extractionState": "manual",
       "localizations": {
@@ -22361,6 +22611,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use This Version"
+          }
+        }
+      }
+    },
+    "改變": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改变"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes"
           }
         }
       }
@@ -24264,6 +24531,23 @@
         }
       }
     },
+    "時間線": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间线"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timeline"
+          }
+        }
+      }
+    },
     "時間軸": {
       "extractionState": "manual",
       "localizations": {
@@ -26138,6 +26422,23 @@
         }
       }
     },
+    "有顧慮": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有顾虑"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concerned"
+          }
+        }
+      }
+    },
     "有，客戶不同意": {
       "extractionState": "manual",
       "localizations": {
@@ -26321,6 +26622,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "未决问题"
+          }
+        }
+      }
+    },
+    "未決定": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未决定"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undecided"
           }
         }
       }
@@ -31591,6 +31909,23 @@
         }
       }
     },
+    "目標": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goals"
+          }
+        }
+      }
+    },
     "目標（4）": {
       "extractionState": "manual",
       "localizations": {
@@ -32177,6 +32512,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "空白键"
+          }
+        }
+      }
+    },
+    "立場": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立场"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stances"
           }
         }
       }
@@ -32920,6 +33272,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "纯文本（txt）"
+          }
+        }
+      }
+    },
+    "累積知識": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Building knowledge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累积知识"
+          }
+        }
+      }
+    },
+    "累積知識：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Building knowledge: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累积知识：%@"
           }
         }
       }
@@ -35073,6 +35459,23 @@
         }
       }
     },
+    "角色和負責的事": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "角色和负责的事"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Role and responsibilities"
+          }
+        }
+      }
+    },
     "記住說話者的聲音，之後的會議自動帶入名字": {
       "extractionState": "manual",
       "localizations": {
@@ -36738,6 +37141,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trends"
+          }
+        }
+      }
+    },
+    "跟別人的關係": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟别人的关系"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relationships"
           }
         }
       }
@@ -40525,6 +40945,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No custom sections yet."
+          }
+        }
+      }
+    },
+    "還沒有記下的事實。有他的會議整理完之後會自動加上。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有记下的事实。有他的会议整理完之后会自动加上。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No facts recorded yet. They're added automatically once a meeting with them has its notes."
           }
         }
       }
@@ -44679,40 +45116,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "；"
-          }
-        }
-      }
-    },
-    "累積知識": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Building knowledge"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "累积知识"
-          }
-        }
-      }
-    },
-    "累積知識：%@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Building knowledge: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "累积知识：%@"
           }
         }
       }

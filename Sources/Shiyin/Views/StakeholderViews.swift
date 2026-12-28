@@ -241,7 +241,7 @@ struct StakeholderContextEditor: View {
 /// 先「他是誰」（職責、評量、議程、壓力、決策和工作方式）→「怎麼做」（下次見面、怎麼跟你合作）→「讀懂他」→
 /// 「他在意什麼」→「他的人脈」→「記錄」（待辦、會議）
 enum StakeholderTab: String, CaseIterable, Identifiable {
-    case profile, plan, read, interests, network, record
+    case profile, plan, read, interests, network, timeline, record
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -250,6 +250,7 @@ enum StakeholderTab: String, CaseIterable, Identifiable {
         case .read: return String(localized: "讀懂他")
         case .interests: return String(localized: "在意什麼")
         case .network: return String(localized: "人脈與承諾")
+        case .timeline: return String(localized: "時間線")
         case .record: return String(localized: "記錄")
         }
     }
@@ -310,9 +311,15 @@ struct StakeholderDetails: View {
             case .read: read
             case .interests: interests
             case .network: network
+            case .timeline:
+                if let knowledge = model.stakeholderKnowledge, model.stakeholderPersonId == profileOwner {
+                    KnowledgeTimeline(knowledge: knowledge)
+                } else {
+                    Text("還沒有記下的事實。有他的會議整理完之後會自動加上。").foregroundStyle(.secondary)
+                }
             case .record: record ?? AnyView(EmptyView())
             }
-            if model.stakeholderTab != .record {
+            if model.stakeholderTab != .record && model.stakeholderTab != .timeline {
                 Text("這是整理工具從他說的話推測的，只供參考；你填的背景會優先。").font(.caption).foregroundStyle(.secondary)
             }
         }

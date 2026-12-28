@@ -3094,6 +3094,8 @@ final class AppModel {
     /// 人物頁正在看的那個人的分析
     var stakeholder: StakeholderRecord?
     var stakeholderPersonId: Int64?
+    /// 打開的這個人累積的事實（知識層，Store/Knowledge.swift）：「時間線」分頁用
+    var stakeholderKnowledge: PersonKnowledge?
     /// 按了「重新分析」、還沒好的人
     var analyzingStakeholders: Set<Int64> = []
     /// 「重新分析所有人」的確認

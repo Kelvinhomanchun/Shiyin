@@ -2468,6 +2468,10 @@ enum DebugControl {
                 StakeholderCard(person: person, record: record, profile: profile, analyzing: false, editing: .constant(false))
                 if let profile { StakeholderDetails(profile: profile) }
             }.padding(28).frame(width: 820))
+        case "timeline", "timeline-changes", "timeline-all":   // 人物頁的「時間線」分頁（知識層 step 3），整頁畫出來
+            guard let knowledge = model.stakeholderKnowledge else { return }
+            let filter: KnowledgeTimeline.Filter = target == "timeline-changes" ? .changes : target == "timeline-all" ? .all : .current
+            content = AnyView(KnowledgeTimeline(knowledge: knowledge, initialFilter: filter).padding(28).frame(width: 820))
         case "folders":
             // 側欄的資料夾區塊（List 畫不出來，用同樣的列重組）
             content = AnyView(VStack(alignment: .leading, spacing: 8) {

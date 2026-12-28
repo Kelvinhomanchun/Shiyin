@@ -448,6 +448,15 @@ enum DateText {
     static func string(_ date: Date) -> String { formatter.string(from: date) }
     static func date(_ text: String) -> Date? { formatter.date(from: text) }
 
+    /// 短日期：英文「4 Dec」、中文「12月4日」；不是今年的加年份（知識層的時間線）。讀不懂的照原樣
+    static func short(_ text: String, language: MeetingLanguage = .interface) -> String {
+        guard let date = date(String(text.prefix(10))) else { return text }
+        let sameYear = Calendar(identifier: .gregorian).component(.year, from: date) == Calendar(identifier: .gregorian).component(.year, from: Date())
+        var style = Date.FormatStyle(locale: language.locale).day().month(.abbreviated)
+        if !sameYear { style = style.year() }
+        return date.formatted(style)
+    }
+
     /// 星期幾：中文「星期四」、英文「Thursday」
     static func weekday(_ text: String, language: MeetingLanguage = .interface) -> String {
         guard let date = date(text) else { return "" }

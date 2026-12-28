@@ -134,6 +134,8 @@ extension AppModel {
     func loadStakeholder(_ personId: Int64) {
         stakeholderMe = (try? db.myPersonIds()) ?? []
         stakeholder = (try? db.stakeholderProfile(personId)).flatMap { $0 }
+        // 知識層 step 3：「時間線」分頁看的事實（只讀資料庫，不叫 AI）
+        stakeholderKnowledge = try? db.personKnowledge(personId)
         stakeholderPersonId = personId
     }
 
