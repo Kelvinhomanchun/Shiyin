@@ -117,6 +117,8 @@ enum AppSettings {
     static var stakeholderAnalysis: Bool { flag(stakeholderAnalysisKey, default: true) }
     /// 知識層 step 2：人物分析從累積的事實寫（關掉時照舊從會議逐場改寫）
     static var profileFromFacts: Bool { flag("profileFromFacts", default: true) }
+    /// 我的表現從累積的觀察寫（關掉時照舊從上一版改寫）
+    static var coachingFromObservations: Bool { flag("coachingFromObservations", default: true) }
     static var mcpEnabled: Bool { flag(mcpEnabledKey, default: false) }
     static var mcpAccess: MCPAccess { MCPAccess(setting: d.string(forKey: mcpAccessKey)) }
     static var compressAudio: Bool { flag(compressAudioKey, default: true) }
@@ -1165,6 +1167,121 @@ final class JobRunner {
 
     struct CoachingPayload: Codable { var rebuild: Bool = true }
 
+    /// 一場會議給教練看的材料：我說的每一句，加上前一句別人說的話
+    private func coachingMaterial(_ s: Coaching.MeetingStats, personId: Int64, me: String) throws -> CoachingPrompt.MeetingMaterial? {
+        let speakers = try db.speakers(s.id)
+        let mine = Set(speakers.filter { $0.personId == personId }.map(\.idx))
+        let names = Dictionary(uniqueKeysWithValues: speakers.map { ($0.idx, $0.name) })
+        let language = (try db.meeting(s.id))?.meetingLanguage ?? .en
+        let segments = try db.segments(s.id)
+        var lines: [String] = []
+        var lastAdded = -1
+        for (i, seg) in segments.enumerated() where seg.speaker.map(mine.contains) == true {
+            if i > 0, i - 1 > lastAdded, segments[i - 1].speaker.map(mine.contains) != true {
+                let prev = segments[i - 1]
+                let who = prev.speaker.map { names[$0] ?? language.defaultSpeaker($0) } ?? "?"
+                lines.append("  [\(TimeFormat.string(prev.start))] \(who): \(prev.text)")
+            }
+            lines.append("★ [\(TimeFormat.string(seg.start))] \(me): \(seg.text)")
+            lastAdded = i
+        }
+        // 一場最多約 30,000 字（很長的會議只看前面，觀察還是夠）
+        var size = 0
+        lines = Array(lines.prefix { size += $0.count; return size <= 30_000 })
+        return lines.isEmpty ? nil : .init(stats: s, lines: lines)
+    }
+
+    /// 我的表現（2026-12-28 起）：先替還沒觀察過的會議（和這次觸發的會議）抽我的行為觀察，存起來；
+    /// 再從全部會議的觀察＋數字重寫整體評估。上一版只用來寫「改了什麼」
+    private func coachingFromObservations(_ job: Job, lane: JobLane, provider: LLMProvider, personId: Int64, me: PersonOverview,
+                                          stats: [Coaching.MeetingStats], stored: CoachingRecord?, rebuild: Bool) async throws {
+        let language = AppSettings.defaultNotesLanguage ?? MeetingLanguage.interface
+        var observations = try db.coachingObservations(personId)
+        // 這場會議重抽（紀錄或說話者改了）；其他沒觀察過的也補上
+        let todo = stats.filter { observations[$0.id] == nil || $0.id == job.meetingId }
+        for (n, s) in todo.enumerated() {
+            guard isStillRunning(job) else { return }
+            running[lane]?.stage = String(localized: "整理我的表現")
+            running[lane]?.progress = Double(n) / Double(todo.count + 1)
+            guard let material = try coachingMaterial(s, personId: personId, me: me.name) else {
+                try db.saveCoachingObservations(s.id, personId: personId, [], model: AppSettings.stakeholderModel)
+                observations[s.id] = []
+                continue
+            }
+            let known = Array(Set(observations.values.flatMap { $0.map(\.behaviour) })).sorted()
+            let data = try await callLLM(lane) { onStart in
+                try await LLMClient.generateJSON(provider: provider, model: AppSettings.stakeholderModel,
+                                                 system: CoachingObservationPrompt.system(language),
+                                                 prompt: CoachingObservationPrompt.prompt(me: me.name, meeting: material, known: known),
+                                                 format: CoachingObservationSet.format, onStart: onStart)
+            }
+            guard isStillRunning(job) else { return }
+            let decoded = (try? JSONDecoder().decode(CoachingObservationSet.self, from: data))?.observations ?? []
+            // 出處要是這場會議、時間格式要對
+            let clean = decoded.compactMap { o -> CoachingObservation? in
+                var o = o
+                o.evidence = o.evidence.compactMap { e in
+                    var e = e
+                    e.time = TimeFormat.clean(e.time)
+                    return e.meetingId == s.id && TimeFormat.seconds(e.time) != nil ? e : nil
+                }
+                return o.behaviour.isEmpty || o.evidence.isEmpty ? nil : o
+            }
+            try db.saveCoachingObservations(s.id, personId: personId, clean, model: AppSettings.stakeholderModel)
+            observations[s.id] = clean
+        }
+        running[lane]?.progress = Double(todo.count) / Double(todo.count + 1)
+        let context = try db.stakeholderProfile(personId)
+        let prompt = CoachingPrompt.observationPrompt(me: me.name, role: context?.userRole ?? "", org: context?.userOrg.nonEmpty ?? me.group ?? "",
+                                                      summaries: Coaching.summaries(stats), stats: stats, observations: observations,
+                                                      previous: stored?.decoded, rejected: stored?.rejectedTitles ?? [],
+                                                      useful: stored?.usefulTitles ?? [])
+        let system = CoachingPrompt.system(language) + CoachingPrompt.observationRules
+        let data = try await callLLM(lane) { onStart in
+            try await LLMClient.generateJSON(provider: provider, model: AppSettings.stakeholderModel, system: system, prompt: prompt,
+                                             format: CoachingProfile.format, onStart: onStart)
+        }
+        guard isStillRunning(job) else { return }
+        var decoded: CoachingProfile
+        do { decoded = try JSONDecoder().decode(CoachingProfile.self, from: data) }
+        catch { throw LLMError.badAnswer(error.localizedDescription + provider.badOutputHint) }
+        if decoded.strengths.isEmpty || decoded.weaknesses.isEmpty {
+            log.info("coaching (observations) answer missing findings, asking again")
+            let retry = prompt + "\n\nIMPORTANT: Return the COMPLETE JSON object with EVERY field: summary, strengths, weaknesses, trust, byKind, plan and changes. Each strength and weakness needs evidence objects {meetingId, time, quote}."  // l10n-skip
+            if let again = try? await callLLM(lane, { onStart in
+                try await LLMClient.generateJSON(provider: provider, model: AppSettings.stakeholderModel, system: system, prompt: retry,
+                                                 format: CoachingProfile.format, onStart: onStart)
+            }), let better = try? JSONDecoder().decode(CoachingProfile.self, from: again), !better.strengths.isEmpty {
+                decoded = better
+            }
+        }
+        let rejected = Set(stored?.rejectedTitles ?? [])
+        var profile = decoded.validated(meetingIds: Set(stats.map(\.id)))
+        profile.strengths.removeAll { rejected.contains($0.title) }
+        profile.weaknesses.removeAll { rejected.contains($0.title) }
+        // 「有用」的點：提示詞已經請整理工具照最近的觀察留或寫成改善中；這裡不再一律補回（原本六點都標了就永遠不變）。
+        // 只補一種：整理工具漏了、最近三分之一的會議裡又看到同一個行為（名稱一樣）的
+        let useful = stored?.usefulTitles ?? []
+        if let previous = stored?.decoded, !useful.isEmpty {
+            let recent = Set(stats.suffix(max(4, stats.count / 3)).map(\.id))
+            let recentBehaviours = Set(recent.flatMap { observations[$0] ?? [] }.map { $0.behaviour.lowercased() })
+            func stillSeen(_ f: CoachingProfile.Finding) -> Bool {
+                let t = f.title.lowercased()
+                return recentBehaviours.contains { $0 == t || $0.contains(t) || t.contains($0) }
+            }
+            func keep(_ list: [CoachingProfile.Finding], _ old: [CoachingProfile.Finding]) -> [CoachingProfile.Finding] {
+                let missing = old.filter { o in useful.contains(o.title) && !list.contains(where: { $0.title == o.title }) && stillSeen(o) }
+                return missing.isEmpty ? list : Array((list + missing).prefix(3))
+            }
+            profile.strengths = keep(profile.strengths, previous.strengths)
+            profile.weaknesses = keep(profile.weaknesses, previous.weaknesses)
+        }
+        try db.saveCoaching(CoachingRecord(personId: personId, profile: profile.jsonString(),
+                                           meetingIds: Self.idsJSON(Set(stats.map(\.id))),
+                                           language: language.rawValue, provider: provider.rawValue, model: AppSettings.stakeholderModel))
+        log.info("coaching rebuilt from observations of \(observations.count) meetings")
+    }
+
     /// 教練建議：自動的（會議整理完）只送還沒看過的會議、更新上一版；按「重新整理」從全部會議重寫
     private func coaching(_ job: Job, lane: JobLane) async throws {
         let provider = AppSettings.provider
@@ -1177,6 +1294,11 @@ final class JobRunner {
         let (stats, _) = try db.coachingStats(personId)
         guard stats.count >= 2 else { return }
         let stored = try db.coachingRecord(personId)
+        // 從累積的觀察寫（CoachingObservations.swift）；關掉時照舊從上一版改寫
+        if AppSettings.coachingFromObservations {
+            try await coachingFromObservations(job, lane: lane, provider: provider, personId: personId, me: me, stats: stats, stored: stored, rebuild: rebuild)
+            return
+        }
         let existing = rebuild ? nil : stored?.decoded
         let done = existing == nil ? [] : (stored?.analyzedMeetings ?? [])
         // 新的會議全部送；更新時也帶最近幾場已經看過的會議，趨勢才比得出來

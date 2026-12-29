@@ -550,6 +550,18 @@ final class AppDatabase: @unchecked Sendable {
         migrator.registerMigration("fork-knowledge") { db in
             try db.execute(sql: Self.knowledgeSQL)
         }
+        // 我的表現從累積的觀察寫（fork，2026-12-28）：每場會議抽一次我自己的行為觀察，之後整體評估從全部的觀察重寫
+        migrator.registerMigration("fork-coaching-observations") { db in
+            try db.execute(sql: """
+                CREATE TABLE coaching_observations (
+                  meeting_id   INTEGER PRIMARY KEY REFERENCES meetings(id) ON DELETE CASCADE,
+                  person_id    INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+                  observations TEXT NOT NULL DEFAULT '[]',
+                  model        TEXT NOT NULL DEFAULT '',
+                  extracted_at TEXT NOT NULL
+                );
+                """)
+        }
         return migrator
     }
 

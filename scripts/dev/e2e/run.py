@@ -62,7 +62,8 @@ def q(sql, *args):
 def ai_calls(kind=None):
     if not os.path.exists(AILOG): return []
     rows = [json.loads(l) for l in open(AILOG) if l.strip()]
-    return [r for r in rows if kind is None or r["kind"].startswith(kind)]
+    # "coaching" is the overall assessment; the per-meeting observation calls are "coaching-observe"
+    return [r for r in rows if kind is None or r["kind"] == kind or (r["kind"].startswith(kind) and not r["kind"].startswith(kind + "-observe"))]
 
 
 def mode(**kw):

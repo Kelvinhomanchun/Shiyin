@@ -215,6 +215,10 @@ class H(BaseHTTPRequestHandler):
                 retry = "IMPORTANT: Return the COMPLETE" in prompt
                 full = not MODE.get("stakeholder_thin_always") and (retry or not MODE.get("stakeholder_thin_first"))
             kind, out = "stakeholder" + ("-retry" if retry else ""), stakeholder(mid, full)
+        elif '"observations"' in schema:   # 我的表現：一場會議的行為觀察（2026-12-28 起）
+            kind, out = "coaching-observe", {"observations": [
+                {"kind": "strength", "behaviour": "Keeps follow-ups", "detail": "d", "evidence": ev(mid)},
+                {"kind": "habit", "behaviour": "Long briefings", "detail": "d", "evidence": ev(mid)}]}
         elif "executive coach" in system or prompt.startswith("The user:"): kind, out = "coaching", coaching(mid)
         elif '"readBack"' in schema: kind, out = "workshop-analysis", workshop_analysis(prompt)
         elif prompt.startswith("Process description"): kind, out = "workshop-draft", workshop_draft()
