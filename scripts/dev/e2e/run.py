@@ -287,8 +287,10 @@ def tc_3_2():
     s = until(lambda s: s["coachingUpdated"] != before["coachingUpdated"] and not s["coachingRunning"], timeout=40)
     mode()
     prompt = ai_calls("coaching")[-1]["prompt"] if ai_calls("coaching") else ""
-    check("TC-3.2", "A useful point the AI leaves out is kept; the AI is told about it",
-          USEFUL["title"] in s["strengths"] and "Brand new A" in s["strengths"] and "marked as useful" in prompt,
+    # Since 2026-12-28 a useful point the AI leaves out is kept only while the recent meetings still show that behaviour
+    # (the fake observations always say "Keeps follow-ups" / "Long briefings"), so it comes back here; the new points are not crowded out
+    check("TC-3.2", "The AI is told which points are useful and may let go of ones the recent meetings no longer show; new points come in",
+          "Brand new A" in s["strengths"] and "marked as useful" in prompt and "moved past it" in prompt,
           f"strengths {s['strengths']}")
 
 
