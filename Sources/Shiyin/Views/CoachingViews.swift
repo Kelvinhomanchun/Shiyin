@@ -115,7 +115,7 @@ struct CoachingTabBar: View {
 }
 
 /// 一張卡的外框
-private struct CoachCard<Content: View>: View {
+struct CoachCard<Content: View>: View {
     var tint: Color = .secondary
     @ViewBuilder var content: Content
 
@@ -128,7 +128,7 @@ private struct CoachCard<Content: View>: View {
     }
 }
 
-private struct SectionTitle: View {
+struct SectionTitle: View {
     let title: String
     var note: String? = nil
     var body: some View {
@@ -230,6 +230,7 @@ private struct CoachingOverview: View {
             SectionTitle(title: String(localized: "你的能力值"), note: String(localized: "每項 0–5，和你自己之前的會議比"))
             StatSheet(sums: sums)
             legend(recent: recent, earlier: earlier)
+            TeamPractice(sums: sums)
             if let plan = profile?.plan, !plan.focus.isEmpty {
                 SectionTitle(title: String(localized: "要練的一點"))
                 FocusCard(plan: plan, stats: stats)
@@ -393,7 +394,7 @@ private struct StatSheet: View {
         VStack(spacing: 14) {
             Radar(sums: sums).frame(width: 340, height: 300).frame(maxWidth: .infinity)
             CoachGrid(minColumn: 220, spacing: 12) {
-                ForEach(Coaching.Skill.allCases) { card($0) }
+                ForEach(Coaching.Skill.core) { card($0) }
             }
         }
     }
@@ -717,7 +718,7 @@ private struct FindingCard: View {
 
 // MARK: - 趨勢
 
-private struct CoachingTrends: View {
+struct CoachingTrends: View {
     @Environment(AppModel.self) private var model
     let stats: [Coaching.MeetingStats]
 
@@ -769,6 +770,7 @@ private struct TrendChart: View {
     }
 
     var body: some View {
+        let list = list.filter(skill.applies)
         let values = list.map(skill.value)
         let maxV = max(1, (values.max() ?? 1) * 1.1)
         CoachCard {
@@ -778,6 +780,9 @@ private struct TrendChart: View {
                 Text(skill.metricName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: 4)
                 TrendChip(trend: trend)
+            }
+            if list.isEmpty {
+                Text(skill == .planning ? "這些會議的紀錄裡沒有待辦。" : "需要三位以上說話超過 30 秒的會議。").font(.callout).foregroundStyle(.secondary)
             }
             GeometryReader { g in
                 let w = g.size.width, h = g.size.height
@@ -818,6 +823,7 @@ private struct TrendChart: View {
             }
             .frame(height: 130)
             Text("中位數 \(skill.format(Coaching.median(values) ?? 0))").font(.caption).foregroundStyle(.secondary)
+            TargetNote(skill: skill, kind: kind)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -936,6 +942,135 @@ struct CoachGrid: Layout {
                                   proposal: ProposedViewSize(width: r.column, height: h))
             }
             y += h + spacing
+        }
+    }
+}
+
+
+// MARK: - 目標從哪裡來、可以改（2026-12-29）
+
+/// 趨勢圖下面：這個目標的證據有多強、一句話說明來源；選了一種會議時可以改目標範圍
+private struct TargetNote: View {
+    let skill: Coaching.Skill
+    let kind: Coaching.Kind?
+    @State private var open = false
+    @State private var low = ""
+    @State private var high = ""
+    @State private var revision = 0
+
+    private var tint: Color {
+        switch skill.evidence {
+        case .research: return Color.positive
+        case .direction: return Color.celadon
+        case .style, .default: return .secondary
+        }
+    }
+
+    var body: some View {
+        let _ = revision
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Tag(text: skill.evidenceLabel, color: tint)
+                if let kind, let _ = skill.target(kind) {
+                    Text(String(localized: "目標 \(skill.targetText(kind))") + (Coaching.Targets.isCustom(skill, kind) ? String(localized: "（你改的）") : ""))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                if kind != nil {
+                    Button(open ? String(localized: "收起") : String(localized: "調整目標")) {
+                        if let kind, let t = skill.target(kind) { low = plain(t.lowerBound); high = t.upperBound >= 999 ? "" : plain(t.upperBound) }
+                        withAnimation(.easeInOut(duration: 0.15)) { open.toggle() }
+                    }
+                    .buttonStyle(.plain).font(.caption).foregroundStyle(Color.celadon)
+                }
+            }
+            Text(skill.source).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if open, let kind {
+                HStack(spacing: 8) {
+                    Text("從").font(.caption)
+                    TextField("", text: $low).textFieldStyle(.roundedBorder).frame(width: 64)
+                    Text("到").font(.caption)
+                    TextField("不限", text: $high).textFieldStyle(.roundedBorder).frame(width: 64)
+                    Text(unit).font(.caption).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    Button("儲存") { save(kind) }.disabled(parsed == nil)
+                    if Coaching.Targets.isCustom(skill, kind) {
+                        Button("還原預設") { Coaching.Targets.reset(skill, kind); revision += 1; open = false; refresh() }
+                    }
+                }
+                .font(.callout)
+                Text("數字單位：\(unit)。改了之後分數和趨勢會照新的目標重算。").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @Environment(AppModel.self) private var model
+
+    private var unit: String {
+        switch skill {
+        case .listening, .planning, .floor: return "%"
+        case .concision, .room: return String(localized: "秒")
+        case .dialogue: return String(localized: "每 5 分鐘換人次數")
+        case .clarity: return String(localized: "每分鐘口頭禪")
+        case .curiosity: return String(localized: "每 30 分鐘的問題")
+        }
+    }
+
+    private func plain(_ v: Double) -> String { v == v.rounded() ? "\(Int(v))" : String(format: "%.1f", v) }
+
+    private var parsed: ClosedRange<Double>? {
+        guard let lo = Double(low.trimmingCharacters(in: .whitespaces)) else { return nil }
+        let hi = high.trimmingCharacters(in: .whitespaces).isEmpty ? 99_999 : (Double(high.trimmingCharacters(in: .whitespaces)) ?? -1)
+        return lo >= 0 && hi >= lo ? lo...hi : nil
+    }
+
+    private func save(_ kind: Coaching.Kind) {
+        guard let range = parsed else { return }
+        Coaching.Targets.set(range, skill, kind)
+        revision += 1
+        open = false
+        refresh()
+    }
+
+    /// 目標改了：分數、趨勢、雷達都用新的目標，重載畫面（不叫 AI；下次整理建議時才用新的數字）
+    private func refresh() {
+        let stats = model.coachingStats
+        model.coachingStats = []
+        model.coachingStats = stats
+    }
+}
+
+/// 兩項團隊做法（有研究支持）：待辦有沒有負責人和期限、發言有沒有分得平均。不算進總分
+struct TeamPractice: View {
+    let sums: [Coaching.SkillSummary]
+
+    var body: some View {
+        let list = Coaching.Skill.team.compactMap { skill in sums.first { $0.skill == skill } }
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(title: String(localized: "團隊做法"), note: String(localized: "有研究支持的兩項，不算進分數"))
+            CoachGrid(minColumn: 300, spacing: 12) {
+                ForEach(list, id: \.skill) { s in
+                    CoachCard {
+                        HStack(spacing: 6) {
+                            Image(systemName: s.skill.symbol).foregroundStyle(Color.celadon).frame(width: 16)
+                            Text(s.skill.label).font(.callout.weight(.semibold))
+                            Spacer(minLength: 4)
+                            TrendChip(trend: s.trend)
+                        }
+                        Text(s.skill.what).font(.caption).foregroundStyle(.secondary)
+                        if let median = s.median, median >= 0 {
+                            Text(s.skill.format(median)).font(.title2.weight(.bold)).monospacedDigit()
+                            Text("\(s.skill.metricName)（最近的中位數）").font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Text("–").font(.title2.weight(.bold))
+                            Text(s.skill == .planning ? "最近的會議紀錄沒有待辦。" : "最近的會議沒有三位以上說話超過 30 秒。")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Text(s.skill.source).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
     }
 }
