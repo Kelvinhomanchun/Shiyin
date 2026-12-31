@@ -1045,8 +1045,11 @@ final class AppDatabase: @unchecked Sendable {
     func updateInfo(_ id: Int64, title: String?, date: String?, participants: String?) throws {
         try pool.write { db in
             guard var m = try Meeting.fetchOne(db, key: id) else { return }
-            if let title, m.title != title { m.titleLocked = true }
-            m.title = title ?? m.title
+            // 改過的標題鎖住，整理時不換；清空的交給整理時取名（upstream）
+            if let title, m.title != title {
+                m.title = title
+                m.titleLocked = !title.isEmpty
+            }
             m.meetingDate = date ?? m.meetingDate
             m.participants = participants ?? m.participants
             m.updatedAt = Clock.now()
@@ -1125,6 +1128,14 @@ final class AppDatabase: @unchecked Sendable {
             var segment = Segment(meetingId: meetingId, seq: seq, start: start, end: end, text: text, lowConfidence: false,
                                   speaker: nil, kind: "live")
             try segment.insert(db)
+        }
+    }
+
+    /// 最後一段即時預覽的字（接上收尾的標點，upstream design §5.3）
+    func setLastLiveSegment(_ meetingId: Int64, text: String) throws {
+        try pool.write { db in
+            try db.execute(sql: "UPDATE segments SET text = ? WHERE id = (SELECT MAX(id) FROM segments WHERE meeting_id = ? AND kind = 'live')",
+                           arguments: [text, meetingId])
         }
     }
 
@@ -1437,9 +1448,7 @@ final class AppDatabase: @unchecked Sendable {
         if source == .generated || source == .draft { m.notesTemplate = template }
         m.notes = notes.jsonString()
         if let provider { m.notesBy = provider }
-        if !m.titleLocked && !notes.title.trimmingCharacters(in: .whitespaces).isEmpty {
-            m.title = notes.title.trimmingCharacters(in: .whitespaces)
-        }
+        m.adoptTitle(notes.title)
         m.updatedAt = Clock.now()
         try m.update(db)
         try index(db, meetingId: meetingId, kind: .notes, ref: 0, text: notes.plainText)
@@ -1481,7 +1490,7 @@ final class AppDatabase: @unchecked Sendable {
             m.notesTemplate = version.templateId
             m.notesDraft = 0
             if let template = version.templateId, try TemplateRecord.fetchOne(db, key: template) != nil { m.templateId = template }
-            if !m.titleLocked, let title = m.decodedNotes?.title.trimmingCharacters(in: .whitespaces), !title.isEmpty { m.title = title }
+            m.adoptTitle(m.decodedNotes?.title)
             m.updatedAt = Clock.now()
             try m.update(db)
             try Self.index(db, meetingId: meetingId, kind: .notes, ref: 0, text: m.decodedNotes?.plainText ?? "")
@@ -1518,7 +1527,7 @@ final class AppDatabase: @unchecked Sendable {
         m.notes = version.notes
         m.notesTemplate = version.templateId
         m.notesDraft = 0   // 復原的是之前的某一版，不再當草稿自動更新
-        if !m.titleLocked, let title = m.decodedNotes?.title, !title.isEmpty { m.title = title }
+        m.adoptTitle(m.decodedNotes?.title)
         m.updatedAt = Clock.now()
         try m.update(db)
         _ = try version.delete(db)

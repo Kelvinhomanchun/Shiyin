@@ -475,15 +475,19 @@ private struct EditLabelsRow: View {
             if editor.mergedPart != nil {
                 ZStack(alignment: .topLeading) {
                     ForEach(editor.parts) { part in
-                        Text(part.title)
-                            .font(.system(size: 11))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .padding(.horizontal, 6)
-                            .frame(maxWidth: max(40, CGFloat(part.length / max(1, editor.total)) * width - 8), alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 4).fill(Color.primary.opacity(0.12)))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .offset(x: CGFloat(part.offset / max(1, editor.total)) * width + 2)
+                        // 太窄的那一段不寫名字（短的錄音接長的）：寫了會疊到旁邊那一場的名字上；放大到放得下就會出現（upstream）
+                        let room = CGFloat(part.length / max(1, editor.total)) * width - 8
+                        if room >= 40 {
+                            Text(part.title)
+                                .font(.system(size: 11))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .padding(.horizontal, 6)
+                                .frame(maxWidth: room, alignment: .leading)
+                                .background(RoundedRectangle(cornerRadius: 4).fill(Color.primary.opacity(0.12)))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .offset(x: CGFloat(part.offset / max(1, editor.total)) * width + 2)
+                        }
                     }
                 }
                 .frame(width: width, height: 18, alignment: .topLeading)
@@ -850,7 +854,8 @@ struct MergePickerSheet: View {
                 }
                 .buttonStyle(SheetPillButtonStyle(.primary))
                 .keyboardShortcut(.defaultAction)
-                .disabled(picked == nil)
+                // 選好的那場被搜尋濾掉時不能按：不然合併的是畫面上看不到的那一場（upstream）
+                .disabled(!(near + older).contains { $0.id == picked })
             }
         }
         .sheetChrome(width: 520)

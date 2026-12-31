@@ -77,8 +77,9 @@ struct ReviewTab: View {
         ForEach(speakerItems, id: \.idx) { item in
             speakerRow(item.idx, item.suggestion, draft: draft)
         }
-        ForEach(shown, id: \.self) { index in
-            ReviewQuestionRow(index: index, number: detail.reviewNumber(index), item: items[index], language: detail.meeting.notesOutputLanguage, draft: draft)
+        // 照題目的編號列，不照題號：前一題處理掉、後面的往前移時，打到一半的字留在原本那一題（upstream）
+        ForEach(draft.rows(shown)) { row in
+            ReviewQuestionRow(index: row.index, number: detail.reviewNumber(row.index), item: items[row.index], language: detail.meeting.notesOutputLanguage, draft: draft)
         }
     }
 

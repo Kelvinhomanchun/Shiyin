@@ -582,10 +582,7 @@ final class AppModel {
         runner.onAudioReplaced = { [weak self] id in
             guard let self, self.selection == id else { return }
             // 錄音壓縮成 m4a 後換檔案：接著原本的位置，正在播的繼續播
-            let (time, playing) = (self.player.currentTime, self.player.isPlaying)
-            self.player.unload()
-            self.reloadDetail(forceAudio: true)
-            if time > 0 || playing { self.player.seek(to: time, play: playing) }
+            self.player.replaceFile { self.reloadDetail(forceAudio: true) }
         }
         recorder.onFinished = { [weak self] result in self?.recordingFinished(result) }
         recorder.onSourceChanged = { [weak self] channels in
@@ -597,6 +594,7 @@ final class AppModel {
             try? self.db.appendLiveSegment(id, start: start, end: end, text: text)
             self.liveTranslator.enqueue(self.recorder.liveLines)
         }
+        recorder.onLiveTail = { [weak self] id, text in try? self?.db.setLastLiveSegment(id, text: text) }
         recorder.onLanguageChange = { [weak self] id, language in
             guard let self else { return }
             self.perform { try self.db.setLanguage(id, language) }
@@ -867,7 +865,9 @@ final class AppModel {
 
     /// 這幾場會議都在同一個資料夾時是那個資料夾（空字串是不在資料夾裡），不一樣時是 nil
     func commonFolder(_ ids: [Int64]) -> String? {
-        let folders = Set((showTrash ? trash : meetings).filter { ids.contains($0.id) }.map(\.meeting.folder))
+        // 照 id 找，不看現在是不是垃圾桶：開著垃圾桶去搜尋時，選的是還在的會議（同 meetingMenu，upstream）
+        let rows = meetings.filter { ids.contains($0.id) }
+        let folders = Set((rows.isEmpty ? trash.filter { ids.contains($0.id) } : rows).map(\.meeting.folder))
         return folders.count == 1 ? folders.first : nil
     }
 
@@ -1137,7 +1137,8 @@ final class AppModel {
         if let folder = pendingImportFolder, options.folder.isEmpty { options.folder = folder }
         pendingImportFolder = nil
         importFiles(urls, options: urls.count == 1 ? options : ImportOptions(participants: options.participants, templateId: options.templateId,
-                                                                              folder: options.folder, language: options.language))
+                                                                              folder: options.folder, language: options.language,
+                                                                              minSpeakers: options.minSpeakers))
     }
 
     /// 從 Dock 或 Finder 匯入：不跳對話框，直接用預設值
@@ -3809,7 +3810,7 @@ final class AppModel {
             reviewDraft?.flush()
             reviewDraft = ReviewDraft(meetingId: id, model: self)
         }
-        reviewDraft?.sync(items: detail.notes?.reviewItems ?? [], suggestions: detail.speakerSuggestions)
+        reviewDraft?.sync(notes: detail.notes, links: detail.reviewLinks, suggestions: detail.speakerSuggestions)
     }
 
     /// 送出待確認的回答（待確認分頁和就地回答共用，R41.2）：先送整理工具要處理的題目（題目文字可能有說話者的名字，
@@ -3820,8 +3821,10 @@ final class AppModel {
             // 卡片只送這一條對到的題目（R41.2），說話者題目不算，其他題目的回答留著
             let answers = draft.answers.filter { indexes.contains($0.key) }
             let dismissed = draft.dismissed.intersection(indexes)
+            // 送出時就重讀了，略過的那一題拿掉、後面的往前移：先記下是哪幾題，不能再照題號清（upstream）
+            let sent = draft.rows(indexes.sorted())
             guard !answers.isEmpty || !dismissed.isEmpty, submitReview(answers: answers, dismissed: dismissed) else { return }
-            draft.clear(indexes: indexes)
+            draft.clear(sent)
             return
         }
         if draft.answeredCount > 0 || !draft.dismissed.isEmpty {

@@ -72,26 +72,29 @@ struct TranscriptTab: View {
     }
 
     private var visibleSegments: [Segment] {
-        // 精簡：整句都是贅字的那句不顯示（R96.1）
+        // 精簡：整句都是贅字的那句不顯示（R96.1）；正在改的那一句留著，不然改到一半找不到
         let segments = cleanMode && !detail.cleanLines.isEmpty
-            ? detail.segments.filter { segment in segment.id.map { detail.cleanLines[$0] != "" } ?? true } : detail.segments
+            ? detail.segments.filter { segment in segment.id.map { detail.cleanLines[$0] != "" || $0 == editingId } ?? true } : detail.segments
         guard let speakerFilter else { return segments }
         return segments.filter { $0.speaker == speakerFilter }
     }
 
-    /// 這一句在列表裡（沒有被說話者篩選、精簡版藏起來；規則同 visibleSegments）
+    /// 這一句在列表裡（還在這一場、沒有被說話者篩選、精簡版藏起來；規則同 visibleSegments）
     private func isListed(_ id: Int64) -> Bool {
-        if cleanMode, !detail.cleanLines.isEmpty, detail.cleanLines[id] == "" { return false }
-        guard let speakerFilter else { return true }
-        return detail.segmentIndex[id].map { detail.segments[$0].speaker == speakerFilter } ?? false
+        guard let index = detail.segmentIndex[id] else { return false }
+        if cleanMode, !detail.cleanLines.isEmpty, detail.cleanLines[id] == "", id != editingId { return false }
+        return speakerFilter == nil || detail.segments[index].speaker == speakerFilter
     }
+
+    /// 在播、清單可以跟著捲：正在改的、正在選從哪裡拆的那一句不能被捲走
+    private var followsPlayback: Bool { model.player.isPlaying && !isEditing && !isSplitting }
 
     /// 正在播的那一句被捲出畫面就馬上出現「回到播放位置」、捲回來就收起（upstream GitHub #68：原本要等播到下一句才出現，長的句子等很久）。
     /// - 自動捲過去的動畫還在跑時不算（要捲到的那一句還沒進畫面），動畫跑完再判斷一次
     /// - 一列都不算看得到時不判斷：比畫面高很多的長句佔滿畫面時，每一列都不到 30%
     /// - 可見性的回呼在排版途中，等這一輪排版完才改狀態（design §25.4）
     private func syncFollowPaused() {
-        guard model.player.isPlaying, editingId == nil, playing.id != nil, !visibleRows.ids.isEmpty else { return }
+        guard followsPlayback, playing.id != nil, !visibleRows.ids.isEmpty else { return }
         let wait = 0.6 - Date.now.timeIntervalSince(visibleRows.autoScrolledAt)
         if wait > 0 {
             guard !visibleRows.recheckPending else { return }
@@ -103,10 +106,22 @@ struct TranscriptTab: View {
             return
         }
         DispatchQueue.main.async {
-            guard model.player.isPlaying, editingId == nil, let id = playing.id else { return }
-            let paused = !visibleRows.ids.contains(id) && isListed(id)
-            if followPaused != paused { followPaused = paused }
+            guard followsPlayback, let id = playing.id else { return }
+            // 這一輪排版時剛好自動捲過去（播完捲走再按播放）：等捲完再看
+            guard Date.now.timeIntervalSince(visibleRows.autoScrolledAt) >= 0.6 else { return syncFollowPaused() }
+            if isListed(id) { visibleRows.follow.looked(isShown: visibleRows.ids.contains(id)) }
+            updateFollowPaused()
         }
+    }
+
+    /// 「回到播放位置」要不要出現。正在播的那一句沒列出來時收起來：沒有地方可以回去
+    private func updateFollowPaused() {
+        let paused = visibleRows.follow.away && playing.id.map(isListed) == true
+        guard followPaused != paused else { return }
+        followPaused = paused
+        #if DEBUG
+        if paused { DebugMetrics.bump("playbackFollowButton") }   // 出現過幾次：一閃而過的截圖抓不到
+        #endif
     }
 
     /// 搜尋符合的段落：字、篩選、內容變了才重算（原本每次重畫找好幾遍，長會議打字會卡；upstream b1a4ebd6）
@@ -115,12 +130,13 @@ struct TranscriptTab: View {
         var query: String
         var speaker: Int?
         var clean: [Int64: String]?
+        var editing: Int64?   // 精簡版時正在改的那一句才列著（visibleSegments）
         var segments: [Segment]
     }
     private var matchKey: MatchKey {
         let q = query.trimmingCharacters(in: .whitespaces)
         return q.isEmpty ? MatchKey(query: "", segments: [])
-            : MatchKey(query: q, speaker: speakerFilter, clean: cleanMode ? detail.cleanLines : nil, segments: detail.segments)
+            : MatchKey(query: q, speaker: speakerFilter, clean: cleanMode ? detail.cleanLines : nil, editing: cleanMode ? editingId : nil, segments: detail.segments)
     }
 
     private func findMatches() -> [Int64] {
@@ -245,6 +261,7 @@ struct TranscriptTab: View {
                     }
                     .onScrollTargetVisibilityChange(idType: Int64?.self, threshold: 0.3) { ids in
                         visibleRows.ids = Set(ids.compactMap { $0 })
+                        if let id = playing.id, visibleRows.ids.contains(id) { visibleRows.follow.seen(id) }
                         syncFollowPaused()
                         #if DEBUG
                         DebugMetrics.bump("transcriptVisibleRows")
@@ -253,15 +270,10 @@ struct TranscriptTab: View {
                     // 換段時捲到播放中的那一段（在這裡算，不讓整份列表看播放的段落）。使用者把正在播的那一段捲出畫面（往前、往後看）就先不跟，
                     // 不然每換一段就被拉回來（upstream GitHub #62）；在時間軸、時間點換了位置照樣捲過去
                     .background {
-                        PlaybackFollower(detail: detail, playing: playing) { id, previous, jumped in
-                            guard model.player.isPlaying, editingId == nil else { return }
-                            if !jumped, let previous, !visibleRows.ids.contains(previous), !visibleRows.ids.contains(id) {
-                                if !followPaused { followPaused = true }
-                                return
-                            }
-                            if followPaused { followPaused = false }
-                            // 跳到正在播的同一句：看得到就不用捲（拖時間軸時一直收到）
-                            if id == previous, visibleRows.ids.contains(id) { return }
+                        PlaybackFollower(detail: detail, playing: playing) { id, jumped in
+                            let scrolls = visibleRows.follow.play(id, jumped: jumped, on: followsPlayback) { isListed($0) ? visibleRows.ids.contains($0) : nil }
+                            updateFollowPaused()
+                            guard scrolls, let id else { return }
                             #if DEBUG
                             DebugMetrics.bump("playbackFollowScroll")
                             #endif
@@ -273,7 +285,8 @@ struct TranscriptTab: View {
                     .overlay(alignment: .bottomTrailing) {
                         if followPaused && model.player.isPlaying {
                             Button("回到播放位置", systemImage: "scope") {
-                                followPaused = false
+                                visibleRows.follow.returned()
+                                updateFollowPaused()
                                 visibleRows.autoScrolledAt = .now
                                 if let id = playing.id { proxy.scrollTo(id, anchor: .center) }
                             }
@@ -334,6 +347,11 @@ struct TranscriptTab: View {
         .onChange(of: matchKey) { old, new in refreshMatches(queryChanged: old.query != new.query) }
         .sheet(isPresented: $showReplace) {
             ReplaceSheet(initialFind: query)
+        }
+        // 正在改的那一句在別的地方被改了（用詞修正、接受校正建議）、不見了（刪掉、重新轉錄）。放在最外層：那一列捲遠、被篩選藏起來時不在畫面上
+        .onChange(of: editedText) { _, text in
+            guard editingId != nil else { return }
+            if let text { edit.follow(text) } else if !edit.isChanged { cancelEdit() }   // 打過字的留著：按「復原」時那一句會回來
         }
         // 合併、改說話者後篩選的那位不見了：回到所有說話者
         .onChange(of: detail.speakers.keys.sorted()) { _, keys in
@@ -679,12 +697,12 @@ struct TranscriptTab: View {
                 splitEditor(segment)
             } else if editingId == segment.id {
                 VStack(alignment: .trailing, spacing: 6) {
-                    SegmentEditField(buffer: edit, onChange: scheduleEditDraft) { saveEdit(segment) }
+                    SegmentEditField(buffer: edit, onChange: scheduleEditDraft, onSubmit: saveEdit)
                     HStack(spacing: 8) {
                         Button("取消") { cancelEdit() }
                             .buttonStyle(SheetPillButtonStyle(.secondary, compact: true))
                             .keyboardShortcut(.cancelAction)
-                        SegmentSaveButton(buffer: edit) { saveEdit(segment) }
+                        SegmentSaveButton(buffer: edit, action: saveEdit)
                     }
                 }
             } else {
@@ -761,7 +779,7 @@ struct TranscriptTab: View {
             model.noticeMessage = String(localized: "正在處理這場會議，完成後才能改說話者")
             return
         }
-        if editingId != nil { cancelEdit() }
+        if keepsUnsavedEdit(show: true) { return }
         // 預設：下一句的說話者；下一句是同一位時用上一句的；都是同一位時新的說話者
         let current = detail.segments[index].speaker
         let next = detail.segments.dropFirst(index + 1).first?.speaker
@@ -859,7 +877,7 @@ struct TranscriptTab: View {
     private func segmentMenu(_ segment: Segment) -> [MenuEntry] {
         var entries: [MenuEntry] = [
             .action(String(localized: "從這裡播放"), icon: "play") { model.player.seek(to: segment.start) },
-            .action(String(localized: "編輯這一句"), icon: "pencil") { startEdit(segment) },   // 同「拆成兩句」「刪除這句」用「句」（upstream R160.8）
+            .action(String(localized: "編輯這一句"), icon: "pencil") { startEdit(segment, fromMenu: true) },   // 同「拆成兩句」「刪除這句」用「句」（upstream R160.8）
             .action(String(localized: "拷貝"), icon: "doc.on.doc") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(segment.text, forType: .string)
@@ -932,22 +950,48 @@ struct TranscriptTab: View {
         matchJump += 1
     }
 
-    private func startEdit(_ segment: Segment) {
+    /// 回傳有沒有打開編輯（雙擊沒打開時照平常選一個詞）。fromMenu：右鍵「編輯這一句」，不是雙擊
+    @discardableResult
+    private func startEdit(_ segment: Segment, fromMenu: Bool = false) -> Bool {
         if model.detailStatus?.isActive == true {
             model.noticeMessage = String(localized: "正在處理這場會議，完成後才能編輯逐字稿")
-            return
+            return false
         }
-        // 正在改別段的話，那一段的草稿不留（跟按取消一樣）
-        if editingId != nil && editingId != segment.id { cancelEdit() }
-        edit.text = segment.text
+        // 已經在改這一句了（按到下面的譯文）、別句改到一半：不重來、不換過去
+        if editingId != nil, editingId == segment.id || keepsUnsavedEdit(show: fromMenu) { return false }
+        edit.start(segment.text)
         edit.focusOnAppear = true
         editingId = segment.id
+        return true
     }
 
-    private func saveEdit(_ segment: Segment) {
-        let text = edit.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }   // 全部刪掉不是取消：留在編輯，「儲存」停用、寫原因
-        if let id = segment.id, text != segment.text { model.updateSegment(id, text: text) }
+    /// 有一句改到一半還沒存：打的字不能不見，說是哪一句（upstream R105.4）。沒打字的直接收起來。
+    /// show：帶到那一句（可能捲遠了、被說話者篩選藏起來）；雙擊也可能是在選詞、拷貝，不動畫面
+    private func keepsUnsavedEdit(show: Bool) -> Bool {
+        guard let editingId else { return false }
+        guard edit.isChanged, let segment = detail.segments.first(where: { $0.id == editingId }) else {
+            cancelEdit()
+            return false
+        }
+        model.noticeMessage = String(localized: "\(TimeFormat.string(segment.start)) 那一句改到一半，先儲存或取消")
+        if show { model.flashSegment(editingId) }
+        return true
+    }
+
+    /// 正在改的那一句現在的字；沒有在改、那一句不見了是 nil
+    private var editedText: String? {
+        editingId.flatMap { detail.segmentIndex[$0] }.map { detail.segments[$0].text }
+    }
+
+    /// 正在改字：清單不跟著播放捲、別台的版本先不套用。那一句刪掉了（打過的字留著，等按「復原」）不算
+    private var isEditing: Bool { editedText != nil }
+
+    /// 正在選從哪裡拆，同上。那一句不見了（刪掉、復原、重新轉錄）、被篩選藏起來時框也不在畫面上，不算：不然播放不跟、別台的更新一直擋著，看不出為什麼
+    private var isSplitting: Bool { splittingId.map(isListed) == true }
+
+    private func saveEdit() {
+        guard let id = editingId, !edit.isEmpty else { return }   // 全部刪掉不是取消：留在編輯，「儲存」停用、寫原因
+        if let text = edit.textToSave { model.updateSegment(id, text: text) }
         clearEditDraft()
         editingId = nil
     }
@@ -976,16 +1020,15 @@ struct TranscriptTab: View {
     /// 跟原本一樣（剛開始編輯、改回原樣）就不留草稿
     private func saveEditDraft() {
         guard let editingId else { return }
-        let original = detail.segments.first { $0.id == editingId }?.text
-        model.saveDraft(detail.meeting.id!, key: "segment:\(editingId)", text: edit.text == original ? "" : edit.text)
+        model.saveDraft(detail.meeting.id!, key: "segment:\(editingId)", text: edit.isChanged ? edit.text : "")
     }
 
     /// 上次沒存的編輯：回到編輯狀態，內容是草稿
     private func restoreEditDraft() {
         guard editingId == nil, let draft = model.latestDraft(detail.meeting.id!, prefix: "segment:"),
               let id = Int64(draft.key.dropFirst("segment:".count)),
-              detail.segments.contains(where: { $0.id == id }) else { return }
-        edit.text = draft.text
+              let segment = detail.segments.first(where: { $0.id == id }) else { return }
+        edit.start(segment.text, draft: draft.text)
         edit.focusOnAppear = false   // 自己回到編輯的，不搶焦點（切到這個分頁時空白鍵是播放）
         editingId = id
         model.flashSegment(id)
@@ -1174,6 +1217,7 @@ private final class VisibleRows {
     /// 上次自動捲到播放中的那一句的時間（syncFollowPaused 在動畫跑完前不算被捲走）、動畫跑完後要再判斷一次
     var autoScrolledAt = Date.distantPast
     var recheckPending = false
+    var follow = PlaybackFollow()
 }
 
 /// 播放跟隨（design §21.12）：訂閱播放時間（每 0.1 秒變一次，不讓 SwiftUI 觀察），算出目前的段落，換段時才更新
@@ -1181,8 +1225,8 @@ private struct PlaybackFollower: View {
     @Environment(AppModel.self) private var model
     let detail: MeetingDetail
     let playing: PlayingSegment
-    /// 換到另一段時（捲到那一段）：新的段落、上一段、是不是跳過去的（時間軸、時間點換了位置，不是播到下一段）
-    let onChange: (Int64, Int64?, Bool) -> Void
+    /// 換到另一段、換了播放位置、開始播：現在的段落（還沒有句子是 nil）、是不是跳過去的（時間軸、時間點換了位置，不是播到下一段）
+    let onChange: (Int64?, Bool) -> Void
     @State private var last = LastTime()
 
     /// 上次收到的播放時間、跳轉次數：一般的 class，改它不會讓畫面重算
@@ -1194,23 +1238,23 @@ private struct PlaybackFollower: View {
     var body: some View {
         Color.clear.frame(width: 0, height: 0)
             .onReceive(model.player.time) { follow($0) }
-            .onChange(of: model.player.isPlaying) { follow(model.player.currentTime) }
+            .onChange(of: model.player.isPlaying) { follow(model.player.currentTime, toggled: true) }
             .onChange(of: detail.segments.count) { follow(model.player.currentTime) }
     }
 
-    private func follow(_ time: Double) {
+    private func follow(_ time: Double, toggled: Bool = false) {
         // 播放時每次前進 0.1 秒左右（倍速 2 倍是 0.2 秒）；差得多就是換了位置
         let sought = model.player.seeks != last.seeks
         let jumped = sought || (last.value.map { abs(time - $0) > 1.5 } ?? true)
         last.value = time
         last.seeks = model.player.seeks
         let id = model.player.isPlaying || time > 0 ? detail.segmentId(at: time) : nil
-        // 跳到正在播的同一句（再按一次同一個重點標記，upstream GitHub #68）也要通知：那一句可能已經被捲出畫面。
+        // 跳到正在播的同一句（再按一次同一個重點標記，GitHub #68）也要通知：那一句可能已經被捲出畫面。
         // 只認真的換了位置（seek），不用時間差推測：主執行緒卡一下時差也會超過 1.5 秒，不能把使用者捲走的畫面拉回來
-        guard playing.id != id || (sought && id != nil) else { return }
-        let previous = playing.id
-        if previous != id { playing.id = id }
-        if let id { onChange(id, previous, jumped) }
+        let moved = playing.id != id
+        guard moved || sought || toggled else { return }
+        if moved { playing.id = id }
+        onChange(id, moved ? jumped : sought)
     }
 }
 
@@ -1281,20 +1325,21 @@ private struct SplitTextView: NSViewRepresentable {
 
 extension View {
     /// 雙擊做某件事：可以選取的文字自己處理雙擊（選一個詞），SwiftUI 的 onTapGesture(count: 2) 收不到（逐字稿雙擊進編輯，design §79）。
-    /// 蓋一層不接事件的透明 view，app 層級的事件監看收到第二下時交給游標下面的那一個、吃掉這一下；第一下、拖曳選字照舊給文字
-    func onDoubleClick(_ action: @escaping () -> Void) -> some View {
+    /// 蓋一層不接事件的透明 view，app 層級的事件監看收到第二下時交給游標下面的那一個、吃掉這一下；第一下、拖曳選字照舊給文字。
+    /// action 回傳 false（沒做事）時這一下也給文字，照平常選一個詞
+    func onDoubleClick(_ action: @escaping () -> Bool) -> some View {
         overlay(DoubleClickCatcher(action: action))
     }
 }
 
 private struct DoubleClickCatcher: NSViewRepresentable {
-    let action: () -> Void
+    let action: () -> Bool
 
     func makeNSView(context: Context) -> CatcherView { CatcherView() }
     func updateNSView(_ view: CatcherView, context: Context) { view.action = action }
 
     final class CatcherView: NSView {
-        var action: (() -> Void)?
+        var action: (() -> Bool)?
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
@@ -1323,8 +1368,7 @@ private final class DoubleClickRegistry {
                     && view.showsPoint(view.convert(event.locationInWindow, from: nil))   // 捲出去的列不算（同 RightClickRegistry）
             }
             guard let action = hit?.action else { return event }
-            action()
-            return nil
+            return action() ? nil : event
         }
     }
 }
@@ -1334,6 +1378,28 @@ private final class DoubleClickRegistry {
 @Observable
 final class SegmentEditBuffer {
     var text = ""
+    /// 那一句現在的字，在別的地方被改了也跟著換（follow）
+    @ObservationIgnored private var saved = ""
+    /// 改到一半還沒存
+    var isChanged: Bool { text != saved }
+    var isEmpty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// 按「儲存」要寫的字；沒有改（只多了頭尾的空白也是）是 nil
+    var textToSave: String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return isChanged && !trimmed.isEmpty && trimmed != saved ? trimmed : nil
+    }
+
+    func start(_ saved: String, draft: String? = nil) {
+        self.saved = saved
+        text = draft ?? saved
+    }
+
+    /// 那一句在別的地方被改了（用詞修正、接受校正建議）：還沒打字的框跟著換成新的字，不然接著打、存回去的是舊的；打過字的留著
+    func follow(_ latest: String) {
+        if !isChanged { text = latest }
+        saved = latest
+    }
+
     /// 使用者按了編輯才給焦點
     @ObservationIgnored var focusOnAppear = false
     /// 存草稿的計時（打字停 0.8 秒）：不讓畫面觀察，重排計時不會重畫逐字稿
@@ -1367,7 +1433,7 @@ private struct SegmentSaveButton: View {
     let action: () -> Void
 
     var body: some View {
-        let empty = buffer.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let empty = buffer.isEmpty
         Button("儲存", action: action)
             .buttonStyle(SheetPillButtonStyle(.primary, compact: true))
             .disabled(empty)
