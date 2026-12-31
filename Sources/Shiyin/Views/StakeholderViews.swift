@@ -1094,6 +1094,8 @@ struct StakeholderMapView: View {
                     .foregroundStyle(.secondary).padding(24)
                 Spacer()
             } else {
+                // 人多時右邊的名單比視窗高：要能捲，不然整頁置中、標題和方格上半被推出視窗外（fork，2027-01-01）
+                ScrollView {
                 HStack(alignment: .top, spacing: 28) {
                     PowerInterestGrid(points: items.map { item in
                         let r = Self.rating(item.profile, folder)
@@ -1136,9 +1138,11 @@ struct StakeholderMapView: View {
                      ? String(localized: "顏色是態度：綠色支持、灰色中立、橘色存疑、紅色反對。只放分析過的人；點一個人打開他的人物頁。")
                      : String(localized: "放的是他在這個案子的影響力、關心程度和態度；同一個人在別的案子可能不一樣。點一個人打開他的人物頁。"))
                     .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 24).padding(.bottom, 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
-        .frame(minWidth: 820, minHeight: 560)
+        .frame(minWidth: 820, minHeight: 560, alignment: .top)
         .onAppear {
             model.reloadPeopleOverview()
             model.reloadPersonGroups()

@@ -1618,6 +1618,7 @@ enum DebugControl {
         case "showfolder": model.showFolder(args[1])
         case "openperson": if let id { model.openPerson(id) }
         case "mapgroup": model.stakeholderMapGroup = args.count > 1 ? args[1] : ""
+        case "mapfolder": model.stakeholderMapFolder = args.count > 1 && args[1] != "-" ? args[1] : ""   // mapfolder <資料夾|->：關係人地圖看哪個資料夾（- 是所有會議）
         case "persongroup": model.createPersonGroup(args[1])   // persongroup <名稱>
         case "setpersongroup": model.setPersonGroup([Int64(args[1]) ?? 0], group: args.count > 2 && !args[2].isEmpty ? args[2] : nil)
         case "renamepersongroup": model.renamePersonGroup(args[1], to: args[2])
