@@ -2234,19 +2234,19 @@
         }
       }
     },
-    "8 GB 以上。轉錄加說話者辨識時最高約 2.9 GB，長錄音分段轉錄，會議長短影響不大（4 小時的會議 2.9 GB，M3 Pro 實測）": {
+    "8 GB 以上。轉錄加說話者辨識時最高約 2.9 GB，長錄音分段轉錄，會議長短影響不大（實測 4 小時的會議 2.9 GB，英文會議 3.4 GB）": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "8 GB or more. Transcription plus speaker recognition peaks at about 2.9 GB. Long recordings are transcribed in parts, so meeting length makes little difference (a 4-hour meeting: 2.9 GB, measured on M3 Pro)"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "8 GB 以上。转录加说话者识别时最高约 2.9 GB，长录音分段转录，会议长短影响不大（4 小时的会议 2.9 GB，M3 Pro 实测）"
+            "value": "8 GB 以上。转录加说话者识别时最高约 2.9 GB，长录音分段转录，会议长短影响不大（实测 4 小时的会议 2.9 GB，英文会议 3.4 GB）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8 GB or more. Transcription plus speaker recognition peaks at about 2.9 GB. Long recordings are transcribed in parts, so meeting length makes little difference (measured with 4-hour meetings: 2.9 GB, or 3.4 GB in English)"
           }
         }
       }
@@ -3006,40 +3006,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "KelNote language"
-          }
-        }
-      }
-    },
-    "NVIDIA 的模型，最多分 8 人。英文會議的測試（AMI）中，沒被插話的句子標對 77% → 90%；中文會議會分出比較多人，還在觀察。超過 8 人的會議、模型還沒下載好時用標準的。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NVIDIA 的模型，最多分 8 人。英文会议的测试（AMI）中，没被插话的句子标对 77% → 90%；中文会议会分出比较多人，还在观察。超过 8 人的会议、模型还没下载好时用标准的。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A model from NVIDIA that tells up to 8 people apart. In English meeting tests (AMI), sentences without crosstalk were labeled correctly 90% of the time instead of 77%; in Chinese meetings it finds more people, which is still being evaluated. Meetings with more than 8 people, or before the model has downloaded, use Standard."
-          }
-        }
-      }
-    },
-    "Nemotron-3（實驗性，英文會議比較準）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nemotron-3（实验性，英文会议比较准）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nemotron-3 (experimental, more accurate for English meetings)"
           }
         }
       }
@@ -4162,19 +4128,19 @@
         }
       }
     },
-    "「錄音」「轉錄」：錄音來源和麥克風、線上會議的提醒和快捷鍵；會議語言、正式轉錄的引擎、要不要即時逐字稿和說話者辨識（轉錄模型在「模型與空間」下載）。「正式轉錄」可以選 Breeze ASR 25（建議，聯發科的台灣模型，會參考詞彙表）、Qwen3-ASR（阿里巴巴開源，多人會議漏字少，全程本機）或 macOS 內建（不用下載模型、速度快，但英文專有名詞比較容易錯）。「說話者辨識的模型」可以選 Nemotron-3（實驗性，英文會議分得比較準，最多分 8 人）。": {
+    "「錄音」「轉錄」：錄音來源和麥克風、線上會議的提醒和快捷鍵；會議語言、正式轉錄的引擎、要不要即時逐字稿和說話者辨識（轉錄模型在「模型與空間」下載）。「正式轉錄」可以選 Breeze ASR 25（建議，聯發科的台灣模型，會參考詞彙表）、Qwen3-ASR（阿里巴巴開源，多人會議漏字少，全程本機）或 macOS 內建（不用下載模型、速度快，但英文專有名詞比較容易錯）。英文會議的說話者自動用 Nemotron-3 分（比較準，最多分 8 人），其他語言用標準的。": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recording and Transcription: audio source and microphone, online-meeting alerts and shortcuts; meeting language, the final-transcription engine, live transcript and speaker identification (download transcription models under Models & Storage). Final transcription can use Breeze ASR 25 (recommended; MediaTek's Taiwanese model, uses your glossary), Qwen3-ASR (open-sourced by Alibaba; drops fewer words in multi-speaker meetings, runs entirely on this Mac), or the macOS built-in recognizer (no model download and fast, but English terms are more often wrong). Speaker recognition model can be set to Nemotron-3 (experimental; tells speakers apart more accurately in English meetings, up to 8 people)."
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "“录音”“转录”：录音来源和麦克风、线上会议的提醒和快捷键；会议语言、正式转录的引擎、要不要实时逐字稿和说话者识别（转录模型在“模型与空间”下载）。“正式转录”可以选 Breeze ASR 25（建议，联发科的台湾模型，会参考词汇表）、Qwen3-ASR（阿里巴巴开源，多人会议漏字少，全程本地）或 macOS 内建（不用下载模型、速度快，但英文专有名词比较容易错）。“说话者识别的模型”可以选 Nemotron-3（实验性，英文会议分得比较准，最多分 8 人）。"
+            "value": "“录音”“转录”：录音来源和麦克风、线上会议的提醒和快捷键；会议语言、正式转录的引擎、要不要实时逐字稿和说话者识别（转录模型在“模型与空间”下载）。“正式转录”可以选 Breeze ASR 25（建议，联发科的台湾模型，会参考词汇表）、Qwen3-ASR（阿里巴巴开源，多人会议漏字少，全程本地）或 macOS 内建（不用下载模型、速度快，但英文专有名词比较容易错）。英文会议的说话者自动用 Nemotron-3 分（比较准，最多分 8 人），其他语言用标准的。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"Recording\" and \"Transcription\": the recording source and microphone, online-meeting reminders and shortcuts; the meeting language, the transcription engine, and whether to show a live transcript and recognise speakers (download transcription models in \"Models & Storage\"). For transcription, choose Breeze ASR 25 (recommended; MediaTek's Taiwanese model, uses the glossary), Qwen3-ASR (Alibaba's open model; misses fewer words in group meetings; fully on this Mac) or macOS built-in (no download and fast, but more mistakes on English product names). English meetings tell speakers apart with Nemotron-3 automatically (more accurate, up to 8 speakers); other languages use the standard model."
           }
         }
       }
@@ -4684,23 +4650,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't download yt-dlp: the official checksum couldn't be read"
-          }
-        }
-      }
-    },
-    "下載不完整，請再試一次": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下载不完整，请再试一次"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The download didn't finish. Try again."
           }
         }
       }
@@ -9080,6 +9029,35 @@
         }
       }
     },
+    "其他 %lld 項正常": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他 %lld 项正常"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld other item is OK"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld other items are OK"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "其他 app": {
       "extractionState": "manual",
       "localizations": {
@@ -10376,6 +10354,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Microphone paused until %@ (computer audio only)"
+          }
+        }
+      }
+    },
+    "到「系統設定 → 隱私權與安全性 → 麥克風」打開 KelNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到“系统设置 → 隐私与安全性 → 麦克风”打开 KelNote"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on KelNote in System Settings → Privacy & Security → Microphone"
           }
         }
       }
@@ -15268,91 +15263,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已下载"
-          }
-        }
-      }
-    },
-    "已下載（1.66 GB）": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Downloaded (1.66 GB)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已下载（1.66 GB）"
-          }
-        }
-      }
-    },
-    "已下載（2.2 GB）": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已下载（2.2 GB）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Downloaded (2.2 GB)"
-          }
-        }
-      }
-    },
-    "已下載（2.5 GB）": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Downloaded (2.5 GB)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已下载（2.5 GB）"
-          }
-        }
-      }
-    },
-    "已下載（574 MB）": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Downloaded (574 MB)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已下载（574 MB）"
-          }
-        }
-      }
-    },
-    "已下載（60 MB）": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Downloaded (60 MB)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已下载（60 MB）"
           }
         }
       }
@@ -23559,6 +23469,23 @@
         }
       }
     },
+    "整理工具 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理工具 %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summarizer: %@"
+          }
+        }
+      }
+    },
     "整理工具列出的都是「待確認」：沒有你確認，不算客戶說定的。每一項附上誰在什麼時候說的、原話。": {
       "extractionState": "manual",
       "localizations": {
@@ -23827,108 +23754,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "整理工具设置为“不整理”，请到设置改成 Claude、Codex 或 API"
-          }
-        }
-      }
-    },
-    "整理工具選 Anthropic API 時需要": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needed for the Anthropic API summarizer"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "整理工具选 Anthropic API 时需要"
-          }
-        }
-      }
-    },
-    "整理工具選 Claude 時需要：安裝 Claude Code 並在終端機執行 claude 登入": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needed for the Claude summarizer: install Claude Code and sign in by running claude in Terminal"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "整理工具选 Claude 时需要：安装 Claude Code 并在终端运行 claude 登录"
-          }
-        }
-      }
-    },
-    "整理工具選 Codex 時需要：安裝 Codex CLI 並執行 codex login": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needed for the Codex summarizer: install Codex CLI and run codex login"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "整理工具选 Codex 时需要：安装 Codex CLI 并运行 codex login"
-          }
-        }
-      }
-    },
-    "整理工具選 Gemini API 時需要": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needed for the Gemini API summarizer"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "整理工具选 Gemini API 时需要"
-          }
-        }
-      }
-    },
-    "整理工具選 OpenAI API 時需要": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needed for the OpenAI API summarizer"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "整理工具选 OpenAI API 时需要"
-          }
-        }
-      }
-    },
-    "整理工具選 OpenAI 相容 API 時需要：到「設定 → 整理工具」填網址和模型": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needed for the OpenAI-compatible API summarizer: enter the URL and model in Settings → Summarizer"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "整理工具选 OpenAI 兼容 API 时需要：到“设置 → 整理工具”填网址和模型"
           }
         }
       }
@@ -26487,29 +26312,6 @@
         }
       }
     },
-    "有 Claude 桌面版，但拾音要另外安裝 Claude Code（命令列版）：在終端機執行 %@，再執行 claude 登入": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Claude desktop app is installed, but KelNote needs Claude Code (the command-line version): run %@ in Terminal, then sign in by running claude"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有 Claude 桌面版，但拾音要另外安装 Claude Code（命令行版）：在终端运行 %@，再运行 claude 登录"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有 Claude 桌面版，但 KelNote 要另外安裝 Claude Code（命令列版）：在終端機執行 %@，再執行 claude 登入"
-          }
-        }
-      }
-    },
     "有一個音源沒辦法啟動，只錄到另一個：%@": {
       "extractionState": "manual",
       "localizations": {
@@ -26557,6 +26359,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Which action items are still open?"
+          }
+        }
+      }
+    },
+    "有問題": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有问题"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs attention"
           }
         }
       }
@@ -27190,23 +27009,6 @@
         }
       }
     },
-    "標準": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "标准"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Standard"
-          }
-        }
-      }
-    },
     "標為有用：之後重新整理會保留這一點": {
       "extractionState": "manual",
       "localizations": {
@@ -27685,6 +27487,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "歡迎使用 KelNote"
+          }
+        }
+      }
+    },
+    "正在下載": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下载"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading"
           }
         }
       }
@@ -28813,6 +28632,23 @@
         }
       }
     },
+    "正常": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
     "正式版的會議紀錄好了；你改過的草稿留在版本紀錄裡，按紀錄分頁「編輯」旁的「復原上一版」可以找回": {
       "extractionState": "manual",
       "localizations": {
@@ -29529,40 +29365,6 @@
         }
       }
     },
-    "沒有下載，正式轉錄使用 macOS 內建辨識": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not downloaded; transcription uses macOS speech recognition"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有下载，正式转录使用 macOS 内建识别"
-          }
-        }
-      }
-    },
-    "沒有下載，正式轉錄用企業伺服器": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not downloaded; transcription uses the enterprise server"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有下载，正式转录用企业服务器"
-          }
-        }
-      }
-    },
     "沒有加到 Claude Code：%@": {
       "extractionState": "manual",
       "localizations": {
@@ -29661,40 +29463,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No terms contain “%@”"
-          }
-        }
-      }
-    },
-    "沒有填": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not set"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有填"
-          }
-        }
-      }
-    },
-    "沒有填網址或模型": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No URL or model entered"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有填网址或模型"
           }
         }
       }
@@ -29994,23 +29762,6 @@
         }
       }
     },
-    "沒有開自動偵測會議語言": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatic language detection is off"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有开自动检测会议语言"
-          }
-        }
-      }
-    },
     "沒聽清楚你的聲音：請在安靜的地方再錄一次，照著畫面上的文字唸完。": {
       "extractionState": "manual",
       "localizations": {
@@ -30177,23 +29928,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "没办法登录"
-          }
-        }
-      }
-    },
-    "沒辦法註冊 %@，可能已經被其他 app 使用。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't register %@. Another app may be using it."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没办法注册 %@，可能已经被其他 app 使用。"
           }
         }
       }
@@ -33063,25 +32797,19 @@
         }
       }
     },
-    "第一次錄音時會詢問；被拒絕的話到「系統設定 → 隱私權與安全性 → 麥克風」打開拾音": {
+    "第一次錄音時會詢問": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You'll be asked the first time you record. If denied, turn on KelNote in System Settings → Privacy & Security → Microphone."
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "第一次录音时会询问；被拒绝的话到“系统设置 → 隐私与安全性 → 麦克风”打开拾音"
+            "value": "第一次录音时会询问"
           }
         },
-        "zh-Hant": {
+        "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "第一次錄音時會詢問；被拒絕的話到「系統設定 → 隱私權與安全性 → 麥克風」打開 KelNote"
+            "value": "You'll be asked the first time you record"
           }
         }
       }
@@ -33653,19 +33381,19 @@
         }
       }
     },
-    "約 1.7 GB 給模型（轉錄 1.66 GB、說話者辨識 21 MB；開%@會議另外 574 MB、自動偵測語言 60 MB），另外加上錄音：轉錄完會壓縮成 m4a，每小時約 10～30 MB": {
+    "約 1.7 GB 給模型（轉錄 1.66 GB、說話者辨識 21 MB；開英文會議另外 190 MB、%@會議另外 574 MB、自動偵測語言 60 MB），另外加上錄音：轉錄完會壓縮成 m4a，每小時約 10～30 MB": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "About 1.7 GB for models (transcription 1.66 GB, speaker recognition 21 MB; another 574 MB for %@ meetings and 60 MB for language detection), plus recordings: they're compressed to m4a after transcription, about 10–30 MB per hour"
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "约 1.7 GB 给模型（转录 1.66 GB、说话者识别 21 MB；开%@会议另外 574 MB、自动检测语言 60 MB），另外加上录音：转录完会压缩成 m4a，每小时约 10～30 MB"
+            "value": "约 1.7 GB 给模型（转录 1.66 GB、说话者识别 21 MB；开英文会议另外 190 MB、%@会议另外 574 MB、自动检测语言 60 MB），另外加上录音：转录完会压缩成 m4a，每小时约 10～30 MB"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About 1.7 GB for models (transcription 1.66 GB, speaker recognition 21 MB; another 190 MB for English meetings, 574 MB for %@ meetings and 60 MB for language detection), plus recordings: they're compressed to m4a after transcription, about 10–30 MB per hour"
           }
         }
       }
@@ -34889,6 +34617,40 @@
         }
       }
     },
+    "英文會議的說話者辨識用，約 190 MB。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英文会议的说话者识别用，约 190 MB。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tells speakers apart in English meetings. About 190 MB."
+          }
+        }
+      }
+    },
+    "英文會議自動用 Nemotron-3（NVIDIA，最多分 8 人），分得比較準；廣東話、中文等其他語言用標準的。第一次轉錄英文會議時在背景下載（約 190 MB），還沒好、超過 8 人時用標準的。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英文会议自动用 Nemotron-3（NVIDIA，最多分 8 人），分得比较准；广东话、中文等其他语言用标准的。第一次转录英文会议时在背景下载（约 190 MB），还没好、超过 8 人时用标准的。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English meetings use Nemotron-3 (NVIDIA, up to 8 speakers) automatically, which tells speakers apart more accurately. Cantonese, Chinese and other languages use the standard model. Nemotron-3 downloads in the background the first time you transcribe an English meeting (about 190 MB). Until it's ready, and for more than 8 speakers, the standard model is used."
+          }
+        }
+      }
+    },
     "草稿": {
       "extractionState": "manual",
       "localizations": {
@@ -35072,6 +34834,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blue steps were changed or added"
+          }
+        }
+      }
+    },
+    "被別的 app 佔用，按了沒有反應：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "被别的 app 占用，按了没有反应：%@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used by another app and won't work here: %@"
           }
         }
       }
@@ -36638,40 +36417,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "说话者识别模型（FluidAudio）"
-          }
-        }
-      }
-    },
-    "說話者辨識的模型": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "说话者识别的模型"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speaker recognition model"
-          }
-        }
-      }
-    },
-    "說話者辨識選「Nemotron-3」時用，約 190 MB。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "说话者识别选“Nemotron-3”时用，约 190 MB。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Used when speaker recognition is set to Nemotron-3. About 190 MB."
           }
         }
       }
@@ -40258,23 +40003,6 @@
         }
       }
     },
-    "這組按鍵被別的 app 佔用了，可以用錄音島或錄音畫面上的「截圖」。": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这组按键被别的 app 占用了，可以用录音岛或录音画面上的“截图”。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Another app is using this shortcut. Use Screenshot on the recording island or the recording view."
-          }
-        }
-      }
-    },
     "這部影片在這個地區看不到": {
       "extractionState": "manual",
       "localizations": {
@@ -40976,40 +40704,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没下载"
-          }
-        }
-      }
-    },
-    "還沒下載，下載好之前錄音不會自動偵測語言": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not downloaded. Recordings won't detect the language until it is"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没下载，下载好之前录音不会自动检测语言"
-          }
-        }
-      }
-    },
-    "還沒下載，第一次轉錄%@會議時會自動下載": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not downloaded. Downloads automatically the first time it is needed for %@ meetings"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没下载，第一次转录%@会议时会自动下载"
           }
         }
       }
@@ -41791,23 +41485,6 @@
         }
       }
     },
-    "還沒詢問": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not asked yet"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没询问"
-          }
-        }
-      }
-    },
     "還要弄清楚的": {
       "extractionState": "manual",
       "localizations": {
@@ -41838,6 +41515,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "边录边看、边记"
+          }
+        }
+      }
+    },
+    "都正常": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "都正常"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything looks good"
           }
         }
       }

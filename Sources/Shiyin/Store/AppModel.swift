@@ -667,22 +667,23 @@ final class AppModel {
         MCPChangeNotice.observe { AppModel.shared.externalChange() }
         // 語言偵測模型很小（60 MB），開著自動偵測就先下載好
         if AppSettings.autoDetectLanguage { models.autoStart(.languageDetection) }
-        GlobalHotKey.shared.onPress = { [weak self] in self?.toggleRecording() }
-        GlobalHotKey.shared.onBookmark = { [weak self] in self?.bookmarkFromHotKey() }
-        GlobalHotKey.shared.onScreenshot = { [weak self] in self?.captureScreen() }
-        GlobalHotKey.shared.onMic = { [weak self] in self?.micFromHotKey() }
-        GlobalHotKey.shared.onSubtitle = { [weak self] in self?.toggleSubtitles() }
+        GlobalHotKey.shared.onPress = { [weak self] key in
+            switch key {
+            case .record: self?.toggleRecording()
+            case .bookmark: self?.bookmarkFromHotKey()
+            case .screenshot: self?.captureScreen()
+            case .mic: self?.micFromHotKey()
+            case .subtitle: self?.toggleSubtitles()
+            }
+        }
         recorder.onStarted = { [weak self] in
-            GlobalHotKey.shared.setBookmarkEnabled(AppSettings.bookmarkHotKey)
-            GlobalHotKey.shared.setScreenshotEnabled(AppSettings.screenshotHotKey)
-            GlobalHotKey.shared.setMicEnabled(AppSettings.micHotKey)
-            GlobalHotKey.shared.setSubtitleEnabled(AppSettings.subtitleHotKey)
+            GlobalHotKey.shared.apply(recording: true)
             WindowSharing.recording = true
             self?.recordingStartedTranslation()
             // 一開始先暫停麥克風（upstream R116.8）：提示一次，怕忘了打開
             if self?.recorder.micPaused == true {
                 self?.noticeMessage = AppSettings.micHotKey
-                    ? String(localized: "麥克風先暫停了：要說話時按麥克風圖示或 \(GlobalHotKey.micDisplay) 繼續錄")
+                    ? String(localized: "麥克風先暫停了：要說話時按麥克風圖示或 \(GlobalHotKey.Key.mic.display) 繼續錄")
                     : String(localized: "麥克風先暫停了：要說話時按麥克風圖示繼續錄")
             }
         }
@@ -697,7 +698,7 @@ final class AppModel {
         }
         // 定時停止的時間到了，開始倒數（R110.3）
         recorder.onStopTimerDue = { [weak self] in self?.showStopTimerPrompt() }
-        GlobalHotKey.shared.setEnabled(AppSettings.globalHotKey)
+        GlobalHotKey.shared.apply(recording: false)
         updater.scheduleAutomaticChecks()
         UsageStats.shared.touch()
         UsageStats.shared.scheduleAutomaticSends()
@@ -1318,13 +1319,10 @@ final class AppModel {
     private func recordingFinished(_ result: Recorder.Result) {
         MeetingPromptPanel.shared.close()   // 還開著的「要停止錄音嗎？」不用了
         closeStopTimerPrompt()   // 定時停止的倒數（按了停止、倒數完）
-        GlobalHotKey.shared.setBookmarkEnabled(false)   // 不錄音時不佔用 ⌃⌥⌘B、⌃⌥⌘S、⌃⌥⌘T
-        GlobalHotKey.shared.setScreenshotEnabled(false)
-        GlobalHotKey.shared.setMicEnabled(false)
+        GlobalHotKey.shared.apply(recording: false)   // 不錄音時只留 ⌃⌥⌘R
         WindowSharing.recording = false
         // 麥克風暫停的時段（R116.7）：逐字稿標示用
         if !result.micPauses.isEmpty { try? db.setMicPauses(result.meetingId, result.micPauses) }
-        GlobalHotKey.shared.setSubtitleEnabled(false)
         liveTranslator.stop()
         syncSubtitles()
         do {

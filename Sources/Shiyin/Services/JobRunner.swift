@@ -12,7 +12,6 @@ enum AppSettings {
     static let autoSummarizeKey = "autoSummarize"
     static let compressAudioKey = "compressAudio"
     static let diarizeKey = "diarize"
-    static let diarizationModelKey = "diarizationModel"
     static let splitChannelsKey = "splitChannels"
     static let echoCancellationKey = "echoCancellation"
     static let correctTranscriptKey = "correctTranscript"
@@ -124,8 +123,6 @@ enum AppSettings {
     static var mcpAccess: MCPAccess { MCPAccess(setting: d.string(forKey: mcpAccessKey)) }
     static var compressAudio: Bool { flag(compressAudioKey, default: true) }
     static var diarize: Bool { flag(diarizeKey, default: true) }
-    /// 說話者辨識的模型（design §61.2、R87）：standard（預設）、nemotron；不認得的值當 standard
-    static var diarizationModel: Diarizer.Model { Diarizer.Model(rawValue: d.string(forKey: diarizationModelKey) ?? "") ?? .standard }
     /// 線上會議的麥克風、電腦聲音分開轉錄（design §17.3）；還在評估，設定裡沒有開關，測試時用 defaults 打開
     static var splitChannels: Bool { flag(splitChannelsKey, default: false) }
     /// 錄「麥克風＋電腦聲音」的會議，轉錄前消除喇叭的回音（design §97、R123）
@@ -534,6 +531,7 @@ final class JobRunner {
         guard let meeting = try db.meeting(job.meetingId) else { return }
         let startedAt = Date()
         let payload = (try? JSONDecoder().decode(TranscribePayload.self, from: Data((job.payload ?? "{}").utf8))) ?? TranscribePayload()
+        fetchDiarizationModel(for: meeting.meetingLanguage)
         let glossary = try await transcriptionGlossary(job.meetingId)
         func makePipeline(local: Bool) throws -> TranscriptionPipeline {
             var pipeline = TranscriptionPipeline(options: .current(language: meeting.meetingLanguage,
@@ -636,6 +634,13 @@ final class JobRunner {
 
     // MARK: 重新辨識說話者（design §23.3、R22）
 
+    /// 要分說話者了：這個語言用的模型還沒下載就在背景下載（upstream R181.2），這一場不等它。
+    /// 錄音中不下載：約 190 MB，會跟線上會議搶網路（下一場再試）；關掉說話者辨識時也不下載（KelNote 還留著這個開關）
+    private func fetchDiarizationModel(for language: MeetingLanguage) {
+        guard AppSettings.diarize, !AppModel.shared.recorder.isRecording else { return }
+        AppModel.shared.models.fetchNemotronIfNeeded(for: language)
+    }
+
     /// 只重跑說話者辨識，用這場記住的人數；逐字稿文字、校正、重點、會議紀錄都不動
     private func rediarize(_ job: Job, lane: JobLane) async throws {
         guard let meeting = try db.meeting(job.meetingId) else { return }
@@ -644,8 +649,9 @@ final class JobRunner {
             let samples = try await AudioDecoder.decode(meeting.audioURL)
             guard isStillRunning(job) else { return }
             let report: @Sendable (Double) -> Void = { [weak self] value in Task { @MainActor in self?.setProgress(value, lane: lane) } }
-            let minSpeakers = meeting.minSpeakers
-            let task = Task { try await Diarizer.diarize(samples: samples, minSpeakers: minSpeakers, onProgress: report) }
+            let (language, minSpeakers) = (meeting.meetingLanguage, meeting.minSpeakers)
+            fetchDiarizationModel(for: language)
+            let task = Task { try await Diarizer.diarize(samples: samples, language: language, minSpeakers: minSpeakers, onProgress: report) }
             running[lane]?.cancelAction = { task.cancel() }
             let output = try await task.value
             guard isStillRunning(job) else { return }

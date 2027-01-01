@@ -504,7 +504,7 @@ enum DebugControl {
             switch args.count > 1 ? args[1] : "toggle" {
             case "on": model.setSubtitles(true)
             case "off": model.setSubtitles(false)
-            case "hotkey": GlobalHotKey.shared.fireSubtitle()
+            case "hotkey": GlobalHotKey.shared.fire(.subtitle)
             default: model.toggleSubtitles()
             }
         case "translationdisplay":   // translationdisplay translationFirst|originalFirst|translationOnly
@@ -1493,7 +1493,7 @@ enum DebugControl {
             guard args.count > 1, let image = ScreenImages.load(URL(fileURLWithPath: args[1])) else { break }
             if args.count > 2, let seconds = Double(args[2]), let id = model.selection { model.addScreens([image], at: seconds, to: id) }
             else { model.addScreensHere([image]) }
-        case "screenshot": GlobalHotKey.shared.fireScreenshot()   // 同按 ⌃⌥⌘S
+        case "screenshot": GlobalHotKey.shared.fire(.screenshot)   // 同按 ⌃⌥⌘S
         case "screenmove": if args.count > 2, let screen = Int64(args[1]), let seconds = Double(args[2]) { model.moveScreen(screen, to: seconds) }
         case "screendelete": if args.count > 1, let screen = Int64(args[1]) { model.deleteScreen(screen) }
         case "screenpreview":   // screenpreview <id>：放大（Quick Look）；screenpreview off 關掉
@@ -1673,11 +1673,10 @@ enum DebugControl {
         // 全域快捷鍵（R11.3）：不能送按鍵，用這個模擬按下
         case "hotkey":   // hotkey [bookmark|mic]：模擬按下 ⌃⌥⌘R（或 ⌃⌥⌘B、⌃⌥⌘M）
             switch args.count > 1 ? args[1] : "" {
-            case "bookmark": GlobalHotKey.shared.fireBookmark()
-            case "mic": GlobalHotKey.shared.fireMic()
-            default: GlobalHotKey.shared.fire()
+            case "bookmark": GlobalHotKey.shared.fire(.bookmark)
+            case "mic": GlobalHotKey.shared.fire(.mic)
+            default: GlobalHotKey.shared.fire(.record)
             }
-        case "hotkeyenable": GlobalHotKey.shared.setEnabled(args[1] == "1")
         // 點通知後的動作（系統的點擊沒辦法模擬，直接呼叫同一個處理函式）
         case "opennotification": if let id { model.notifier.onOpen?(id) }
         // exportsheet 1 [<項目> <格式> [<存檔路徑>]]：打開匯出對話框、選好項目和格式；給了存檔路徑時「存檔…」不開存檔面板、
@@ -1922,7 +1921,7 @@ enum DebugControl {
             "screenshotProblem": model.screenshotProblem.map { "\($0)" } ?? "",
             "screenPreview": model.screenPreview?.lastPathComponent ?? "",
             "movingScreen": model.movingScreen ?? 0,
-            "screenshotHotKey": GlobalHotKey.shared.isScreenshotRegistered,
+            "screenshotHotKey": GlobalHotKey.shared.isRegistered(.screenshot),
             // 選中的會議：說話者的名字、來源、建議、最像的幾位認識的人（R33，「自動」名字的選單）
             "speakers": (model.detail?.speakers ?? [:]).keys.sorted().map { idx -> [String: Any] in
                 ["idx": idx, "name": model.detail?.speakers[idx] ?? "", "source": model.detail?.speakerSources[idx] ?? "",
@@ -1933,7 +1932,7 @@ enum DebugControl {
             "glossarySelection": model.glossary.filter { model.glossarySelection.contains($0.id ?? -1) }.map(\.term),
             "glossaryFind": model.glossaryQuery,
             "glossaryFindHint": model.glossaryFindHint(model.glossaryQuery) ?? "",
-            "environment": model.environment.items.map { ["name": $0.name, "ok": $0.ok, "detail": $0.detail, "fix": $0.fix] },
+            "environment": model.environment.items.map { ["id": $0.id, "name": $0.name, "ok": $0.ok, "detail": $0.detail] },
             "meetings": model.meetings.map { ["id": $0.id, "title": $0.meeting.displayTitle, "date": $0.meeting.meetingDate,
                                                "status": model.status($0).label, "audio": $0.meeting.audioFile,
                                                "template": $0.meeting.templateId, "folder": $0.meeting.folder] },
@@ -1980,7 +1979,7 @@ enum DebugControl {
             "micPauses": { () -> [String: Any] in
                 let live: [[Double]] = model.recorder.micPauses.map { [$0.start, $0.end ?? -1] }
                 let detail: [[Double]] = (model.detail?.micPauses ?? []).map { [$0.start, $0.end ?? -1] }
-                return ["live": live, "detail": detail, "hotkey": GlobalHotKey.shared.isMicRegistered]
+                return ["live": live, "detail": detail, "hotkey": GlobalHotKey.shared.isRegistered(.mic)]
             }(),
             // 即時逐字稿翻譯（design §106.4）
             "liveTranslation": { () -> [String: Any] in
@@ -2000,7 +1999,7 @@ enum DebugControl {
             "subtitle": ["visible": SubtitlePanel.shared.isVisible, "modelVisible": model.subtitlesVisible,
                          "frame": SubtitlePanel.shared.frame.map { [$0.minX, $0.minY, $0.width, $0.height] } ?? [],
                          "lines": SubtitleLine.lines(model).map { ["primary": $0.primary, "secondary": $0.secondary ?? "", "volatile": $0.volatile] as [String: Any] },
-                         "hotkey": GlobalHotKey.shared.isSubtitleRegistered],
+                         "hotkey": GlobalHotKey.shared.isRegistered(.subtitle)],
             // 會議頁逐字稿的翻譯（design §106.8）
             "transcriptTranslation": { () -> [String: Any] in
                 let t = model.transcriptTranslation
@@ -2060,7 +2059,7 @@ enum DebugControl {
                        "qwen": "\(model.models.combinedState(.qwen))",
                        "cantonese": "\(model.models.combinedState(.cantonese))",
                        "languageDetection": "\(model.models.state(.languageDetection))", "diarizer": "\(model.models.diarizerState)",
-                       "nemotron": "\(model.models.nemotronState)", "diarizationModel": AppSettings.diarizationModel.rawValue],
+                       "nemotron": "\(model.models.nemotronState)"],
             "exportMeeting": model.exportMeetingId as Any,
             "searchPeople": model.peopleMatching(model.searchQuery).map { "\($0.name) | \(model.personRoleLine($0.id) ?? "")" },
             "search": ["query": model.searchQuery, "searched": model.searchedQuery, "rebuilding": model.rebuildingSearch, "results": model.searchResults.map { ["meeting": $0.meetingId, "kind": $0.kind.rawValue, "ref": $0.ref, "snippet": $0.snippet] }],
@@ -2075,8 +2074,8 @@ enum DebugControl {
                        "received": model.updater.progress?.received ?? -1, "total": model.updater.progress?.total ?? -1,
                        "progressText": model.updater.progress?.text ?? "",
                        "version": Updater.currentVersion, "feed": Updater.feedURLString],
-            "hotkey": ["registered": GlobalHotKey.shared.isRegistered, "status": Int(GlobalHotKey.shared.status),
-                       "bookmarkRegistered": GlobalHotKey.shared.isBookmarkRegistered],
+            "hotkey": ["registered": GlobalHotKey.shared.isRegistered(.record), "bookmarkRegistered": GlobalHotKey.shared.isRegistered(.bookmark),
+                       "conflicts": GlobalHotKey.shared.conflicts(recording: model.recorder.isRecording).map(\.display)],
             "notifications": model.notifier.recent,
             "notificationSounds": model.notifier.sounds,
             "filteredIds": model.filteredMeetings.map(\.id),

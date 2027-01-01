@@ -53,13 +53,17 @@ enum Diarizer {
         case standard, nemotron
     }
 
+    /// 這個會議語言用哪一個（upstream R181.2，寫在 languages.json）；不認得的值用標準的
+    nonisolated static func model(for language: MeetingLanguage) -> Model { Model(rawValue: language.profile.diarization) ?? .standard }
+
     static var modelsDirectory: URL { Paths.modelsDir.appendingPathComponent("fluidaudio", isDirectory: true) }
 
     private static var manager: OfflineDiarizerManager?
 
+    /// 標準的模型下載過；同一個資料夾裡的 Nemotron-3 不算（英文會議會先在背景下載它）
     static var isInstalled: Bool {
         let items = (try? FileManager.default.contentsOfDirectory(atPath: modelsDirectory.path)) ?? []
-        return !items.isEmpty
+        return items.contains { $0 != nemotronDirectory.lastPathComponent }
     }
 
     /// 拾音用的設定（design §6.3.2、R34、D92）：
@@ -89,13 +93,21 @@ enum Diarizer {
         return manager
     }
 
+    /// 會議用的（轉錄、重新辨識說話者）：照會議語言選模型（upstream R181.2）
+    static func diarize(samples: [Float], language: MeetingLanguage, minSpeakers: Int? = nil,
+                        onProgress: @escaping @Sendable (Double) -> Void) async throws -> Output {
+        let output = try await diarize(samples: samples, minSpeakers: minSpeakers, model: model(for: language), onProgress: onProgress)
+        if output.model == .nemotron { UsageStats.shared.diarizedWithNemotron() }
+        return output
+    }
+
     /// minSpeakers：至少分出幾個人（design §23.2），nil 自動判斷；clustering：評估時換分群的設定（門檻、人數）
     /// config：評估時整份換掉（DEBUG 的 voiceprint-eval，短句的實驗 design §6.3.2）
-    /// model：評估時指定模型；nil 照設定（換了分群設定、整份設定時用標準的）
+    /// model：說話的時段用哪個模型分；還沒下載好、分不了時照樣用標準的
     static func diarize(samples: [Float], minSpeakers: Int? = nil, clustering: OfflineDiarizerConfig.Clustering? = nil,
-                        config: OfflineDiarizerConfig? = nil, model requested: Model? = nil,
+                        config: OfflineDiarizerConfig? = nil, model requested: Model = .standard,
                         onProgress: @escaping @Sendable (Double) -> Void) async throws -> Output {
-        var model = requested ?? (clustering == nil && config == nil ? AppSettings.diarizationModel : .standard)
+        var model = requested
         // Nemotron-3 最多分 8 人：先填人數選了 9 人以上時用標準的（R87.3）；模型還沒下載好時也先用標準的
         if model == .nemotron && ((minSpeakers ?? 0) > 8 || !isNemotronInstalled) {
             log.info("nemotron skipped: minSpeakers \(minSpeakers ?? 0, privacy: .public), installed \(isNemotronInstalled, privacy: .public)")
@@ -119,12 +131,11 @@ enum Diarizer {
         }
         try Task.checkCancellation()
         onProgress(1)
-        guard let combined = combine(standard: standard, nemotron: turns) else {
-            log.info("nemotron saturated: \(Set(turns.map(\.speaker)).count, privacy: .public) speakers, standard \(standard.speechSeconds.count, privacy: .public)")
+        guard let combined = combine(standard: standard, nemotron: turns, minSpeakers: minSpeakers) else {
+            log.info("nemotron not used: \(speakerCount(turns), privacy: .public) speakers, standard \(speakerCount(standard.turns), privacy: .public)")
             return standard
         }
         log.info("nemotron: \(combined.speechSeconds.count, privacy: .public) speakers in \(Date().timeIntervalSince(started), format: .fixed(precision: 1), privacy: .public)s")
-        if requested == nil { UsageStats.shared.diarizedWithNemotron() }
         return combined
     }
 
@@ -142,6 +153,8 @@ enum Diarizer {
             manager = OfflineDiarizerManager(config: config)
             try await manager.prepareModels(directory: modelsDirectory)
         } else if let clustering {
+            // 指定人數的另外開一份，先放掉平常用的那一份（下次用到再載入）：兩份同時在的時候，用完記憶體放不回去，每次多 0.7 GB
+            Self.manager = nil
             manager = OfflineDiarizerManager(config: Self.config(clustering: clustering))
             try await manager.prepareModels(directory: modelsDirectory)
         } else {
@@ -166,9 +179,8 @@ enum Diarizer {
         for (id, embedding) in result.speakerDatabase ?? [:] {
             if let number = numbering[id], !embedding.isEmpty { voiceprints[number] = embedding }
         }
-        var seconds: [Int: Double] = [:]
-        for turn in turns { seconds[turn.speaker, default: 0] += max(0, turn.end - turn.start) }
-        var output = Output(turns: turns, voiceprints: voiceprints, speechSeconds: seconds, quality: result.chunkEmbeddings.map(quality))
+        var output = Output(turns: turns, voiceprints: voiceprints, speechSeconds: speechSeconds(turns),
+                            quality: result.chunkEmbeddings.map(quality))
         #if DEBUG
         output.chunks = result.chunkEmbeddings ?? []
         #endif
@@ -188,7 +200,15 @@ enum Diarizer {
         return version == ModelNames.Nemotron3.weightsVersion
     }
 
-    /// 下載並載入一次（確認模型可以用）；設定選了 Nemotron-3 時由 ModelStore 呼叫
+    /// 評估過的那一版（upstream 2026-09-25）：FluidAudio 預設拿 main，上游換了檔案，分出來的結果會跟著變、我們不知道
+    nonisolated static let nemotronRevision = "25a90f97f254428d4b30374b76af9c74fdee8327"
+
+    /// 固定 Nemotron-3 的版本。FluidAudio 的這張表沒有鎖，打開 app 時設一次，之後只讀
+    nonisolated static func pinModelRevisions() {
+        ModelRegistry.revisionOverrides[Repo.nemotron3Diarization.remotePath] = nemotronRevision
+    }
+
+    /// 下載並載入一次（確認模型可以用）；第一次轉錄英文會議時由 ModelStore 在背景呼叫（upstream R181.2）
     nonisolated static func prepareNemotron(progress: @escaping @Sendable (Double) -> Void) async throws {
         let directory = await modelsDirectory
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -221,17 +241,16 @@ enum Diarizer {
     }
 
     /// 用 Nemotron-3 的時段、標準流程的聲紋（design §61.2）：每位 Nemotron 的說話者借跟他重疊最多的那位標準說話者的聲紋，
-    /// 那一位有一半以上的時間跟他重疊才借；兩位對到同一位時給重疊比較多的。品質檢查照標準流程的。
-    /// Nemotron 分滿 8 人、標準流程分出更多人時回傳 nil（用標準的，R87.3）
-    nonisolated static func combine(standard: Output, nemotron turns: [Turn], maxSpeakers: Int = 8) -> Output? {
-        let speakers = Set(turns.map(\.speaker))
-        let standardSpeakers = Set(standard.turns.map(\.speaker))
-        guard !speakers.isEmpty else { return nil }
-        if speakers.count >= maxSpeakers && standardSpeakers.count > speakers.count { return nil }
-        var seconds: [Int: Double] = [:]
-        for turn in turns { seconds[turn.speaker, default: 0] += max(0, turn.end - turn.start) }
-        var standardSeconds: [Int: Double] = [:]
-        for turn in standard.turns { standardSeconds[turn.speaker, default: 0] += max(0, turn.end - turn.start) }
+    /// 那一位有一半以上的時間跟他重疊才借；兩位對到同一位時給重疊比較多的。
+    /// 品質檢查照標準流程的；Nemotron 分出比較多人時不帶：那是在說標準流程把不同的人併在一起，用的已經不是它的結果
+    /// 標準流程分出更多人，而且 Nemotron 分滿 8 人、或比使用者填的人數少時，回傳 nil（用標準的，R87.3）：
+    /// 填的人數（minSpeakers）只有標準流程會照著做，Nemotron 沒有這個設定。比人數照 speakerCount 算
+    nonisolated static func combine(standard: Output, nemotron turns: [Turn], minSpeakers: Int? = nil, maxSpeakers: Int = 8) -> Output? {
+        guard !turns.isEmpty else { return nil }
+        let (seconds, standardSeconds) = (speechSeconds(turns), speechSeconds(standard.turns))
+        let (count, standardCount) = (speakerCount(turns), speakerCount(standard.turns))
+        // 分滿看的是位置：雜訊、一聲「嗯」佔掉的也是一個位置，後面的人就沒有位置了
+        if standardCount > count && (seconds.count >= maxSpeakers || count < minSpeakers ?? 0) { return nil }
         // 重疊的秒數 [Nemotron 的說話者: [標準的說話者: 秒數]]
         var overlap: [Int: [Int: Double]] = [:]
         for a in turns {
@@ -241,7 +260,7 @@ enum Diarizer {
         }
         // 每位 Nemotron 的說話者：重疊最多的標準說話者，那一位一半以上的時間跟他重疊才算
         var claims: [Int: (speaker: Int, overlap: Double)] = [:]
-        for speaker in speakers.sorted() {
+        for speaker in seconds.keys.sorted() {
             guard let best = overlap[speaker]?.max(by: { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) }),
                   let total = standardSeconds[best.key], total > 0, best.value >= total * 0.5,
                   standard.voiceprints[best.key] != nil else { continue }
@@ -251,11 +270,22 @@ enum Diarizer {
         var voiceprints: [Int: [Float]] = [:]
         for (standardSpeaker, claim) in claims { voiceprints[claim.speaker] = standard.voiceprints[standardSpeaker] }
         var output = Output(turns: turns.sorted { ($0.start, $0.speaker) < ($1.start, $1.speaker) }, voiceprints: voiceprints,
-                            speechSeconds: seconds, quality: standard.quality, model: .nemotron)
+                            speechSeconds: seconds, quality: count > standardCount ? nil : standard.quality,
+                            model: .nemotron)
         #if DEBUG
         output.chunks = standard.chunks
         #endif
         return output
+    }
+
+    /// 每位說話者加起來說了幾秒
+    nonisolated static func speechSeconds(_ turns: [Turn]) -> [Int: Double] {
+        turns.reduce(into: [:]) { $0[$1.speaker, default: 0] += max(0, $1.end - $1.start) }
+    }
+
+    /// 分出了幾位說話者。加起來說不到 1 秒的不算：多半是雜訊或一聲「嗯」，逐字稿上一句都分不到
+    nonisolated static func speakerCount(_ turns: [Turn]) -> Int {
+        speechSeconds(turns).values.filter { $0 >= 1 }.count
     }
 
     nonisolated static func quality(_ chunks: [ChunkEmbedding]) -> Quality {

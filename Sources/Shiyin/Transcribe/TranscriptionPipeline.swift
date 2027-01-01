@@ -250,9 +250,9 @@ struct TranscriptionPipeline {
 
         // 說話者辨識不用等逐字稿，跟伺服器同時做
         let diarize = options.diarize && duration > 5
-        let minSpeakers = options.minSpeakers
+        let (language, minSpeakers) = (options.language, options.minSpeakers)
         let diarization: Task<Diarizer.Output?, Never>? = diarize ? Task {
-            do { return try await Diarizer.diarize(samples: samples, minSpeakers: minSpeakers) { _ in } }
+            do { return try await Diarizer.diarize(samples: samples, language: language, minSpeakers: minSpeakers) { _ in } }
             catch { log.error("diarization failed: \(error.localizedDescription, privacy: .public)"); return nil }
         } : nil
         defer { diarization?.cancel() }
@@ -356,7 +356,7 @@ struct TranscriptionPipeline {
         if diarize {
             stage(String(localized: "辨識說話者"))
             do {
-                output = try await Diarizer.diarize(samples: samples, minSpeakers: options.minSpeakers) { report($0 * share) }
+                output = try await Diarizer.diarize(samples: samples, language: options.language, minSpeakers: options.minSpeakers) { report($0 * share) }
             } catch {
                 log.error("diarization failed: \(error.localizedDescription, privacy: .public)")
             }
@@ -545,7 +545,7 @@ struct TranscriptionPipeline {
                           onProgress: @escaping @Sendable (Double) -> Void) async
         -> ([TranscribedSegment], [Int?], [Int: SpeakerVoice], Diarizer.Quality?) {
         do {
-            let output = try await Diarizer.diarize(samples: samples, minSpeakers: options.minSpeakers, onProgress: onProgress)
+            let output = try await Diarizer.diarize(samples: samples, language: options.language, minSpeakers: options.minSpeakers, onProgress: onProgress)
             let segments = refine(segments, samples: samples, turns: output.turns)
             var (speakers, numbering) = Diarizer.assignNumbering(output.turns, to: segments)
             // 短句再跟每位說話者比一次（R34、design §6.3.2）；模型下載不了或算不出來就照說話者辨識的結果

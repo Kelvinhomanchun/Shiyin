@@ -74,7 +74,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
              String(localized: "偵測到線上會議時提醒錄音"), String(localized: "會議結束時自動停止錄音"), String(localized: "在螢幕上方顯示錄音島"),
              String(localized: "提醒與快捷鍵"), String(localized: "字幕"), "Zoom", "Teams", "Google Meet"]
         case .transcription:
-            [String(localized: "中文、英文的正式轉錄"), String(localized: "正式轉錄"), String(localized: "轉錄時辨識說話者"), String(localized: "說話者辨識的模型"),
+            [String(localized: "中文、英文的正式轉錄"), String(localized: "正式轉錄"), String(localized: "轉錄時辨識說話者"),
              String(localized: "轉錄前消除喇叭的回音"),
              String(localized: "錄音中顯示即時逐字稿"), String(localized: "預設會議語言"), String(localized: "中文的字"),
              String(localized: "自動偵測會議語言"), String(localized: "翻譯"), String(localized: "顯示方式"), "Breeze", "Qwen", "Whisper", "Nemotron"]
@@ -152,6 +152,12 @@ struct SettingsView: View {
                 }
             }
             .listStyle(.sidebar)
+            // 一頁都對不上：說找不到，不要整條空白（upstream R181.8）
+            .overlay {
+                if !SettingsPage.allCases.contains(where: { $0.matches(query) }) {
+                    Text("找不到「\(query)」").foregroundStyle(.secondary).multilineTextAlignment(.center).lineLimit(3).padding(.horizontal, 14)
+                }
+            }
             .searchable(text: $query, placement: .sidebar, prompt: Text("搜尋設定"))
             .onChange(of: query) { _, value in
                 // 只剩一頁時直接選它（R108.4）
@@ -1193,7 +1199,6 @@ struct RecordingSettings: View {
     @AppStorage(AppSettings.chineseScriptKey) private var chineseScript = AppSettings.defaultChineseScript
     @AppStorage(AppSettings.diarizeKey) private var diarize = true
     @AppStorage(AppSettings.echoCancellationKey) private var echoCancellation = true
-    @AppStorage(AppSettings.diarizationModelKey) private var diarizationModel = Diarizer.Model.standard.rawValue
     @AppStorage(AppSettings.globalHotKeyKey) private var hotKey = true
     @AppStorage(AppSettings.meetingDetectionKey) private var meetingDetection = true
     @AppStorage(AppSettings.autoStopOnMeetingEndKey) private var autoStopOnMeetingEnd = true
@@ -1205,7 +1210,8 @@ struct RecordingSettings: View {
     @AppStorage(AppSettings.micPausedAtStartKey) private var micPausedAtStart = false
     @AppStorage(AppSettings.subtitleHotKeyKey) private var subtitleHotKey = true
     @State private var mutedApps: [String] = []
-    @State private var hotKeyFailed = false
+    /// 打開了卻被別的 app 佔用的快捷鍵（upstream R181.5）：五組都看，沒在錄音時也看得出來
+    @State private var conflicts: [GlobalHotKey.Key] = []
 
     var body: some View {
         Form {
@@ -1213,7 +1219,8 @@ struct RecordingSettings: View {
         }
         .formStyle(.grouped)
         .onAppear {
-            hotKeyFailed = hotKey && !GlobalHotKey.shared.isRegistered
+            // 別的 app 後來放掉了的話，這裡會把按鍵拿回來
+            conflicts = GlobalHotKey.shared.conflicts(recording: model.recorder.isRecording)
             mutedApps = MeetingDetector.muted
         }
     }
@@ -1232,7 +1239,7 @@ struct RecordingSettings: View {
             .disabled(source == "system")
             // 一開始先暫停麥克風（upstream R116.8）：預設的來源不是「麥克風＋電腦聲音」也可以開（錄音按鈕旁可以換這一場的來源）
             Toggle("錄「麥克風＋電腦聲音」時，一開始先暫停麥克風", isOn: $micPausedAtStart)
-            Text("大部分時間是別人說話時用：開始錄音後只錄電腦聲音，要說話時按麥克風圖示或 \(GlobalHotKey.micDisplay) 繼續錄麥克風。")
+            Text("大部分時間是別人說話時用：開始錄音後只錄電腦聲音，要說話時按麥克風圖示或 \(GlobalHotKey.Key.mic.display) 繼續錄麥克風。")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             // R58.6：其他換麥克風的地方、藍牙耳機會把系統預設換掉
             Text("錄音按鈕旁的箭頭、錄音畫面也可以換麥克風。藍牙耳機連著時，系統預設可能會自動變成耳機的麥克風，現場會議請選這台 Mac 的麥克風。")
@@ -1271,39 +1278,31 @@ struct RecordingSettings: View {
             Toggle("很久沒人說話時提醒，30 分鐘後自動停止", isOn: $idleStop)
             Text("錄音中 15 分鐘沒人說話時提醒你；再 15 分鐘還是沒人說話就自動停止，只轉錄到最後有人說話的地方，錄音檔完整保留。")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Toggle("全域快捷鍵 \(GlobalHotKey.display)：在其他 app 裡也能開始或停止錄音", isOn: $hotKey)
-                .onChange(of: hotKey) { _, enabled in
-                    GlobalHotKey.shared.setEnabled(enabled)
-                    hotKeyFailed = enabled && !GlobalHotKey.shared.isRegistered
-                }
-            if hotKeyFailed {
-                Text("沒辦法註冊 \(GlobalHotKey.display)，可能已經被其他 app 使用。")
-                    .font(.caption).foregroundStyle(.red)
-            }
-            Toggle("錄音中按 \(GlobalHotKey.bookmarkDisplay) 標記重點（在其他 app 裡也能用）", isOn: $bookmarkHotKey)
-                .onChange(of: bookmarkHotKey) { _, enabled in
-                    GlobalHotKey.shared.setBookmarkEnabled(enabled && model.recorder.isRecording)
-                }
+            Toggle("全域快捷鍵 \(GlobalHotKey.Key.record.display)：在其他 app 裡也能開始或停止錄音", isOn: $hotKey)
+                .onChange(of: hotKey) { _, _ in applyHotKeys() }
+            Toggle("錄音中按 \(GlobalHotKey.Key.bookmark.display) 標記重點（在其他 app 裡也能用）", isOn: $bookmarkHotKey)
+                .onChange(of: bookmarkHotKey) { _, _ in applyHotKeys() }
             // 會議中的畫面（R109.1、design §83.2）
-            Toggle("錄音中按 \(GlobalHotKey.screenshotDisplay) 截圖（在其他 app 裡也能用）", isOn: $screenshotHotKey)
-                .onChange(of: screenshotHotKey) { _, enabled in
-                    GlobalHotKey.shared.setScreenshotEnabled(enabled && model.recorder.isRecording)
-                }
+            Toggle("錄音中按 \(GlobalHotKey.Key.screenshot.display) 截圖（在其他 app 裡也能用）", isOn: $screenshotHotKey)
+                .onChange(of: screenshotHotKey) { _, _ in applyHotKeys() }
             // 暫停麥克風（R116.6、design §90.1）
-            Toggle("錄音中按 \(GlobalHotKey.micDisplay) 暫停或繼續錄麥克風（在其他 app 裡也能用）", isOn: $micHotKey)
-                .onChange(of: micHotKey) { _, enabled in
-                    GlobalHotKey.shared.setMicEnabled(enabled && model.recorder.isRecording)
-                }
+            Toggle("錄音中按 \(GlobalHotKey.Key.mic.display) 暫停或繼續錄麥克風（在其他 app 裡也能用）", isOn: $micHotKey)
+                .onChange(of: micHotKey) { _, _ in applyHotKeys() }
             // 字幕視窗（R132.7、design §106.5）
-            Toggle("錄音中按 \(GlobalHotKey.subtitleDisplay) 打開或收起字幕視窗（在其他 app 裡也能用）", isOn: $subtitleHotKey)
-                .onChange(of: subtitleHotKey) { _, enabled in
-                    GlobalHotKey.shared.setSubtitleEnabled(enabled && model.recorder.isRecording)
-                }
-            if screenshotHotKey && model.recorder.isRecording && !GlobalHotKey.shared.isScreenshotRegistered {
-                Text("這組按鍵被別的 app 佔用了，可以用錄音島或錄音畫面上的「截圖」。")
-                    .font(.caption).foregroundStyle(.red)
+            Toggle("錄音中按 \(GlobalHotKey.Key.subtitle.display) 打開或收起字幕視窗（在其他 app 裡也能用）", isOn: $subtitleHotKey)
+                .onChange(of: subtitleHotKey) { _, _ in applyHotKeys() }
+            // 被別的 app 佔用的（upstream R181.5）：錄音中才註冊的四組，沒在錄音時也試一下
+            if !conflicts.isEmpty {
+                Text("被別的 app 佔用，按了沒有反應：\(MeetingLanguage.uiList(conflicts.map(\.display)))")
+                    .font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    /// 快捷鍵的開關改了：照設定註冊、放掉，再看有沒有被別的 app 佔用
+    private func applyHotKeys() {
+        GlobalHotKey.shared.apply(recording: model.recorder.isRecording)
+        conflicts = GlobalHotKey.shared.conflicts(recording: model.recorder.isRecording)
     }
 
     @ViewBuilder
@@ -1326,19 +1325,9 @@ struct RecordingSettings: View {
             Text(verbatim: engineDescription)
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Toggle("轉錄時辨識說話者", isOn: $diarize)
-            // 說話者辨識的模型（design §61.2、R87）
-            Picker("說話者辨識的模型", selection: $diarizationModel) {
-                Text("標準").tag(Diarizer.Model.standard.rawValue)
-                Text("Nemotron-3（實驗性，英文會議比較準）").tag(Diarizer.Model.nemotron.rawValue)
-            }
-            .disabled(!diarize)
-            .onChange(of: diarizationModel) { _, value in
-                if value == Diarizer.Model.nemotron.rawValue { model.models.prepareNemotron() }
-            }
-            if diarizationModel == Diarizer.Model.nemotron.rawValue {
-                Text("NVIDIA 的模型，最多分 8 人。英文會議的測試（AMI）中，沒被插話的句子標對 77% → 90%；中文會議會分出比較多人，還在觀察。超過 8 人的會議、模型還沒下載好時用標準的。")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
+            // 說話者辨識的模型照會議語言（design §61.2、upstream R181.2）：沒有選單
+            Text("英文會議自動用 Nemotron-3（NVIDIA，最多分 8 人），分得比較準；廣東話、中文等其他語言用標準的。第一次轉錄英文會議時在背景下載（約 190 MB），還沒好、超過 8 人時用標準的。")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             // 喇叭的回音（design §97、R123）
             Toggle("轉錄前消除喇叭的回音", isOn: $echoCancellation)
             Text("錄「麥克風＋電腦聲音」時，用喇叭開會的話麥克風也會收到對方的聲音。轉錄前先拿電腦聲音把這些回音扣掉，對方說的話比較不會聽錯；戴耳機、沒有回音時不會改動。錄音檔保留原本的聲音。")
@@ -1450,12 +1439,12 @@ struct ModelRows: View {
         Text("自動偵測會議語言用，60 MB。").font(.caption).foregroundStyle(.secondary)
         ModelRow(title: String(localized: "說話者辨識模型（FluidAudio）"), state: model.models.diarizerState,
                  start: model.models.prepareDiarizer, pause: nil, delete: nil)
-        // Nemotron-3（R87）：選了或下載過才列
-        if AppSettings.diarizationModel == .nemotron || model.models.nemotronState != .missing {
+        // Nemotron-3（R87、upstream R181.2）：第一次轉錄英文會議時自己下載，在下載、下載過才列
+        if model.models.nemotronState != .missing {
             ModelRow(title: String(localized: "說話者辨識模型 Nemotron-3（NVIDIA）"), state: model.models.nemotronState,
                      start: model.models.prepareNemotron, pause: nil,
                      delete: { model.models.deleteNemotron() }, deleteDisabled: transcribing)
-            Text("說話者辨識選「Nemotron-3」時用，約 190 MB。").font(.caption).foregroundStyle(.secondary)
+            Text("英文會議的說話者辨識用，約 190 MB。").font(.caption).foregroundStyle(.secondary)
         }
     }
 }
@@ -1626,20 +1615,7 @@ struct AdvancedSettings: View {
                         if let fraction = progress.fraction { ProgressView(value: fraction).tint(.signal) } else { ProgressView().progressViewStyle(.linear) }
                     }
                 }
-                Section("環境檢查") {
-                    ForEach(model.environment.items) { item in
-                        HStack(alignment: .firstTextBaseline) {
-                            Image(systemName: item.ok ? "checkmark.circle.fill" : "minus.circle")
-                                .foregroundStyle(item.ok ? Color.celadon : .secondary)
-                            VStack(alignment: .leading) {
-                                Text(item.name)
-                                Text(item.ok ? item.detail : item.fix).font(.caption).foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    Button("重新檢查") { model.refreshEnvironment() }
-                }
+                Section("環境檢查") { EnvironmentRows() }
             }
         }
         .formStyle(.grouped)
@@ -1656,6 +1632,49 @@ struct AdvancedSettings: View {
 }
 
 /// 「匿名使用統計」的「詳細…」（design §30.5、R40.4）：開關、說明、重設匿名 ID。不顯示送出的 JSON（使用者決定）
+/// 環境檢查（upstream R181.12、design §150.7）：有問題的直接列，正常的收成一行、點了看清單
+private struct EnvironmentRows: View {
+    @Environment(AppModel.self) private var model
+    @State private var expanded = false
+
+    var body: some View {
+        let status = model.environment
+        ForEach(status.problems, content: row)
+        if !status.fine.isEmpty {
+            Button { expanded.toggle() } label: {
+                HStack {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.celadon)
+                    Text(status.problems.isEmpty ? "都正常" : "其他 \(status.fine.count) 項正常")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(expanded ? "已展開" : "已收起")
+        }
+        if expanded { ForEach(status.fine, content: row) }
+        if expanded || !status.problems.isEmpty {
+            Button("重新檢查") { model.refreshEnvironment() }
+        }
+    }
+
+    private func row(_ item: EnvironmentStatus.Item) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Image(systemName: item.ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                .foregroundStyle(item.ok ? Color.celadon : Color.signal)
+                .accessibilityLabel(item.ok ? "正常" : "有問題")
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name)
+                Text(item.detail).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
 private struct UsageStatsSheet: View {
     let done: () -> Void
     @AppStorage(UsageStats.enabledKey) private var usageStats = true
