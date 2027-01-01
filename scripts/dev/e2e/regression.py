@@ -478,6 +478,9 @@ def r_23():
     shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
     e.ctl("floatopen", "diagramdownload-0", wait=1)
     menu = state()["floatingMenu"]
+    for _ in range(10):   # the menu can take a moment to open after a long run (was flaky in the full suite)
+        if menu: break
+        time.sleep(0.5); menu = state()["floatingMenu"]
     e.ctl("floatclose", wait=0.5)
     for f in ["png", "jpg", "svg", "pdf", "drawio"]:
         e.ctl("diagramdownload", PBI, 0, f, f"{d}/out.{f}", wait=1.5)
@@ -1376,7 +1379,9 @@ CASES = [r_1, r_2, r_3, r_4, r_5, r_6, r_7, r_8, r_9, r_10, r_11, r_12, r_13, r_
 def main():
     want = set(sys.argv[1:])
     live_before = e.checksum(e.LIVE)
-    e.EXTRA_ARGS[:] = ["-openaiCompatibleStakeholderModel", "stake-model"]
+    # New meetings (workshops) use the default meeting language; pin it so the owner's own default (Cantonese) doesn't
+    # turn the blank Start/End shapes of the English fixtures into 開始/結束 (R-31)
+    e.EXTRA_ARGS[:] = ["-openaiCompatibleStakeholderModel", "stake-model", "-defaultMeetingLanguage", "en"]
     e.start()
     try:
         for case in CASES:

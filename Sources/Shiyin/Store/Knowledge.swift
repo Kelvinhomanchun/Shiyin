@@ -411,6 +411,9 @@ extension AppDatabase {
             var result = KnowledgeSaveResult()
             // 重抽（force）：先拿掉這場會議之前寫的，再照新的寫
             try Self.removeKnowledge(db, meetingId: meetingId)
+            // 提示裡的舊事實可能正是這場自己上次寫的、剛剛刪掉了：AI 說「同一條」時指向不存在的事實，
+            // 寫出處會違反外鍵、整場存不進去（fork，2027-01-01）。只認還在的，其他當成新的事實
+            let stillThere = allowedExisting.isEmpty ? [] : Set(try Int64.fetchAll(db, sql: "SELECT id FROM kg_facts WHERE id IN (\(allowedExisting.map(String.init).joined(separator: ",")))"))
             // 語意層
             for e in x.entities where KGEntity.kinds.contains(e.kind) {
                 let name = e.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -454,7 +457,7 @@ extension AppDatabase {
                 }
                 let evidence = f.evidence.filter { !$0.quote.trimmingCharacters(in: .whitespaces).isEmpty }
                 let certainty = evidence.isEmpty ? "inferred" : (f.certainty == "inferred" ? "inferred" : "observed")
-                let target = f.existing.flatMap { allowedExisting.contains($0) ? $0 : nil }
+                let target = f.existing.flatMap { stillThere.contains($0) ? $0 : nil }
                 func addEvidence(_ factId: Int64) throws {
                     for e in evidence.prefix(3) {
                         try db.execute(sql: "INSERT OR IGNORE INTO kg_evidence (fact_id, meeting_id, time, quote) VALUES (?, ?, ?, ?)",

@@ -1,5 +1,6 @@
 #if DEBUG
 import FluidAudio
+import GRDB
 import AVFoundation
 import CoreAudio
 import AppKit
@@ -1626,6 +1627,22 @@ enum DebugControl {
         case "showfolder": model.showFolder(args[1])
         case "openperson": if let id { model.openPerson(id) }
         case "mapgroup": model.stakeholderMapGroup = args.count > 1 ? args[1] : ""
+        // kgresave <會議 id> <輸出.json>：把這場自己的一條事實當成「同一條」重存一次（重抽時指到剛刪掉的事實，2027-01-01 的外鍵錯誤）
+        case "kgresave":
+            guard args.count > 2, let mid = Int64(args[1]), let meeting = try? model.db.meeting(mid) else { break }
+            let own = (try? model.db.pool.read { db in try Row.fetchOne(db, sql: """
+                SELECT f.id, f.kind, f.statement, e.name FROM kg_facts f JOIN kg_entities e ON e.id = f.subject_id WHERE f.meeting_id = ? LIMIT 1
+                """, arguments: [mid]) }) ?? nil
+            guard let own, let pid = try? model.db.pool.read({ db in try Int64.fetchOne(db, sql: "SELECT person_id FROM kg_entities WHERE name = ? AND person_id IS NOT NULL", arguments: [own["name"] as String]) }) else {
+                write(["ok": false, "error": "no own fact"], to: args[2]); break
+            }
+            let fact = KnowledgeExtraction.Fact(subject: own["name"], kind: own["kind"], about: "", statement: own["statement"], value: "", certainty: "observed",
+                                                evidence: [.init(time: "00:10", quote: "test quote")], relation: "same", existing: own["id"])
+            do {
+                let r = try model.db.saveKnowledge(KnowledgeExtraction(entities: [], facts: [fact]), meeting: meeting, people: [own["name"]: pid],
+                                                   allowedExisting: [own["id"]], model: "debug")
+                write(["ok": true, "added": r.added, "reinforced": r.reinforced], to: args[2])
+            } catch { write(["ok": false, "error": error.localizedDescription], to: args[2]) }
         case "mapfolder": model.stakeholderMapFolder = args.count > 1 && args[1] != "-" ? args[1] : ""   // mapfolder <資料夾|->：關係人地圖看哪個資料夾（- 是所有會議）
         case "persongroup": model.createPersonGroup(args[1])   // persongroup <名稱>
         case "setpersongroup": model.setPersonGroup([Int64(args[1]) ?? 0], group: args.count > 2 && !args[2].isEmpty ? args[2] : nil)
