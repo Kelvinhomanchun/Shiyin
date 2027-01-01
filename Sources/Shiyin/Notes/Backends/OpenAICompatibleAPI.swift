@@ -69,6 +69,22 @@ struct OpenAICompatibleAPI: LLMBackend {
             response = try await complete(base, provider: provider, system: fallback, prompt: prompt, images: images,
                                           responseFormat: ["type": "json_object"])
         }
+        do {
+            return try Self.objectJSON(from: response, plainServerErrors: plainServerErrors, provider: provider)
+        } catch LLMError.badOutput(let detail) {
+            // 閘道後面的模型（IBM ICA 的 Claude）偶爾不照 response_format，回一段文字（fork，2027-01-01）：
+            // 改用 JSON 模式、把 schema 和「只回 JSON」寫進系統提示詞，再送一次；還是不行才算失敗
+            log.info("compatible api reply was not a JSON object (\(detail.count) chars of detail); retrying once in JSON mode")
+            let retry = system + "\n\nRespond with only a JSON object that matches this JSON schema. Do not add any other text, "  // l10n-skip
+                + "explanation or Markdown fences:\n" + format.schema   // l10n-skip
+            let again = try await complete(base, provider: provider, system: retry, prompt: prompt, images: images,
+                                           responseFormat: ["type": "json_object"])
+            return try Self.objectJSON(from: again, plainServerErrors: plainServerErrors, provider: provider)
+        }
+    }
+
+    /// 回應裡的 JSON 物件；HTTP 錯誤、沒有文字、不是 JSON 物件時丟錯
+    static func objectJSON(from response: APIRequest.Response, plainServerErrors: Bool, provider: String) throws -> Data {
         guard response.status == 200 else {
             if plainServerErrors, let error = APIRequest.serverError(response) { throw error }
             throw APIRequest.error(response, provider: provider)
@@ -76,14 +92,61 @@ struct OpenAICompatibleAPI: LLMBackend {
         let choice = (response.object["choices"] as? [[String: Any]])?.first
         let finish = choice?["finish_reason"] as? String
         if finish == "length" { throw LLMError.failed(String(localized: "回應不完整（可能超過長度上限）"), cause: .incomplete) }
-        guard let text = (choice?["message"] as? [String: Any])?["content"] as? String, !text.isEmpty else {
+        let message = choice?["message"] as? [String: Any]
+        guard let text = messageText(message), !text.isEmpty else {
             throw LLMError.badOutput(String(localized: "回應裡沒有文字（status：\(finish ?? String(localized: "未知"))）"))
         }
-        let json = Self.extractJSON(text)
-        guard (try? JSONSerialization.jsonObject(with: Data(json.utf8))) is [String: Any] else {
+        guard let json = jsonObject(in: text) else {
             throw LLMError.badOutput(String(localized: "回應不是 JSON。") + LLMProvider.openaiCompatible.badOutputHint)
         }
         return Data(json.utf8)
+    }
+
+    /// 回應的文字：content 是字串、或分成好幾段（[{type: text, text: …}]）；有的閘道把 json_schema 換成工具呼叫，放在 tool_calls 的 arguments
+    static func messageText(_ message: [String: Any]?) -> String? {
+        guard let message else { return nil }
+        if let text = message["content"] as? String, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return text }
+        if let parts = message["content"] as? [[String: Any]] {
+            let text = parts.compactMap { $0["text"] as? String }.joined()
+            if !text.isEmpty { return text }
+        }
+        if let calls = message["tool_calls"] as? [[String: Any]],
+           let arguments = (calls.first?["function"] as? [String: Any])?["arguments"] as? String, !arguments.isEmpty {
+            return arguments
+        }
+        return message["content"] as? String
+    }
+
+    /// 文字裡第一個完整、讀得了的 JSON 物件（前後有說明、```json 圍欄、說明裡也有大括號都找得到）；沒有是 nil
+    static func jsonObject(in text: String) -> String? {
+        func isObject(_ s: Substring) -> Bool {
+            (try? JSONSerialization.jsonObject(with: Data(s.utf8))) is [String: Any]
+        }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if isObject(Substring(trimmed)) { return trimmed }
+        let chars = Array(text.utf8)
+        var start = 0
+        while let open = chars[start...].firstIndex(of: UInt8(ascii: "{")) {
+            var depth = 0, inString = false, escaped = false, end: Int?
+            for i in open..<chars.count {
+                let c = chars[i]
+                if inString {
+                    if escaped { escaped = false } else if c == UInt8(ascii: "\\") { escaped = true } else if c == UInt8(ascii: "\"") { inString = false }
+                    continue
+                }
+                if c == UInt8(ascii: "\"") { inString = true }
+                else if c == UInt8(ascii: "{") { depth += 1 }
+                else if c == UInt8(ascii: "}") { depth -= 1; if depth == 0 { end = i; break } }
+            }
+            if let end {
+                let candidate = String(decoding: chars[open...end], as: UTF8.self)
+                if isObject(Substring(candidate)) { return candidate }
+            }
+            start = open + 1
+        }
+        // 舊的規則：第一個「{」到最後一個「}」
+        let fallback = extractJSON(text)
+        return isObject(Substring(fallback)) ? fallback : nil
     }
 
     func listModels() async -> [String] {

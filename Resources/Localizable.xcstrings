@@ -876,6 +876,23 @@
         }
       }
     },
+    "%@（最近的中位數）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（最近的中位数）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (recent median)"
+          }
+        }
+      }
+    },
     "%@（會前資料）.%@": {
       "extractionState": "manual",
       "localizations": {
@@ -2234,6 +2251,23 @@
         }
       }
     },
+    "92 場團隊會議：有行動計畫的團隊較有生產力，兩年半後組織成果也較好（Kauffeld 2012）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "92 场团队会议：有行动计划的团队较有生产力，两年半后组织成果也较好（Kauffeld 2012）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "92 team meetings: teams that made action plans were more productive, and had better organisational results 2.5 years later (Kauffeld 2012)."
+          }
+        }
+      }
+    },
     "=": {
       "extractionState": "manual"
     },
@@ -2836,6 +2870,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gemini 没有完成整理（status：%@）"
+          }
+        }
+      }
+    },
+    "Gong：贏的人問得比輸的少，問得多不等於好。這個目標只是預設。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gong：赢的人问得比输的少，问得多不等于好。这个目标只是默认。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gong: reps who won asked fewer questions than those who lost, so more questions is not better. This target is only a default."
           }
         }
       }
@@ -3576,6 +3627,9 @@
     "yyyy-MM-dd": {
       "extractionState": "manual",
       "localizations": {}
+    },
+    "–": {
+      "extractionState": "manual"
     },
     "•": {
       "extractionState": "manual",
@@ -5127,6 +5181,23 @@
         }
       }
     },
+    "不是少數人包辦發言": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是少数人包办发言"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a few people doing all the talking"
+          }
+        }
+      }
+    },
     "不用": {
       "extractionState": "manual",
       "localizations": {
@@ -5843,6 +5914,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "The preparation or the notes changed after this analysis was made"
+          }
+        }
+      }
+    },
+    "事情有人負責、有日期": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "事情有人负责、有日期"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Things get an owner and a date"
           }
         }
       }
@@ -10258,6 +10346,23 @@
         }
       }
     },
+    "到": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to"
+          }
+        }
+      }
+    },
     "到 %@ 麥克風暫停中，只錄電腦聲音": {
       "extractionState": "manual",
       "localizations": {
@@ -11866,6 +11971,23 @@
         }
       }
     },
+    "口頭禪跟會議成果的關係沒有找到證據，這項看的是說話的風格。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口头禅跟会议成果的关系没有找到证据，这项看的是说话的风格。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No evidence was found linking filler words to meeting outcomes, so this measures speaking style."
+          }
+        }
+      }
+    },
     "只下載聲音，下載和轉錄都在這台電腦。": {
       "extractionState": "manual",
       "localizations": {
@@ -13352,6 +13474,23 @@
         }
       }
     },
+    "團隊做法": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "团队做法"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team practice"
+          }
+        }
+      }
+    },
     "在 GitHub 回報": {
       "extractionState": "manual",
       "localizations": {
@@ -13909,6 +14048,23 @@
         }
       }
     },
+    "大家都開口": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大家都开口"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone speaks"
+          }
+        }
+      }
+    },
     "大約幾個人": {
       "extractionState": "manual",
       "localizations": {
@@ -14402,6 +14558,23 @@
         }
       }
     },
+    "定下一步": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定下一步"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next steps set"
+          }
+        }
+      }
+    },
     "定時停止": {
       "extractionState": "manual",
       "localizations": {
@@ -14874,6 +15047,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fewer steps, merge into the main ones"
+          }
+        }
+      }
+    },
+    "少數人包辦發言的團隊，集體表現較差（Woolley 2010，r = −0.41）。這裡看的是說話時間分得多平均。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "少数人包办发言的团队，集体表现较差（Woolley 2010，r = −0.41）。这里看的是说话时间分得多平均。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teams where a few people dominate the talking perform worse together (Woolley 2010, r = −0.41). This measures how evenly speaking time is shared."
           }
         }
       }
@@ -17959,6 +18149,23 @@
         }
       }
     },
+    "待辦有負責人和期限": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待办有负责人和期限"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action items with an owner and a due date"
+          }
+        }
+      }
+    },
     "很久沒人說話時提醒，30 分鐘後自動停止": {
       "extractionState": "manual",
       "localizations": {
@@ -18006,6 +18213,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "后半句是"
+          }
+        }
+      }
+    },
+    "從": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from"
           }
         }
       }
@@ -23930,6 +24154,23 @@
         }
       }
     },
+    "數字單位：%@。改了之後分數和趨勢會照新的目標重算。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数字单位：%@。改了之后分数和趋势会照新的目标重算。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unit: %@. Scores and trends are recalculated against the new target."
+          }
+        }
+      }
+    },
     "數字是現算的；按「重新整理」讓整理工具寫建議": {
       "extractionState": "manual",
       "localizations": {
@@ -25157,6 +25398,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "recent median · target %@"
+          }
+        }
+      }
+    },
+    "最近的會議沒有三位以上說話超過 30 秒。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近的会议没有三位以上说话超过 30 秒。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recent meeting had three or more people speaking for over 30 seconds."
+          }
+        }
+      }
+    },
+    "最近的會議紀錄沒有待辦。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近的会议记录没有待办。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recent meeting notes have action items."
           }
         }
       }
@@ -26401,6 +26676,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Useful"
+          }
+        }
+      }
+    },
+    "有研究支持": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有研究支持"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supported by research"
+          }
+        }
+      }
+    },
+    "有研究支持的兩項，不算進分數": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有研究支持的两项，不算进分数"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two practices backed by research; not part of the score"
           }
         }
       }
@@ -29549,6 +29858,23 @@
         }
       }
     },
+    "沒有研究說明一段話幾分鐘最好，這個目標只是預設，請照會議種類自己調整。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有研究说明一段话几分钟最好，这个目标只是默认，请照会议种类自己调整。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No research says how many minutes a single turn should last. This target is only a default; adjust it for each type of meeting."
+          }
+        }
+      }
+    },
     "沒有符合篩選的會議": {
       "extractionState": "manual",
       "localizations": {
@@ -31818,6 +32144,23 @@
         }
       }
     },
+    "發言平均度": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发言平均度"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evenness of speaking"
+          }
+        }
+      }
+    },
     "目前不整理：錄音、轉錄、逐字稿全部留在這台 Mac。": {
       "extractionState": "manual",
       "localizations": {
@@ -31939,6 +32282,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Goals"
+          }
+        }
+      }
+    },
+    "目標 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标 %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target %@"
           }
         }
       }
@@ -32130,6 +32490,23 @@
         }
       }
     },
+    "研究支持方向，數字是預設": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "研究支持方向，数字是默认"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Research supports the direction; the number is a default"
+          }
+        }
+      }
+    },
     "確認": {
       "extractionState": "manual",
       "localizations": {
@@ -32223,6 +32600,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "磁盘空间"
+          }
+        }
+      }
+    },
+    "秒": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "秒"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seconds"
           }
         }
       }
@@ -36316,6 +36710,23 @@
         }
       }
     },
+    "調整目標": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整目标"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust target"
+          }
+        }
+      }
+    },
     "請到「系統設定 → 隱私權與安全性 → 提醒事項」允許拾音，再按一次「加到提醒事項」。": {
       "extractionState": "manual",
       "localizations": {
@@ -36850,6 +37261,23 @@
         }
       }
     },
+    "讓別人說完符合輪流發言的研究方向；多長算夠是預設。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让别人说完符合轮流发言的研究方向；多长算够是默认。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letting others finish fits the turn-taking research; how long counts as enough is a default."
+          }
+        }
+      }
+    },
     "負責人": {
       "extractionState": "manual",
       "localizations": {
@@ -37294,6 +37722,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Go Here"
+          }
+        }
+      }
+    },
+    "輪流發言越平均，團隊表現越好（小樣本研究）。次數的目標是預設。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轮流发言越平均，团队表现越好（小样本研究）。次数的目标是默认。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The more evenly people take turns, the better teams perform (small studies). The target count is a default."
           }
         }
       }
@@ -38305,6 +38750,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "These to-dos are already in Reminders"
+          }
+        }
+      }
+    },
+    "這些會議的紀錄裡沒有待辦。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些会议的记录里没有待办。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These meetings' notes have no action items."
           }
         }
       }
@@ -40323,6 +40785,23 @@
         }
       }
     },
+    "還原預設": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还原默认"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore default"
+          }
+        }
+      }
+    },
     "還可以畫的圖": {
       "extractionState": "manual",
       "localizations": {
@@ -42056,6 +42535,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clarify questions"
+          }
+        }
+      }
+    },
+    "銷售電話的資料：說話超過 65% 對成交不利（Gong）。30–50% 是預設範圍，不是研究結論。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "销售电话的资料：说话超过 65% 对成交不利（Gong）。30–50% 是默认范围，不是研究结论。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sales-call data: talking more than 65% hurts winning (Gong). 30–50% is a default range, not a research conclusion."
           }
         }
       }
@@ -43858,6 +44354,23 @@
         }
       }
     },
+    "需要三位以上說話超過 30 秒的會議。": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要三位以上说话超过 30 秒的会议。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs a meeting where three or more people speak for over 30 seconds."
+          }
+        }
+      }
+    },
     "非功能": {
       "extractionState": "manual",
       "localizations": {
@@ -43973,6 +44486,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "默认"
+          }
+        }
+      }
+    },
+    "預設值，沒有研究依據": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认值，没有研究依据"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default, no research basis"
           }
         }
       }
@@ -44155,6 +44685,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示较少"
+          }
+        }
+      }
+    },
+    "風格，不是成果": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "风格，不是成果"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style, not outcome"
           }
         }
       }
@@ -44711,6 +45258,23 @@
           "stringUnit": {
             "state": "translated",
             "value": " (“%@” %@ + this meeting %@)"
+          }
+        }
+      }
+    },
+    "（你改的）": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（你改的）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (set by you)"
           }
         }
       }

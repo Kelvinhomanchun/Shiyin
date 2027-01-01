@@ -608,6 +608,14 @@ enum DebugControl {
         case "actiondone": if let id, args.count > 2 { model.toggleActionDone(id, args.dropFirst(2).joined(separator: " ")) }   // actiondone <會議 id> <事項>
         case "stakeholdertab": if args.count > 1, let tab = StakeholderTab(rawValue: args[1]) { model.stakeholderTab = tab }   // stakeholdertab profile|plan|read|interests|network|record
         case "coachingtab": if args.count > 1, let tab = CoachingTab(rawValue: args[1]) { model.coachingTab = tab }   // coachingtab overview|findings|trends|trust|record
+        case "coachingtarget":   // coachingtarget <skill> <kind> <低> <高>|reset <輸出.json>：改目標，輸出改前改後的分數（2026-12-29；測完要 reset）
+            if args.count > 3, let skill = Coaching.Skill(rawValue: args[1]), let kind = Coaching.Kind(rawValue: args[2]) {
+                let before = Coaching.summaries(model.coachingStats).first { $0.skill == skill }?.now
+                if args[3] == "reset" { Coaching.Targets.reset(skill, kind) }
+                else if args.count > 4, let lo = Double(args[3]), let hi = Double(args[4]) { Coaching.Targets.set(lo...hi, skill, kind) }
+                let after = Coaching.summaries(model.coachingStats).first { $0.skill == skill }?.now
+                write(["before": before as Any, "after": after as Any, "text": skill.targetText(kind), "custom": Coaching.Targets.isCustom(skill, kind)], to: args.last ?? "/tmp/coachingtarget.json")
+            }
         case "coachingkind": model.coachingKind = args.count > 1 ? Coaching.Kind(rawValue: args[1]) : nil   // coachingkind [client|internal|interview|one-on-one]：趨勢的篩選
         case "coachingrefresh": if let id { model.refreshCoaching(id) }   // coachingrefresh <我的人物 id>：等於按「重新整理」
         case "coachingreject": if let id, args.count > 2 { model.rejectCoachingFinding(id, title: args.dropFirst(2).joined(separator: " ")) }   // coachingreject <人物 id> <標題>：等於按「不對」
@@ -1618,6 +1626,7 @@ enum DebugControl {
         case "showfolder": model.showFolder(args[1])
         case "openperson": if let id { model.openPerson(id) }
         case "mapgroup": model.stakeholderMapGroup = args.count > 1 ? args[1] : ""
+        case "mapfolder": model.stakeholderMapFolder = args.count > 1 && args[1] != "-" ? args[1] : ""   // mapfolder <資料夾|->：關係人地圖看哪個資料夾（- 是所有會議）
         case "persongroup": model.createPersonGroup(args[1])   // persongroup <名稱>
         case "setpersongroup": model.setPersonGroup([Int64(args[1]) ?? 0], group: args.count > 2 && !args[2].isEmpty ? args[2] : nil)
         case "renamepersongroup": model.renamePersonGroup(args[1], to: args[2])
@@ -2472,6 +2481,10 @@ enum DebugControl {
             guard let knowledge = model.stakeholderKnowledge else { return }
             let filter: KnowledgeTimeline.Filter = target == "timeline-changes" ? .changes : target == "timeline-all" ? .all : .current
             content = AnyView(KnowledgeTimeline(knowledge: knowledge, initialFilter: filter).padding(28).frame(width: 820))
+        case "coachingtrends":   // 我的表現「趨勢」分頁（2026-12-29）；model.coachingKind 決定哪一種會議
+            content = AnyView(CoachingTrends(stats: model.coachingStats).environment(model).padding(28).frame(width: 960))
+        case "teampractice":   // 我的表現「總覽」的團隊做法（2026-12-29）
+            content = AnyView(TeamPractice(sums: Coaching.summaries(model.coachingStats)).environment(model).padding(28).frame(width: 820))
         case "folders":
             // 側欄的資料夾區塊（List 畫不出來，用同樣的列重組）
             content = AnyView(VStack(alignment: .leading, spacing: 8) {

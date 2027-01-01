@@ -44,12 +44,16 @@ enum Coaching {
         var roomAt: Double
         /// 我每說 100 個字/詞，有幾次重複開頭（我我我）
         var restarts: Double
+        /// 會議紀錄的待辦有負責人和期限的比例（0–100）；沒有待辦是 nil（2026-12-29：Kauffeld 2012 行動計畫）
+        var planning: Double? = nil
+        /// 三位以上說話者時，說話時間分得多平均（0–100；100 是完全平均；Woolley 2010 輪流發言）；不夠三位是 nil
+        var floor: Double? = nil
     }
 
     // MARK: 六項技巧
 
     enum Skill: String, CaseIterable, Codable, Identifiable {
-        case listening, concision, dialogue, clarity, room, curiosity
+        case listening, concision, dialogue, clarity, room, curiosity, planning, floor
         var id: String { rawValue }
         var label: String {
             switch self {
@@ -59,6 +63,8 @@ enum Coaching {
             case .clarity: return String(localized: "清晰")
             case .room: return String(localized: "給人空間")
             case .curiosity: return String(localized: "好奇心")
+            case .planning: return String(localized: "定下一步")
+            case .floor: return String(localized: "大家都開口")
             }
         }
         var what: String {
@@ -69,6 +75,8 @@ enum Coaching {
             case .clarity: return String(localized: "少用口頭禪、少重複開頭")
             case .room: return String(localized: "讓別人把話說完")
             case .curiosity: return String(localized: "問得夠多，但不像審問")
+            case .planning: return String(localized: "事情有人負責、有日期")
+            case .floor: return String(localized: "不是少數人包辦發言")
             }
         }
         var metricName: String {
@@ -79,6 +87,8 @@ enum Coaching {
             case .clarity: return String(localized: "每分鐘口頭禪")
             case .room: return String(localized: "別人最長的一段")
             case .curiosity: return String(localized: "每 30 分鐘的問題")
+            case .planning: return String(localized: "待辦有負責人和期限")
+            case .floor: return String(localized: "發言平均度")
             }
         }
         var symbol: String {
@@ -89,6 +99,8 @@ enum Coaching {
             case .clarity: return "waveform"
             case .room: return "hand.raised"
             case .curiosity: return "questionmark.bubble"
+            case .planning: return "checklist"
+            case .floor: return "person.3"
             }
         }
 
@@ -100,12 +112,29 @@ enum Coaching {
             case .clarity: return s.fillers
             case .room: return s.room
             case .curiosity: return s.questions
+            case .planning: return s.planning ?? -1
+            case .floor: return s.floor ?? -1
             }
         }
 
-        /// 目標範圍（需求 §4，可以之後再讓使用者改）；nil：這種會議不評
-        func target(_ kind: Kind) -> ClosedRange<Double>? {
+        /// 雷達上的六項（分數、雷達用）；兩項團隊做法（定下一步、大家都開口）另外放，不改總分
+        static let core: [Skill] = [.listening, .concision, .dialogue, .clarity, .room, .curiosity]
+        static let team: [Skill] = [.planning, .floor]
+
+        /// 這場會議量得到這一項嗎（待辦、三位以上說話者才有）
+        func applies(_ s: MeetingStats) -> Bool {
+            switch self {
+            case .planning: return s.planning != nil
+            case .floor: return s.floor != nil
+            default: return true
+            }
+        }
+
+        /// 預設目標範圍（需求 §4）；使用者可以照會議種類改（Coaching.Targets）
+        func defaultTarget(_ kind: Kind) -> ClosedRange<Double>? {
             switch (self, kind) {
+            case (.planning, _): return 70...100
+            case (.floor, _): return 70...100
             case (.listening, .client): return 30...50
             case (.listening, .internalTeam): return 35...60
             case (.listening, .interview): return 30...45
@@ -123,6 +152,9 @@ enum Coaching {
             }
         }
 
+        /// 目標範圍：使用者改過的，沒有就用預設；nil：這種會議不評
+        func target(_ kind: Kind) -> ClosedRange<Double>? { Targets.override(self, kind) ?? defaultTarget(kind) }
+
         /// 離目標多遠扣滿 4 分
         var scale: Double {
             switch self {
@@ -132,12 +164,14 @@ enum Coaching {
             case .clarity: return 6
             case .room: return 120
             case .curiosity: return 15
+            case .planning: return 50
+            case .floor: return 40
             }
         }
 
         /// 1–5 分：在目標範圍內 5 分，離得越遠越低
         func score(_ s: MeetingStats) -> Double? {
-            guard let t = target(s.kind) else { return nil }
+            guard applies(s), let t = target(s.kind) else { return nil }
             let v = value(s)
             let d = v < t.lowerBound ? t.lowerBound - v : v > t.upperBound ? v - t.upperBound : 0
             return 5 - 4 * min(1, d / scale)
@@ -149,6 +183,7 @@ enum Coaching {
             case .concision, .room: return TimeFormat.string(v)
             case .dialogue, .clarity: return String(format: "%.1f", v)
             case .curiosity: return "\(Int(v.rounded()))"
+            case .planning, .floor: return "\(Int(v.rounded()))%"
             }
         }
 
@@ -157,6 +192,35 @@ enum Coaching {
             if t.lowerBound == 0 { return String(localized: "\(format(t.upperBound)) 以下") }
             if t.upperBound >= 999 { return String(localized: "\(format(t.lowerBound)) 以上") }
             return "\(format(t.lowerBound))–\(format(t.upperBound))"
+        }
+    }
+
+    // MARK: 目標從哪裡來（2026-12-29：研究整理 KelNote reports/2026-12-29 What the research says…）
+
+    /// 每一項的目標有多少證據：研究支持方向、只有方向沒有數字、或只是預設
+    enum Evidence { case research, direction, style, `default` }
+
+    /// 使用者改過的目標：照會議種類存在設定裡（UserDefaults，鍵 coachingTargets），沒改的用預設
+    enum Targets {
+        static let key = "coachingTargets"
+        private static func name(_ skill: Skill, _ kind: Kind) -> String { "\(skill.rawValue)|\(kind.rawValue)" }
+        private static var stored: [String: [Double]] { UserDefaults.standard.dictionary(forKey: key) as? [String: [Double]] ?? [:] }
+
+        static func override(_ skill: Skill, _ kind: Kind) -> ClosedRange<Double>? {
+            guard let pair = stored[name(skill, kind)], pair.count == 2, pair[0] <= pair[1] else { return nil }
+            return pair[0]...pair[1]
+        }
+        static func isCustom(_ skill: Skill, _ kind: Kind) -> Bool { override(skill, kind) != nil }
+
+        static func set(_ range: ClosedRange<Double>, _ skill: Skill, _ kind: Kind) {
+            var all = stored
+            all[name(skill, kind)] = [range.lowerBound, range.upperBound]
+            UserDefaults.standard.set(all, forKey: key)
+        }
+        static func reset(_ skill: Skill, _ kind: Kind) {
+            var all = stored
+            all[name(skill, kind)] = nil
+            UserDefaults.standard.set(all, forKey: key)
         }
     }
 
@@ -220,7 +284,7 @@ enum Coaching {
             let now = mean(recent.compactMap(skill.score))
             let before = earlier.isEmpty ? nil : mean(earlier.compactMap(skill.score))
             return SkillSummary(skill: skill, now: now, before: before, trend: trend(now: now, before: before),
-                                median: median(recent.map(skill.value)), recentCount: recent.count)
+                                median: median(recent.filter(skill.applies).map(skill.value)), recentCount: recent.count)
         }
     }
 
@@ -234,7 +298,8 @@ enum Coaching {
 
     /// 總分：六項的平均
     static func overall(_ list: [SkillSummary]) -> (now: Double?, before: Double?) {
-        (mean(list.compactMap(\.now)), mean(list.compactMap(\.before)))
+        let core = list.filter { Skill.core.contains($0.skill) }
+        return (mean(core.compactMap(\.now)), mean(core.compactMap(\.before)))
     }
 
     // MARK: 計算
@@ -254,10 +319,36 @@ enum Coaching {
         regex.numberOfMatches(in: text, range: NSRange(text.startIndex..., in: text))
     }
 
-    struct Line { var start: Double; var end: Double; var text: String; var mine: Bool }
+    struct Line { var start: Double; var end: Double; var text: String; var mine: Bool; var speaker: Int? = nil }
+
+    /// 發言平均度（0–100）：每位說話者的說話時間佔比，用 1 − 吉尼係數（100 是人人一樣多，趨近 0 是一個人包辦）。
+    /// 至少三位說話超過 30 秒才算（兩個人的對話看「說話佔比」就夠了）
+    static func floorEvenness(_ lines: [Line]) -> Double? {
+        var seconds: [Int: Double] = [:]
+        for l in lines { if let s = l.speaker { seconds[s, default: 0] += max(0, l.end - l.start) } }
+        let shares = seconds.values.filter { $0 >= 30 }.sorted()
+        let n = Double(shares.count)
+        guard n >= 3 else { return nil }
+        let total = shares.reduce(0, +)
+        guard total > 0 else { return nil }
+        // 吉尼係數 = Σ(2i − n − 1)·x_i / (n·Σx)，x 由小到大
+        let weighted = shares.enumerated().reduce(0.0) { $0 + (2 * Double($1.offset + 1) - n - 1) * $1.element }
+        let gini = weighted / (n * total)
+        return max(0, min(100, 100 * (1 - gini)))
+    }
+
+    /// 會議紀錄的待辦有負責人和期限的比例（0–100）；沒有待辦是 nil
+    static func planningShare(_ notes: MeetingNotes?) -> Double? {
+        guard let items = notes?.actionItems, !items.isEmpty else { return nil }
+        let planned = items.filter { !$0.owner.trimmingCharacters(in: .whitespaces).isEmpty && !$0.due.trimmingCharacters(in: .whitespaces).isEmpty }
+        return 100 * Double(planned.count) / Double(items.count)
+    }
 
     /// 一場會議的數字；我說不到 60 秒、或沒有別人說話時不算
     static func stats(meeting: Meeting, kind: Kind, lines: [Line]) -> MeetingStats? {
+        // 待辦和發言平均度不靠「我說了多少」，先算
+        let planning = planningShare(meeting.decodedNotes)
+        let floor = floorEvenness(lines)
         guard let id = meeting.id, !lines.isEmpty else { return nil }
         let mine = lines.filter(\.mine)
         let me = mine.reduce(0) { $0 + max(0, $1.end - $1.start) }
@@ -282,7 +373,8 @@ enum Coaching {
             questions: Double(mine.reduce(0) { $0 + questionCount($1.text) }) / minutes * 30,
             fillers: Double(count(fillerPattern, text)) / (me / 60),
             room: otherTurn.map { $0.end - $0.start } ?? 0, roomAt: otherTurn?.start ?? 0,
-            restarts: Double(count(restartPattern, text)) / Double(words) * 100)
+            restarts: Double(count(restartPattern, text)) / Double(words) * 100,
+            planning: planning, floor: floor)
     }
 }
 
@@ -411,7 +503,7 @@ struct CoachingProfile: Codable, Hashable {
         let part = #"{"type":"object","additionalProperties":false,"required":["score","trend","text","evidence"],"properties":{"score":{"type":"number"},"trend":"# + trend + #","text":{"type":"string"},"evidence":"# + evidence + "}}"
         let trust = #"{"type":"object","additionalProperties":false,"required":["credibility","reliability","intimacy","selfOrientation"],"properties":{"credibility":"# + part + #","reliability":"# + part + #","intimacy":"# + part + #","selfOrientation":"# + part + "}}"
         let strings = #"{"type":"array","items":{"type":"string"}}"#
-        let skill = #"{"type":"string","enum":["listening","concision","dialogue","clarity","room","curiosity","other"]}"#
+        let skill = #"{"type":"string","enum":["listening","concision","dialogue","clarity","room","curiosity","planning","floor","other"]}"#
         let plan = #"{"type":"object","additionalProperties":false,"required":["focus","skill","kind","why","techniques","goodExample"],"properties":{"focus":{"type":"string"},"skill":"# + skill + #","kind":{"type":"string","enum":["client","internal","interview","one-on-one","all"]},"why":{"type":"string"},"techniques":"# + strings + #","goodExample":"# + finding + "}}"
         let byKind = #"{"type":"array","items":{"type":"object","additionalProperties":false,"required":["kind","note"],"properties":{"kind":{"type":"string","enum":["client","internal","interview","one-on-one"]},"note":{"type":"string"}}}}"#
         return #"{"type":"object","additionalProperties":false,"required":["summary","strengths","weaknesses","trust","byKind","plan","changes"],"properties":{"summary":"# + strings + #","strengths":"# + findings + #","weaknesses":"# + findings + #","trust":"# + trust + #","byKind":"# + byKind + #","plan":"# + plan + #","changes":"# + strings + "}}"
@@ -500,7 +592,7 @@ extension AppDatabase {
                 let speakers = try SpeakerName.fetchAll(db, sql: "SELECT * FROM speakers WHERE meeting_id = ?", arguments: [id])
                 let mine = Set(speakers.filter { $0.personId == personId }.map(\.idx))
                 let segments = try Segment.fetchAll(db, sql: "SELECT * FROM segments WHERE meeting_id = ? AND kind = 'final' ORDER BY seq", arguments: [id])
-                let lines = segments.compactMap { s in s.speaker.map { Coaching.Line(start: s.start, end: s.end, text: s.text, mine: mine.contains($0)) } }
+                let lines = segments.compactMap { s in s.speaker.map { Coaching.Line(start: s.start, end: s.end, text: s.text, mine: mine.contains($0), speaker: $0) } }
                 // 種類：面試、一對一看範本；有別的組織的人是客戶會議（自己的組織：自己填的，或人物群組）
                 let otherIds = Set(speakers.filter { !mine.contains($0.idx) }.compactMap(\.personId))
                 var orgs = Set<String>()
@@ -601,6 +693,9 @@ enum CoachingPrompt {
         - Compare earlier meetings with recent ones to judge each trend: improving, same, worse, or new (first seen recently).
         - Never judge the person's character; judge observable behaviour. Be candid but encouraging, as a coach the user trusts.
         - Use the measured numbers given; do not contradict them. They are the user's own baseline, not industry rules.
+        - Be honest about evidence. The targets are defaults, not scientific thresholds, except that research supports closing action items with an owner and a date, and sharing speaking time across people. \
+        Never present a specific number (such as "2 minutes") as proven; say it is the user's default target. Prefer advice tied to the user's own numbers and to those two well-supported behaviours; \
+        treat concision, curiosity and filler counts as style measures, not as performance.
 
         Rules:
         1. Meetings are labelled [Meeting id=N] with their date, kind (client, internal, interview, one-on-one) and measured numbers. Put N only in meetingId fields; in text refer to meetings by date and short title.
@@ -609,7 +704,7 @@ enum CoachingPrompt {
         4. strengths and weaknesses: title (a short behaviour, e.g. "Long briefings at the start of interviews"), detail (1 to 2 sentences: what they do, its effect, why it matters), trend, kinds, evidence.
         5. trust: the Trust Equation (Maister, Green & Galford): credibility (expertise and clarity of what they say), reliability (follow-through on commitments), intimacy (how safe others feel to open up, rapport), selfOrientation (focus on themselves rather than the other person; LOWER is better). For each: score 1 to 5, trend, one sentence of evidence-based reading, 1 piece of evidence. If there is no evidence for a part, say so in text and give a middle score of 3.
         6. byKind: one sentence for each kind of meeting present, describing how the user behaves there.
-        7. plan: the ONE focus to work on next, taken from the weaknesses (focus: an action, e.g. "Keep interview briefings under 2 minutes"), skill: the measured skill that shows progress (listening = talk share, concision = longest stretch, dialogue = switches, clarity = fillers, room = others' longest story, curiosity = questions; other if none fits), kind: the kind of meeting it applies to (or all), why: one sentence with the numbers, techniques: exactly 3 concrete techniques the user can try in their next meeting, goodExample: a moment from the user's own meetings where they already did it well (title, detail, trend "same", kinds, evidence).
+        7. plan: the ONE focus to work on next, taken from the weaknesses (focus: an action, e.g. "Hand over after your update with one specific question"), skill: the measured skill that shows progress (listening = talk share, concision = longest stretch, dialogue = switches, clarity = fillers, room = others' longest story, curiosity = questions, planning = share of action items with an owner and a due date, floor = how evenly speaking time is shared among 3+ speakers; other if none fits), kind: the kind of meeting it applies to (or all), why: one sentence with the numbers, techniques: exactly 3 concrete techniques the user can try in their next meeting, goodExample: a moment from the user's own meetings where they already did it well (title, detail, trend "same", kinds, evidence).
         8. changes: when a previous assessment is given, 0 to 4 short items on what changed since then (a new weakness, a trend that moved, a resolved issue), naming meetings by date. Empty otherwise.
         9. Points the user marked as wrong are listed; do not write them or close variants again.
         10. Write every text value in \(name). Keep quotes in the original language. Enum values stay in English.
@@ -658,4 +753,44 @@ enum CoachingPrompt {
     }
 
     static let characterLimit = 60_000
+}
+
+
+extension Coaching.Skill {
+    /// 這一項的目標證據有多強（誠實標出來；見 docs/coaching-requirements.md §4 和研究整理）
+    var evidence: Coaching.Evidence {
+        switch self {
+        case .planning: return .research      // Kauffeld & Lehmann-Willenbrock 2012：92 場團隊會議，行動計畫跟生產力、之後的組織成果有關
+        case .floor: return .direction        // Woolley 2010（r = −0.41）：少數人包辦發言的團隊表現較差；沒有數字目標
+        case .dialogue: return .direction     // 輪流發言的研究方向一致，樣本小
+        case .listening: return .direction    // Gong：說話超過 65% 有害；沒有最佳比例
+        case .room: return .direction
+        case .concision: return .default      // 沒有研究支持「幾分鐘」；Gong 沒給長度
+        case .curiosity: return .default      // Gong：問得多不等於好（贏的人問得比輸的少）
+        case .clarity: return .style          // 口頭禪沒有找到跟會議成果的證據：風格，不是表現
+        }
+    }
+
+    var evidenceLabel: String {
+        switch evidence {
+        case .research: return String(localized: "有研究支持")
+        case .direction: return String(localized: "研究支持方向，數字是預設")
+        case .style: return String(localized: "風格，不是成果")
+        case .default: return String(localized: "預設值，沒有研究依據")
+        }
+    }
+
+    /// 一句話：這個目標怎麼來的（Trends 分頁的說明）
+    var source: String {
+        switch self {
+        case .planning: return String(localized: "92 場團隊會議：有行動計畫的團隊較有生產力，兩年半後組織成果也較好（Kauffeld 2012）。")
+        case .floor: return String(localized: "少數人包辦發言的團隊，集體表現較差（Woolley 2010，r = −0.41）。這裡看的是說話時間分得多平均。")
+        case .dialogue: return String(localized: "輪流發言越平均，團隊表現越好（小樣本研究）。次數的目標是預設。")
+        case .listening: return String(localized: "銷售電話的資料：說話超過 65% 對成交不利（Gong）。30–50% 是預設範圍，不是研究結論。")
+        case .room: return String(localized: "讓別人說完符合輪流發言的研究方向；多長算夠是預設。")
+        case .concision: return String(localized: "沒有研究說明一段話幾分鐘最好，這個目標只是預設，請照會議種類自己調整。")
+        case .curiosity: return String(localized: "Gong：贏的人問得比輸的少，問得多不等於好。這個目標只是預設。")
+        case .clarity: return String(localized: "口頭禪跟會議成果的關係沒有找到證據，這項看的是說話的風格。")
+        }
+    }
 }
