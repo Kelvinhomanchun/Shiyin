@@ -28,12 +28,33 @@ struct MeetingNotes: Codable, Hashable {
     }
 
     /// 依回答修正的結果拿掉修正期間被確認、略過的題目（開始時有、存的時候紀錄裡已經沒有）：整份換掉時不然又跑回來
-    /// （前一批還在修正時又送出，upstream design §31.2、GitHub #41）
-    mutating func dropReviewItems(resolvedBetween start: MeetingNotes, and current: MeetingNotes) {
-        let now = Set(current.reviewItems.map { Self.questionKey($0.question) })
-        let resolved = Set(start.reviewItems.map { Self.questionKey($0.question) }).subtracting(now)
+    /// （前一批還在修正時又送出，upstream design §31.2、GitHub #41）。
+    /// 題目沒有編號，照文字一題對一題，都對不到的才是處理掉的。期間改過名的，紀錄裡的題目不一定跟著改（人物頁改名不改紀錄、
+    /// 兩位同名只改一位，design §21.6），所以對三次：把開始時的名字換成現在的（renamed）、原樣、把名字都當成同一個字（speakers）。
+    /// simplified：這一份是簡體，紀錄裡的名字可能是繁體，都轉成簡體再比
+    mutating func dropReviewItems(resolvedBetween start: MeetingNotes, and current: MeetingNotes, renamed: [String: String] = [:],
+                                  speakers: Set<String> = [], simplified: Bool = false, isDefaultName: (String) -> Bool = { _ in false }) {
+        let script: (String) -> String = simplified ? ChineseScript.toSimplified : { $0 }
+        func keys(_ notes: MeetingNotes, _ names: [String: String] = [:]) -> [String] {
+            let names = Dictionary(names.map { (script($0), script($1)) }) { first, _ in first }
+            let replace = Self.replacement(of: names, isDefaultName: isDefaultName) ?? { $0 }
+            return notes.reviewItems.map { Self.questionKey(replace(script($0.question))) }
+        }
+        let anyone = Dictionary(uniqueKeysWithValues: speakers.map { ($0, "\u{FFFC}") })
+        let before = keys(start), now = keys(current)
+        var open = Array(before.indices), left = Array(now.indices), kept: Set<String> = []
+        for (old, new) in [(keys(start, renamed), now), (before, now), (keys(start, anyone), keys(current, anyone))] {
+            var unmatched: [Int] = []
+            for i in open {
+                guard let j = left.firstIndex(where: { new[$0] == old[i] }) else { unmatched.append(i); continue }
+                left.remove(at: j)
+                kept.insert(before[i])
+            }
+            open = unmatched
+        }
+        let resolved = Set(open.map { before[$0] }).subtracting(kept)
         guard !resolved.isEmpty else { return }
-        reviewItems.removeAll { resolved.contains(Self.questionKey($0.question)) }
+        reviewItems.removeAll { resolved.contains(Self.questionKey(script($0.question))) }
     }
 
     struct Topic: Codable, Hashable {
@@ -199,13 +220,55 @@ struct MeetingNotes: Codable, Hashable {
     }
 
     /// 說話者改名後，會議紀錄裡的舊名字換成新名字（design §21.6）。
-    /// 舊名字是「說話者 1」這種預設名稱時，後面不能接數字，「說話者 1」不會換到「說話者 10」
-    func replacingSpeakerName(_ old: String, with new: String, isDefaultName: Bool) -> MeetingNotes {
-        guard isDefaultName, let regex = try? NSRegularExpression(pattern: NSRegularExpression.escapedPattern(for: old) + "(?![0-9])") else {
-            return replacing(old, with: new)
+    /// 舊名字是「說話者 1」這種預設名稱時，後面不能接數字，「說話者 1」不會換到「說話者 10」。
+    /// simplified：「中文的字」是簡體（written(_:simplified:)）。繁體的會議不找簡體的寫法：「俊傑」「俊杰」可能是兩個人
+    func replacingSpeakerName(_ old: String, with new: String, isDefaultName: Bool, simplified: Bool = false) -> MeetingNotes {
+        guard isDefaultName || simplified || new.contains(old) else { return replacing(old, with: new) }
+        let written = Self.written(old, simplified: simplified)
+        var renamed = [old: new]
+        renamed[written] = new
+        return replacingSpeakerNames(renamed, simplified: simplified) { isDefaultName && ($0 == old || $0 == written) }
+    }
+
+    /// 說話者的名字（照打的，可能是繁體）在紀錄裡的寫法：「中文的字」是簡體時紀錄整份轉過（design §47.2）。
+    /// 一個字的照原樣、不去找：「葉」的「叶」也是「茶叶」的「叶」，「昇」的「升」也是「升级」的「升」
+    static func written(_ name: String, simplified: Bool) -> String {
+        simplified && name.count > 1 ? ChineseScript.toSimplified(name) : name
+    }
+
+    /// 好幾位說話者的名字一起換（整理的期間改了名，design §21.6）：舊名字 → 新名字，一次掃過，兩個人的名字對調也不會變成同一個人。
+    /// 沒改的名字也放進來（新舊一樣），長的先比：「小明」改了名，不會動到另一位「小明哥」；已經寫成新名字的也不動
+    /// （「小明」改成「王小明」，原本就寫「王小明」的不會變成「王王小明」）。預設名稱、simplified 的規則同上
+    func replacingSpeakerNames(_ renamed: [String: String], simplified: Bool = false, isDefaultName: (String) -> Bool) -> MeetingNotes {
+        Self.replacement(of: renamed, simplified: simplified, isDefaultName: isDefaultName).map(mappingText) ?? self
+    }
+
+    /// 上面那個規則用在一段文字上；沒有人改名是 nil
+    private static func replacement(of renamed: [String: String], simplified: Bool = false, isDefaultName: (String) -> Bool) -> ((String) -> String)? {
+        let changed = renamed.filter { $0.key != $0.value && !$0.key.isEmpty }.keys
+        guard !changed.isEmpty else { return nil }
+        var names = renamed
+        for new in Set(renamed.values).sorted() {
+            if names[new] == nil { names[new] = new }
+            guard simplified else { continue }
+            // 新名字的簡體寫法裡有要換的舊名字（「志豪」改成「陳志豪」時的「陈志豪」）：整個換，不然會疊兩次。
+            // 沒有的不碰：「俊傑」的「俊杰」可能是另一個人，「葉」的「叶」也是「茶叶」的「叶」
+            let written = ChineseScript.toSimplified(new)
+            if names[written] == nil, changed.contains(where: { written.contains($0) }) { names[written] = new }
         }
-        let template = NSRegularExpression.escapedTemplate(for: new)
-        return mappingText { regex.stringByReplacingMatches(in: $0, range: NSRange($0.startIndex..., in: $0), withTemplate: template) }
+        let pattern = names.keys.filter { !$0.isEmpty }.sorted { ($0.utf16.count, $0) > ($1.utf16.count, $1) }
+            .map { NSRegularExpression.escapedPattern(for: $0) + (isDefaultName($0) ? "(?![0-9])" : "") }.joined(separator: "|")
+        guard !pattern.isEmpty, let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        return { text in
+            let source = text as NSString
+            var result = "", copied = 0
+            for match in regex.matches(in: text, range: NSRange(location: 0, length: source.length)) {
+                let found = source.substring(with: match.range)
+                result += source.substring(with: NSRange(location: copied, length: match.range.location - copied)) + (names[found] ?? found)
+                copied = NSMaxRange(match.range)
+            }
+            return result + source.substring(from: copied)
+        }
     }
 
     /// 每一個文字欄位轉成簡體（design §47.2）
@@ -280,6 +343,33 @@ extension MeetingNotes {
         case .custom(let c, let i): return custom.indices.contains(c) && custom[c].items.indices.contains(i) ? custom[c].items[i].text : nil
         case .person(let p, let i): return people.indices.contains(p) && people[p].points.indices.contains(i) ? people[p].points[i].text : nil
         }
+    }
+
+    /// 每一段有幾條、各在什麼時間（upstream）
+    private var layout: [[[String]]] {
+        [[summary.map(\.time), decisions.map(\.time), actionItems.map(\.time), openQuestions.map(\.time)],
+         topics.map { $0.points.map(\.time) }, custom.map { $0.items.map(\.time) }, people.map { $0.points.map(\.time) }]
+    }
+
+    /// 待確認的題目：old 的第幾題現在是第幾題，不在了的沒有（design §31.2）。前一題整理好拿掉、後面的往前移時照題目找；
+    /// 改說話者的名字、「一起改…」把題目的字也換了，條數和時間點都沒變時照位置（同 follow）
+    func reviewItemsMoved(from old: MeetingNotes) -> [Int: Int] {
+        var moved: [Int: Int] = [:]
+        func match(_ same: (ReviewItem, ReviewItem) -> Bool) {
+            for stays in [true, false] {   // 先看原來的位置，再找別的位置
+                for (i, item) in old.reviewItems.enumerated() where moved[i] == nil {
+                    moved[i] = reviewItems.indices.first { (!stays || $0 == i) && same(reviewItems[$0], item) && !moved.values.contains($0) }
+                }
+            }
+        }
+        // 字和時間點都一樣的先認：同一句問兩次時（「是誰？」）分得出是哪一題；再認只有字一樣的
+        match { $0.question == $1.question && $0.time == $1.time }
+        match { $0.question == $1.question }
+        // 字換了的照位置。沒有時間點的（從文字匯入的會議）分不出是不是同一題
+        guard layout == old.layout, reviewItems.count == old.reviewItems.count,
+              zip(reviewItems, old.reviewItems).allSatisfy({ $0.time == $1.time && $0.yesNo == $1.yesNo }) else { return moved }
+        for (i, item) in old.reviewItems.enumerated() where moved[i] == nil && !item.time.isEmpty && !moved.values.contains(i) { moved[i] = i }
+        return moved
     }
 
     /// 改一條紀錄的文字（時間點不變）

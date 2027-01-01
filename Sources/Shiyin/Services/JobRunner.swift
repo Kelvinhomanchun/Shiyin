@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import GRDB
 import Observation
 import os
 
@@ -1722,42 +1723,66 @@ final class JobRunner {
         }
         guard isStillRunning(job) else { return false }
         // 中文會議用簡體時，整理完才轉（提示詞照舊，design §47.2、D154）
-        if AppSettings.simplifiedChinese(for: notesLanguage) { notes = notes.simplified() }
+        let simplified = AppSettings.simplifiedChinese(for: notesLanguage)
+        if simplified { notes = notes.simplified() }
+        /// 存紀錄：整理的期間改了說話者的名字時，整理工具寫的還是開始時的名字，先換成現在的（upstream design §21.6、D296）。
+        /// 讀名字和存紀錄在同一個交易裡，中間不會又被改名。save 拿到交易和換好的紀錄
+        let meetingId = job.meetingId
+        func saving<T>(_ save: (Database, MeetingNotes) throws -> T) throws -> T {
+            try db.pool.write { d in
+                let names = Dictionary(uniqueKeysWithValues: try SpeakerName.filter(Column("meeting_id") == meetingId).fetchAll(d).map { ($0.idx, $0.name) })
+                let now = try Segment.filter(Column("meeting_id") == meetingId && Column("kind") == (draft ? "live" : "final")).order(Column("seq")).fetchAll(d)
+                let renamed = context.renamedSpeakers(now: names, segments: now, simplified: simplified)
+                var written = notes
+                // 修正期間被確認、略過的題目別又跑回來（前一批還在修正時又送出，upstream GitHub #41）：整理工具照開始時的紀錄回，換名字之前比
+                if answers != nil, let start = meeting.decodedNotes, let current = try Meeting.fetchOne(d, key: meetingId)?.decodedNotes {
+                    written.dropReviewItems(resolvedBetween: start, and: current, renamed: renamed, speakers: context.speakerNames(now: names),
+                                            simplified: simplified, isDefaultName: AppDatabase.isDefaultSpeakerName)
+                }
+                return try save(d, written.replacingSpeakerNames(renamed, simplified: simplified, isDefaultName: AppDatabase.isDefaultSpeakerName))
+            }
+        }
         if peopleOnly {
             // 整理的期間紀錄可能被改過：用現在的紀錄，只換掉 people
-            guard var current = try db.meeting(job.meetingId)?.decodedNotes else { return false }
-            current.people = notes.people
-            try db.saveNotes(job.meetingId, notes: current, by: nil, reason: String(localized: "補上每個人的重點"), source: .edit)
+            try saving { d, notes in
+                guard var current = try Meeting.fetchOne(d, key: meetingId)?.decodedNotes else { return }
+                current.people = notes.people
+                try AppDatabase.saveNotes(d, meetingId, notes: current, by: nil, reason: String(localized: "補上每個人的重點"), source: .edit)
+            }
             return false
         }
         if review {
-            // 去掉空的、問過的（同一題只留一次），接在現在的紀錄後面；其他段落不動
-            var seen = Set(asked.map(MeetingNotes.questionKey))
-            let found = notes.reviewItems.filter { item in
+            // 去掉空的、問過的（同一題只留一次），接在現在的紀錄後面；其他段落不動。問過的題目寫的是開始時的名字，換名字之前比；
+            // 簡體時名字可能是繁體，轉過再比
+            var seen = Set((simplified ? asked.map(ChineseScript.toSimplified) : asked).map(MeetingNotes.questionKey))
+            let isNew = notes.reviewItems.map { item in
                 let key = MeetingNotes.questionKey(item.question)
                 return !key.isEmpty && seen.insert(key).inserted
             }
-            if !found.isEmpty, var current = try db.meeting(job.meetingId)?.decodedNotes {
+            try saving { d, notes in
+                let found = zip(notes.reviewItems, isNew).filter(\.1).map(\.0)
+                guard !found.isEmpty, var current = try Meeting.fetchOne(d, key: meetingId)?.decodedNotes else { return }
                 current.reviewItems += found
-                try db.saveNotes(job.meetingId, notes: current, by: nil, reason: String(localized: "再找不確定的地方"), source: .edit)
+                try AppDatabase.saveNotes(d, meetingId, notes: current, by: nil, reason: String(localized: "再找不確定的地方"), source: .edit)
             }
-            onMoreReview?(job.meetingId, found.count)
+            onMoreReview?(job.meetingId, isNew.count { $0 })
             return false
         }
         if draft {
-            // 整理草稿的期間正式逐字稿好了、或已經有會議紀錄：丟掉草稿
-            guard try db.segments(job.meetingId).isEmpty, try db.meeting(job.meetingId)?.notes == nil else { return false }
-            try db.saveNotes(job.meetingId, notes: notes, by: provider.rawValue, reason: String(localized: "草稿"), source: .draft, template: template?.id)
-            return true
+            return try saving { d, notes in
+                // 整理草稿的期間正式逐字稿好了、或已經有會議紀錄：丟掉草稿
+                guard try Segment.filter(Column("meeting_id") == meetingId && Column("kind") == "final").fetchCount(d) == 0,
+                      try Meeting.fetchOne(d, key: meetingId)?.notes == nil else { return false }
+                try AppDatabase.saveNotes(d, meetingId, notes: notes, by: provider.rawValue, reason: String(localized: "草稿"), source: .draft, template: template?.id)
+                return true
+            }
         }
         let hadDraft = try db.meeting(job.meetingId)?.notesDraft ?? 0
-        // 修正期間被確認、略過的題目別又跑回來（前一批還在修正時又送出，upstream GitHub #41）
-        if answers != nil, let start = meeting.decodedNotes, let current = try db.meeting(job.meetingId)?.decodedNotes {
-            notes.dropReviewItems(resolvedBetween: start, and: current)
+        let replacedEdited = try saving { d, notes in
+            try AppDatabase.saveNotes(d, meetingId, notes: notes, by: provider.rawValue,
+                             reason: refine != nil ? String(localized: "依提示修正") : answers == nil ? String(localized: "重新整理") : String(localized: "校稿"),
+                             source: answers == nil ? .generated : .revised, template: template?.id)
         }
-        let replacedEdited = try db.saveNotes(job.meetingId, notes: notes, by: provider.rawValue,
-                                              reason: refine != nil ? String(localized: "依提示修正") : answers == nil ? String(localized: "重新整理") : String(localized: "校稿"),
-                                              source: answers == nil ? .generated : .revised, template: template?.id)
         if replacedEdited { onEditedDraftReplaced?(job.meetingId) }
         // 正式的會議紀錄好了（整理、重新整理、校稿都算）：更新這場會議裡每個人的利害關係人分析
         //（輔助線，不擋別的工作）。這場會議就算分析過也重送，用最新的紀錄和名字

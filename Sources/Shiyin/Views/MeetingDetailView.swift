@@ -413,13 +413,13 @@ struct EditInfoForm: View {
     @State private var title = ""
     @State private var date = Date()
     @State private var participants = ""
-    /// 與會者欄打開時預先填的（upstream GitHub #50）：存起來比對，彈窗開著時說話者改了名字也不會被當成使用者改過
-    @State private var prefilled = ""
+    /// 打開時三個欄位寫的：彈窗開著時整理剛好取好標題、說話者改了名字，沒動過的欄位不會被當成使用者改的（upstream R160.5）
+    @State private var opened = (title: "", date: "", participants: "")
 
     var body: some View {
         let edited = title.trimmingCharacters(in: .whitespaces)
         // 沒改就不能按（upstream R160.5）；標題清空是交給整理時取名（同匯入的「選填」），可以存
-        let changed = edited != meeting.displayTitle || DateText.string(date) != meeting.meetingDate || participants != prefilled
+        let changed = edited != opened.title || DateText.string(date) != opened.date || participants != opened.participants
         VStack(alignment: .leading, spacing: 18) {
             SheetHeader(title: String(localized: "編輯會議資訊"),
                         subtitle: edited.isEmpty ? String(localized: "標題空白時，整理會議紀錄時會自動取名。") : String(localized: "標題、日期、與會者。"),
@@ -451,10 +451,11 @@ struct EditInfoForm: View {
                     .buttonStyle(SheetPillButtonStyle(.secondary))
                     .keyboardShortcut(.cancelAction)
                 Button("儲存") {
-                    // 標題欄預先填的是顯示用的標題（還沒命名時是檔名）；沒動過就照原樣存，不然會被當成自訂標題鎖住，整理時不會再取名。
-                    // 與會者一樣：預先帶入的說話者沒動過就不寫進去（說話者之後改名，這裡才不會留著舊名字）
-                    model.updateInfo(title: edited == meeting.displayTitle ? meeting.title : edited,
-                                     date: DateText.string(date), participants: participants == prefilled ? meeting.participants : participants)
+                    // 沒動過的不存。標題欄預先填的是顯示用的標題（還沒命名時是檔名），存了會被當成自訂標題鎖住，整理時不會再取名；
+                    // 與會者預先帶入的說話者也不寫進去（說話者之後改名，這裡才不會留著舊名字）
+                    let day = DateText.string(date)
+                    model.updateInfo(title: edited == opened.title ? nil : edited, date: day == opened.date ? nil : day,
+                                     participants: participants == opened.participants ? nil : participants)
                     onDone()
                 }
                 .buttonStyle(SheetPillButtonStyle(.primary))
@@ -469,8 +470,8 @@ struct EditInfoForm: View {
             date = DateText.date(meeting.meetingDate) ?? Date()
             // 原本填的加上會議頁上方的說話者
             let names = (model.detail?.meeting.id == meeting.id ? model.detail?.speakers : nil)?.sorted { $0.key < $1.key }.map(\.value) ?? []
-            prefilled = meeting.participantsWithSpeakers(names, separator: String(localized: "、"))
-            participants = prefilled
+            participants = meeting.participantsWithSpeakers(names, separator: String(localized: "、"))
+            opened = (title.trimmingCharacters(in: .whitespaces), DateText.string(date), participants)
         }
     }
 }
