@@ -111,7 +111,7 @@ def launch():
                              "-recordingIsland", "NO", *EXTRA_ARGS], env=env, stdout=open(HOME + "/app.log", "w"), stderr=subprocess.STDOUT)
     time.sleep(7)
     ctl("llmurl", "openaiCompatible", f"http://127.0.0.1:{PORT}/v1")
-    ctl("setkey", "openaiCompatible", "fake")
+    ctl("llmkey", "openaiCompatible", "fake")   # memory only: setkey would overwrite the real key in the keychain
     ctl("settle", "0")
 
 

@@ -1775,7 +1775,9 @@ enum DebugControl {
             let want = args.count > 1 ? args[1] == "show" : sidebar.isCollapsed
             if want == sidebar.isCollapsed { controller.toggleSidebar(nil) }
         case "mousehold": model.debugMouseHeld = args.count > 1 && args[1] == "on"   // mousehold on|off：當成左鍵按著（選取會議時先不換會議頁，design §77）
-        case "setkey": try? Keychain.set(args[1], args[2])          // setkey anthropic|openai <key>
+        case "setkey":   // setkey anthropic|openai <key>：寫進真的鑰匙圈。已經有 key 時不蓋掉（測試要用 llmkey，design §19.5；fork 2027-01-01）
+            if Keychain.exists(args[1]) { log.error("setkey refused: \(args[1], privacy: .public) already has a saved key (use llmkey for tests)") }
+            else { try? Keychain.set(args[1], args[2]) }
         case "delkey": Keychain.delete(args[1])
         case "settings": model.openWindowById?(SettingsPage.windowID)
         case "preview":   // preview <settings|onboarding [步驟]|import|rename|stoptimer|menubar> [front] [height=<點>]（import：匯入對話框；rename：說話者的改名小視窗，design §26.2、§24.2）
