@@ -15,6 +15,15 @@ enum AudioDecoderError: LocalizedError {
     }
 }
 
+extension AVURLAsset {
+    /// Open recordings and imports with this: for mp3/aac/flac without an index the system estimates length from the
+    /// opening bitrate, so seeks and trims land in the wrong place and the tail can be silently lost (upstream D281).
+    /// Precise timing counts from the file; indexed formats (m4a, mp4, wav) are unaffected.
+    static func precise(_ url: URL) -> AVURLAsset {
+        AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+    }
+}
+
 /// 把任何 AVFoundation 讀得到的音訊或影片檔，解碼成 16 kHz 單聲道 Float32（design §6.1）。取代第二版的 ffmpeg。
 enum AudioDecoder {
     static let sampleRate: Double = 16_000
@@ -26,7 +35,7 @@ enum AudioDecoder {
 
     /// 保留聲道解碼（design §17.3）：雙聲道錄音的麥克風、電腦聲音分開轉錄用。每個聲道一個陣列；單聲道的檔案回傳一個
     static func decodeChannels(_ url: URL) async throws -> [[Float]] {
-        let asset = AVURLAsset(url: url)
+        let asset = AVURLAsset.precise(url)
         guard let track = try await asset.loadTracks(withMediaType: .audio).first else { throw AudioDecoderError.noAudioTrack }
         let formats = try await track.load(.formatDescriptions)
         let count = formats.first.flatMap { CMAudioFormatDescriptionGetStreamBasicDescription($0)?.pointee.mChannelsPerFrame }
@@ -82,7 +91,7 @@ enum AudioDecoder {
         private static let maxSkips = 200
 
         init(_ url: URL, channels: Int = 1) async throws {
-            asset = AVURLAsset(url: url)
+            asset = AVURLAsset.precise(url)
             guard let track = try await asset.loadTracks(withMediaType: .audio).first else { throw AudioDecoderError.noAudioTrack }
             self.track = track
             self.channels = channels

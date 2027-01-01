@@ -1674,8 +1674,16 @@ final class AppModel {
             linkImport = LinkImport(text: payload.url, retrying: detail?.meeting)
             return
         }
-        perform { try db.enqueue(id, kind: job.kind, payload: job.payload) }
+        perform { try db.enqueue(id, kind: job.kind, payload: job.kind == .summarize ? SummarizePayload.retrying(job.payload) : job.payload) }
         runner.wake()
+    }
+
+    /// Only a draft, no final transcript yet (transcription failed or cancelled): the summariser reads the final transcript,
+    /// so queueing would just fail and hide "Transcription failed" and "Retry". Returns true when it has explained why (upstream §21.3).
+    func needsTranscriptFirst() -> Bool {
+        guard let detail, detail.meeting.notesDraft != 0, detail.segments.isEmpty else { return false }
+        noticeMessage = String(localized: "還沒有逐字稿，請先完成轉錄")
+        return true
     }
 
     /// 重新轉錄、重新整理、檢查聽錯的字、復原上一版之前再擋一次：工具列和選單的停用狀態可能沒有更新，
@@ -1683,7 +1691,7 @@ final class AppModel {
     /// 不會整份換掉會議紀錄、逐字稿的工作：依回答修正進行中又送回答時，這些在排、在跑不擋
     static let jobsThatKeepNotes: Set<JobKind> = [.revise, .compress, .correct, .nameSpeakers, .clean, .stakeholders, .coaching, .diagrams]
 
-    private func readyForAction(_ id: Int64) -> Bool {
+    private func readyForAction(_ id: Int64, editingNotes: Bool = false) -> Bool {
         if detail?.meeting.deletedAt != nil {
             noticeMessage = String(localized: "垃圾桶裡的會議要先還原才能操作")
             return false
@@ -1693,7 +1701,7 @@ final class AppModel {
             return false
         }
         // 正在套用編輯會議（接錄音要幾秒到幾十秒）也算：這時重新轉錄會用舊的錄音跑完，把編輯後的逐字稿蓋回去
-        if detailStatus?.isActive == true || applyingEdit == id {
+        if (editingNotes ? notesLocked : detailStatus?.isActive == true) || applyingEdit == id {
             noticeMessage = String(localized: "這場會議還在處理中，完成後再試一次")
             return false
         }
@@ -1865,7 +1873,7 @@ final class AppModel {
     }
 
     func resummarize() {
-        guard let id = selection, readyForAction(id) else { return }
+        guard let id = selection, readyForAction(id), !needsTranscriptFirst() else { return }
         if let detail, detail.segments.isEmpty && detail.meeting.userNotes.isEmpty {
             noticeMessage = String(localized: "還沒有逐字稿或筆記可以整理")
             return
@@ -1908,7 +1916,7 @@ final class AppModel {
 
     /// 「人物」的「產生每個人的重點」（R92、design §66）：只補上這一段，摘要、決議、待辦這些段落不動
     func generatePeopleNotes() {
-        guard let id = selection, readyForAction(id) else { return }
+        guard let id = selection, readyForAction(id), !needsTranscriptFirst() else { return }
         guard AppSettings.provider != .none else {
             errorMessage = AppSettings.needsProviderSetup
                 ? String(localized: "還沒設定整理工具，請先到設定選擇 Claude、Codex 或 API")
@@ -1923,7 +1931,7 @@ final class AppModel {
 
     /// 「再找不確定的地方」（R114、design §88）：整理工具再找一次要確認的地方，只加待確認，其他段落不動
     func findMoreReview() {
-        guard let id = selection, readyForAction(id) else { return }
+        guard let id = selection, readyForAction(id), !needsTranscriptFirst() else { return }
         guard detail?.notes != nil else {
             noticeMessage = String(localized: "還沒有會議紀錄，整理完才能再找不確定的地方")
             return
@@ -2682,7 +2690,7 @@ final class AppModel {
 
     /// 「改用這一版」（R115.3）：那一版變成目前的紀錄，原本的留成一版
     func useViewedNotesVersion() {
-        guard let id = selection, let versionId = viewingNotes?.versionId, readyForAction(id) else { return }
+        guard let id = selection, let versionId = viewingNotes?.versionId, readyForAction(id, editingNotes: true) else { return }
         viewingNotes = nil
         perform {
             if try db.useNotesVersion(id, versionId: versionId) { noticeMessage = String(localized: "已改用這一版，原本的版本留在版本紀錄裡") }
@@ -2690,7 +2698,7 @@ final class AppModel {
     }
 
     func undoNotes() {
-        guard let id = selection, readyForAction(id) else { return }
+        guard let id = selection, readyForAction(id, editingNotes: true) else { return }
         perform {
             if try !db.undoNotes(id) { noticeMessage = String(localized: "沒有上一版可以復原") }
         }
@@ -2746,6 +2754,7 @@ final class AppModel {
             }
         }
         let answered = modified.sorted { $0.0 < $1.0 }.map(\.1)
+        if !answered.isEmpty && needsTranscriptFirst() { return false }
         if !answered.isEmpty && AppSettings.provider == .none {
             errorMessage = AppSettings.needsProviderSetup
                 ? String(localized: "還沒設定整理工具，沒辦法依回答修正。請先到設定選擇 Claude、Codex 或 API")

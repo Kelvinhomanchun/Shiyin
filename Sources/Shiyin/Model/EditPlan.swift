@@ -27,6 +27,9 @@ struct EditPlan: Hashable, Codable {
     }
 
     static let minimumPiece = 0.05
+    /// When splitting in two, anything starting this close before the cut still counts as the later meeting: the cut is the
+    /// sentence start rounded to 0.01 s, and separate conversions after a deletion can differ in the last decimal.
+    static let cutTolerance = 0.01
 
     /// 依開始排序、重疊或相接的合起來
     static func normalized(_ ranges: [ClosedRange<Double>]) -> [ClosedRange<Double>] {

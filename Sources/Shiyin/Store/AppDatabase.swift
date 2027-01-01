@@ -686,9 +686,7 @@ final class AppDatabase: @unchecked Sendable {
             let meetings = try Meeting
                 .filter(trash ? Column("deleted_at") != nil : Column("deleted_at") == nil)
                 .order(sql: "meeting_date DESC, id DESC").fetchAll(db)
-            // 背景的輔助工作（壓縮、逐字稿校正、猜說話者、重新辨識說話者）不算會議的狀態（design §21.2、§23.3）
-            let auxiliary = JobKind.allCases.filter(\.isAuxiliary).map { "'\($0.rawValue)'" }.joined(separator: ", ")
-            let latest = try Job.fetchAll(db, sql: "SELECT * FROM jobs WHERE id IN (SELECT MAX(id) FROM jobs WHERE kind NOT IN (\(auxiliary)) GROUP BY meeting_id)")
+            let latest = try Job.fetchAll(db, sql: "SELECT * FROM jobs WHERE id IN (SELECT MAX(id) FROM jobs WHERE \(Self.statusJobs) GROUP BY meeting_id)")
             let byMeeting = Dictionary(uniqueKeysWithValues: latest.map { ($0.meetingId, $0) })
             // 待確認的題數也算說話者的建議（R33.3）
             let speakerQuestions = Dictionary(uniqueKeysWithValues: try Row.fetchAll(db, sql: """
@@ -715,9 +713,7 @@ final class AppDatabase: @unchecked Sendable {
     func meetingRow(_ id: Int64) throws -> MeetingRow? {
         try pool.read { db in
             guard let meeting = try Meeting.fetchOne(db, key: id) else { return nil }
-            let auxiliary = JobKind.allCases.filter(\.isAuxiliary).map { "'\($0.rawValue)'" }.joined(separator: ", ")
-            let latest = try Job.fetchOne(db, sql: "SELECT * FROM jobs WHERE meeting_id = ? AND kind NOT IN (\(auxiliary)) ORDER BY id DESC LIMIT 1",
-                                          arguments: [id])
+            let latest = try Self.latestJob(db, id)
             let speakerQuestions = try Int.fetchOne(db, sql: """
                 SELECT COUNT(*) FROM speakers WHERE meeting_id = ? AND name_source = 'default' AND suggested_name IS NOT NULL
                 """, arguments: [id]) ?? 0
@@ -753,10 +749,34 @@ final class AppDatabase: @unchecked Sendable {
     }
 
     func latestJob(_ meetingId: Int64) throws -> Job? {
-        try pool.read { db in
-            try Job.filter(Column("meeting_id") == meetingId && !JobKind.allCases.filter(\.isAuxiliary).map(\.rawValue).contains(Column("kind")))
-                .order(Column("id").desc).fetchOne(db)
-        }
+        try pool.read { db in try Self.latestJob(db, meetingId) }
+    }
+
+    static func latestJob(_ db: Database, _ meetingId: Int64) throws -> Job? {
+        try Job.fetchOne(db, sql: "SELECT * FROM jobs WHERE meeting_id = ? AND \(statusJobs) ORDER BY id DESC LIMIT 1", arguments: [meetingId])
+    }
+
+    /// A meeting's status follows its last job of this kind. Background helper jobs (compress, transcript correction, speaker
+    /// guessing, re-diarise, ...) don't count (design §21.2, §23.3). Draft notes don't count either until transcription has
+    /// succeeded: the draft is queued after the transcription, so otherwise a queued, failed or cancelled transcription
+    /// is hidden behind it and the meeting looks finished with no "Retry" (upstream R19.1, §21.3).
+    private static let statusJobs: String = {
+        let auxiliary = JobKind.allCases.filter(\.isAuxiliary).map { "'\($0.rawValue)'" }.joined(separator: ", ")
+        return #"""
+            kind NOT IN (\#(auxiliary)) AND NOT (kind = 'summarize' AND IFNULL(payload, '') LIKE '%"draft":true%' AND IFNULL((SELECT t.status FROM jobs t
+                WHERE t.meeting_id = jobs.meeting_id AND t.kind = 'transcribe' ORDER BY t.id DESC LIMIT 1), 'done') <> 'done')
+            """#
+    }()
+
+    static func hasTranscript(_ db: Database, _ meetingId: Int64) throws -> Bool {
+        try Segment.filter(Column("meeting_id") == meetingId && Column("kind") == "final").fetchCount(db) > 0
+    }
+
+    /// Whether notes still count as a draft after switching to an earlier version: with no final transcript yet, the earlier
+    /// version was also made from the live transcript, so it stays a (edited) draft; otherwise it is no longer a draft.
+    private static func draftAfterRestoring(_ db: Database, _ m: Meeting) throws -> Int {
+        guard m.notesDraft != 0, let id = m.id, try !hasTranscript(db, id) else { return 0 }
+        return 2
     }
 
     /// 最後一次完成的轉錄只做到第幾秒（沒人說話太久而自動停止，design §35.3）；轉錄了全部是 nil
@@ -927,7 +947,8 @@ final class AppDatabase: @unchecked Sendable {
         }
         try index(db, meetingId: newId, kind: .title, ref: 0, text: meeting.displayTitle)
 
-        let moved = try Segment.filter(Column("meeting_id") == id && Column("start") >= cut).order(Column("seq")).fetchAll(db).compactMap(\.id)
+        let from = cut - EditPlan.cutTolerance
+        let moved = try Segment.filter(Column("meeting_id") == id && Column("start") >= from).order(Column("seq")).fetchAll(db).compactMap(\.id)
         for (seq, segmentId) in moved.enumerated() {
             try db.execute(sql: "UPDATE segments SET meeting_id = ?, seq = ?, start = MAX(0, start - ?), end = MAX(0, end - ?) WHERE id = ?",
                            arguments: [newId, seq, cut, cut, segmentId])
@@ -938,10 +959,10 @@ final class AppDatabase: @unchecked Sendable {
             try db.execute(sql: "UPDATE search SET meeting_id = ? WHERE rowid IN (\(marks))", arguments: StatementArguments([newId] + chunk))
         }
         try db.execute(sql: "UPDATE bookmarks SET meeting_id = ?, time = MAX(0, time - ?) WHERE meeting_id = ? AND time >= ?",
-                       arguments: [newId, cut, id, cut])
+                       arguments: [newId, cut, id, from])
         // 會議中的畫面（design §83.7）：切點之後的搬到新的一場（檔案在 documents/<id>/，id 不變不用搬）
         try db.execute(sql: "UPDATE documents SET meeting_id = ?, at = MAX(0, at - ?) WHERE meeting_id = ? AND at IS NOT NULL AND at >= ?",
-                       arguments: [newId, cut, id, cut])
+                       arguments: [newId, cut, id, from])
         try db.execute(sql: "UPDATE search SET meeting_id = ? WHERE rowid IN (SELECT ? + id FROM documents WHERE meeting_id = ? AND at IS NOT NULL)",
                        arguments: [newId, screenRowidBase, newId])
 
@@ -1479,7 +1500,7 @@ final class AppDatabase: @unchecked Sendable {
             }
             m.notes = version.notes
             m.notesTemplate = version.templateId
-            m.notesDraft = 0
+            m.notesDraft = try Self.draftAfterRestoring(db, m)
             if let template = version.templateId, try TemplateRecord.fetchOne(db, key: template) != nil { m.templateId = template }
             if !m.titleLocked, let title = m.decodedNotes?.title.trimmingCharacters(in: .whitespaces), !title.isEmpty { m.title = title }
             m.updatedAt = Clock.now()
@@ -1517,7 +1538,7 @@ final class AppDatabase: @unchecked Sendable {
               var m = try Meeting.fetchOne(db, key: meetingId) else { return false }
         m.notes = version.notes
         m.notesTemplate = version.templateId
-        m.notesDraft = 0   // 復原的是之前的某一版，不再當草稿自動更新
+        m.notesDraft = try draftAfterRestoring(db, m)
         if !m.titleLocked, let title = m.decodedNotes?.title, !title.isEmpty { m.title = title }
         m.updatedAt = Clock.now()
         try m.update(db)

@@ -170,7 +170,7 @@ struct MainView: View {
                 .scrollContentBackground(.hidden)
                 .background(Color.sidebarSurface)
                 .tint(Color.celadon)
-                .navigationSplitViewColumnWidth(min: 240, ideal: 280, max: 380)
+                .navigationSplitViewColumnWidth(min: 264, ideal: 280, max: 380)
         } detail: {
             detailContent
         }

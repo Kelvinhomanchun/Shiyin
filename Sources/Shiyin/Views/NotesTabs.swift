@@ -380,7 +380,7 @@ struct NotesPage: View {
         }
         AttendeeLens(detail: detail)
         // 看以前的版本時不能編輯、復原、修正（R115.2）；版本紀錄一直可以換
-        EditBar(viewMode: $notesView, disabled: model.detailStatus?.isActive == true || model.viewingNotes != nil,
+        EditBar(viewMode: $notesView, disabled: model.notesLocked || model.viewingNotes != nil,
                 onUndo: detail.canUndoNotes && model.viewingNotes == nil ? { model.undoNotes() } : nil,
                 onRefine: detail.meeting.deletedAt == nil && model.viewingNotes == nil ? { model.requestRefine() } : nil,
                 versions: detail.canUndoNotes ? { model.notesVersionMenu() } : nil) {
@@ -495,9 +495,9 @@ struct NotesVersionBanner: View {
             Button("回到目前的版本") { model.viewingNotes = nil }
             Button("改用這一版") { model.useViewedNotesVersion() }
                 .primaryActionStyle()
-                .disabled(model.detailStatus?.isActive == true)
+                .disabled(model.notesLocked)
                 // 停用時寫原因（upstream R160.7）
-                .help(model.detailStatus?.isActive == true ? String(localized: "正在處理這場會議，完成後才能改用這一版")
+                .help(model.notesLocked ? String(localized: "正在處理這場會議，完成後才能改用這一版")
                       : String(localized: "這一版變成目前的會議紀錄，原本的留在版本紀錄裡，可以再換回來"))
         }
         .font(.callout)

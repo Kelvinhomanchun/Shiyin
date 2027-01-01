@@ -253,6 +253,13 @@ struct SummarizePayload: Codable {
         review = (try? c.decode(Bool.self, forKey: .review)) ?? false
     }
 
+    /// Payload for "Retry": a failed draft is retried as a proper summary. Once the draft counts in the status the final
+    /// transcript is already there, and queueing another draft would be skipped and end "done" with no notes (upstream §21.3).
+    static func retrying(_ payload: String?) -> String? {
+        let old = try? JSONDecoder().decode(SummarizePayload.self, from: Data((payload ?? "{}").utf8))
+        return old?.draft == true ? nil : payload
+    }
+
     /// people、review 是 false 時不寫：草稿的 payload 跟以前一字不差
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -1624,7 +1631,7 @@ final class JobRunner {
               meeting.audioURL.pathExtension.lowercased() == "wav" else { return }
         let output = Paths.audioDir.appendingPathComponent("\(job.meetingId).m4a")
         try? FileManager.default.removeItem(at: output)
-        let source = AVURLAsset(url: meeting.audioURL)
+        let source = AVURLAsset.precise(meeting.audioURL)
         guard let export = AVAssetExportSession(asset: source, presetName: AVAssetExportPresetAppleM4A)
         else { throw LLMError.failed(String(localized: "無法建立壓縮工作")) }
         running[lane]?.cancelAction = { export.cancelExport() }
@@ -1638,7 +1645,7 @@ final class JobRunner {
             return
         }
         // 刪掉唯一的原始錄音之前，確認壓好的檔案長度對得上
-        let (original, compressed) = (try await source.load(.duration).seconds, try await AVURLAsset(url: output).load(.duration).seconds)
+        let (original, compressed) = (try await source.load(.duration).seconds, try await AVURLAsset.precise(output).load(.duration).seconds)
         guard compressed.isFinite, abs(compressed - original) <= max(1, original * 0.01) else {
             try? FileManager.default.removeItem(at: output)
             log.error("compress: length mismatch (\(Int(original))s → \(Int(compressed))s), keeping the original")

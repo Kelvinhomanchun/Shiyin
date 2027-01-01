@@ -7,10 +7,17 @@ extension AppModel {
         renameTarget = .meeting(id)
     }
 
+    /// Notes are locked while transcribing or summarising. Not when only a draft is showing and the transcription is still
+    /// queued: edits to the draft are kept in the version history when the final one arrives (upstream §21.3).
+    var notesLocked: Bool {
+        guard let detail, let status = detailStatus, status.isActive else { return false }
+        return !(status == .queued && detail.latestJob?.kind == .transcribe && detail.latestJob?.status == .queued && detail.meeting.notesDraft != 0)
+    }
+
     /// 紀錄能不能就地改：有紀錄、不在垃圾桶、沒在錄這場、沒在整理（同「編輯」按鈕）
     var canEditNotes: Bool {
         guard let detail, detail.notes != nil, detail.meeting.deletedAt == nil else { return false }
-        return detailStatus?.isActive != true && recorder.meetingId != detail.meeting.id
+        return !notesLocked && recorder.meetingId != detail.meeting.id
     }
 
     /// 就地改一條紀錄（雙擊、右鍵「編輯這一條」）：存成一個版本，同手動編輯
